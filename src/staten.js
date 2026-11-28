@@ -68,14 +68,19 @@ export async function fetchStaten({ warnings = [], repIdx = new Map(), people = 
       const j = await getJson(`${FTF}/backend-api/portfolio/investments?type=equities`);
       const list = summarizeFtf(j?.data?.equities?.companies);
       if (list.length) cache.ftf = { t: now, dato: j.data.date, list };
-    } catch (e) { warnings.push('Folketrygdfondet feilet: ' + e.message); }
+    } catch (e) {
+      // folketrygdfondet.no stenger for noen automatiske bygg; da brukes kopien i content/ftf-snapshot.json
+      const snap = await readJson(path.join(config.contentDir, 'ftf-snapshot.json'));
+      if (snap?.companies?.length && (!cache.ftf || cache.ftf.dato < snap.dato || cache.ftf.kopi)) cache.ftf = { t: now - DAY + 6 * 36e5, dato: snap.dato, list: summarizeFtf(snap.companies), kopi: true };
+      else warnings.push('Folketrygdfondet feilet: ' + e.message);
+    }
   }
   await fs.mkdir(config.dataDir, { recursive: true });
   await fs.writeFile(file, JSON.stringify(cache));
 
   return {
     eierskap: eier ? { ...eier, selskaper: eier.selskaper.map(s => ({ ...s, ledere: cache.roller[s.nr]?.l || [] })) } : null,
-    ftf: cache.ftf ? { dato: cache.ftf.dato, url: `${FTF}/folketrygdfondet/portefoljeoversikt/selskaper`, aksjer: cache.ftf.list } : null,
+    ftf: cache.ftf ? { dato: cache.ftf.dato, url: `${FTF}/folketrygdfondet/portefoljeoversikt/selskaper`, aksjer: cache.ftf.list, ...(cache.ftf.kopi ? { kopi: true } : {}) } : null,
     karantene: kar ? { ...kar, vedtak: matchPeople(kar.vedtak || [], people) } : null,
   };
 }
