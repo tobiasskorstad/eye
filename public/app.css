@@ -511,3 +511,4 @@ svg.net text{font-size:12px;fill:var(--ink)}svg.net text.nn{font-size:11px;fill:
 svg.net a:hover text{text-decoration:underline}
 .netleg{display:flex;flex-wrap:wrap;gap:6px 16px;list-style:none;padding:0;margin:6px 0;font-size:13px;color:var(--mute)}.netleg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
 .list .up{color:#0a7a3d}.list .down{color:#b42318}
+.card .down,.hl .down{color:#b42318}

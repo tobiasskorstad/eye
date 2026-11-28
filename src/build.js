@@ -15,6 +15,7 @@ import { fetchJudges } from './dommere.js';
 import { fetchFund } from './oljefondet.js';
 import { fetchStaten } from './staten.js';
 import { fetchMedier } from './medier.js';
+import { checkCopies } from './kopier.js';
 import { fetchStats } from './stats.js';
 import { fetchNews, fetchFactchecks, tagParties } from './news.js';
 import { fetchVotes } from './votes.js';
@@ -275,6 +276,9 @@ export async function buildData() {
   try { medier = (await fetchMedier({ warnings })) || medier; log('medier', medier?.aviser?.length, 'aviser'); }
   catch (e) { warnings.push('Mediene feilet: ' + e.message); }
 
+  // 6c3c. Hvor gamle er kopiene som må oppdateres for hånd?
+  const kopier = await checkCopies({ warnings });
+
   // 6c4. Oljefondet (NBIM) og bruken av fondsmidler (Finansdepartementet, manuelt)
   let oljefondet = previous?.oljefondet || null;
   try { oljefondet = (await fetchFund({ warnings })) || oljefondet; if (oljefondet) log('oljefondet', oljefondet.beholdning?.antall, oljefondet.utelukket?.length, 'utelukket'); }
@@ -293,7 +297,7 @@ export async function buildData() {
   const pub = {
     hentet: new Date().toISOString(), regDato, regUrl, sessions, parti, kom,
     reps: reps.map(({ fodselsdato, fornavn, etternavn, ...r }) => r),
-    trades, cos, pep, innside, flagging, aksjer, regnskap, profiler, partier, stemmer, lofter, faktasjekk, tall, dummies, partifin, fiskeri, short, dommere, oljefondet, staten, medier, bio, godtgjoring, warnings, byggetid: Math.round((Date.now() - t0) / 1000),
+    trades, cos, pep, innside, flagging, aksjer, regnskap, profiler, partier, stemmer, lofter, faktasjekk, tall, dummies, partifin, fiskeri, short, dommere, oljefondet, staten, medier, kopier, bio, godtgjoring, warnings, byggetid: Math.round((Date.now() - t0) / 1000),
   };
   pub.endringer = merge(previous?.endringer, diff(previous, pub));
   await writeJsonAtomic(files.internal(), internal);
