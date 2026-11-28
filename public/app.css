@@ -512,3 +512,66 @@ svg.net a:hover text{text-decoration:underline}
 .netleg{display:flex;flex-wrap:wrap;gap:6px 16px;list-style:none;padding:0;margin:6px 0;font-size:13px;color:var(--mute)}.netleg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
 .list .up{color:#0a7a3d}.list .down{color:#b42318}
 .card .down,.hl .down{color:#b42318}
+
+/* ============ Utseende-forsøk (velges med ?tema=avis|rapport|lesbar) ============ */
+@font-face{font-family:"Source Serif 4";src:url(fonts/source-serif-4-latin-wght-normal.woff2) format("woff2");font-weight:200 900;font-display:swap}
+@font-face{font-family:"Source Sans 3";src:url(fonts/source-sans-3-latin-wght-normal.woff2) format("woff2");font-weight:200 900;font-display:swap}
+@font-face{font-family:"IBM Plex Sans";src:url(fonts/ibm-plex-sans-latin-wght-normal.woff2) format("woff2");font-weight:100 700;font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible Next";src:url(fonts/atkinson-hyperlegible-next-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible Next";src:url(fonts/atkinson-hyperlegible-next-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+
+/* Felles for alle forsøkene: rolig lys topp, seksjonstitler i vanlig skrift (ikke små versaler), mer luft */
+:root[data-tema] .top{background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line)}
+:root[data-tema] .brand{color:var(--ink)}
+:root[data-tema] .search input{color:var(--ink);background-color:var(--soft);border-color:var(--line)}
+:root[data-tema] .search input::placeholder{color:var(--mute)}
+:root[data-tema] .konto{color:var(--ink);border-color:var(--line)}
+:root[data-tema] #mainnav a{color:var(--mute)}
+:root[data-tema] #mainnav a:hover{color:var(--ink)}
+:root[data-tema] #mainnav a[aria-current=page]{color:var(--ink)}
+:root[data-tema] .block{border-top-width:1px;border-top-color:var(--line);padding-top:18px;margin:30px 0}
+:root[data-tema] .block>.bh h2{text-transform:none;letter-spacing:-.01em;font-size:21px;font-weight:650}
+:root[data-tema] .lede{font-size:18px;line-height:1.55}
+:root[data-tema] main p,:root[data-tema] .feed li{line-height:1.6}
+:root[data-tema] .kpis b,:root[data-tema] td.n,:root[data-tema] .n{font-variant-numeric:tabular-nums}
+
+/* Avis: inspirert av dybdesakene til FT, Aftenposten og NRK – serif-titler, rolig sans i brødtekst */
+:root[data-tema=avis]{--hi:#d4570f;--acc:light-dark(#1e3a8a,#9db8ff)}
+:root[data-tema=avis] body{font-family:"Source Sans 3",system-ui,sans-serif;font-size:17px}
+:root[data-tema=avis] h1,:root[data-tema=avis] h2,:root[data-tema=avis] h3,:root[data-tema=avis] .kpis b,:root[data-tema=avis] .tn,:root[data-tema=avis] .brand{font-family:"Source Serif 4",Georgia,serif}
+:root[data-tema=avis] h1{font-weight:650;letter-spacing:-.015em;font-size:clamp(32px,4.2vw,46px);line-height:1.1}
+:root[data-tema=avis] .hero h1{font-size:clamp(38px,5.2vw,60px)}
+:root[data-tema=avis] .block>.bh h2{font-weight:600;font-size:23px}
+:root[data-tema=avis] .kpis b{font-weight:600}
+:root[data-tema=avis] .brand{font-weight:700;font-size:21px}
+
+/* Rapport: inspirert av Our World in Data og SSB – én nøktern sans, marineblå topp, tall i faste bredder */
+:root[data-tema=rapport]{--hi:#e8731a;--bg:light-dark(#fff,#0f141c);--soft:light-dark(#f2f5f9,#171e29);--line:light-dark(#dde3ea,#263041);--acc:light-dark(#1d4e89,#8ab4ff)}
+:root[data-tema=rapport] body{font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:16px}
+:root[data-tema=rapport] .top{background:#13294b;border-bottom:0}
+:root[data-tema=rapport] .brand,:root[data-tema=rapport] #mainnav a[aria-current=page],:root[data-tema=rapport] #mainnav a:hover{color:#fff}
+:root[data-tema=rapport] #mainnav a{color:#b7c3d4}
+:root[data-tema=rapport] .search input{color:#fff;background-color:rgb(255 255 255/.1);border-color:transparent}
+:root[data-tema=rapport] .search input::placeholder{color:#b7c3d4}
+:root[data-tema=rapport] .konto{color:#fff;border-color:rgb(255 255 255/.3)}
+:root[data-tema=rapport] h1{font-weight:600;letter-spacing:-.02em}
+:root[data-tema=rapport] .block>.bh h2{font-weight:600;font-size:19px}
+:root[data-tema=rapport] .block{border-top:3px solid #13294b}
+:root[data-tema=rapport] .kpis b{font-weight:500}
+
+/* Lesbar: Atkinson Hyperlegible Next, laget for å være lett å lese (Braille Institute) – større tekst, mer luft */
+:root[data-tema=lesbar]{--hi:#c2410c}
+:root[data-tema=lesbar] body{font-family:"Atkinson Hyperlegible Next",system-ui,sans-serif;font-size:17.5px;line-height:1.6}
+:root[data-tema=lesbar] h1{font-weight:700;letter-spacing:-.01em;line-height:1.15}
+:root[data-tema=lesbar] .block>.bh h2{font-weight:700;font-size:21px}
+:root[data-tema=lesbar] .meta,:root[data-tema=lesbar] th{font-size:15px}
+:root[data-tema=lesbar] main{max-width:1080px}
+:root[data-tema=lesbar] td,:root[data-tema=lesbar] th{padding:12px 10px}
+
+/* Velger som bare vises når man har åpnet siden med ?tema= */
+.temavelger{position:fixed;right:14px;bottom:14px;z-index:50;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgb(0 0 0/.18);padding:10px 12px;font:14px/1.3 system-ui,sans-serif;display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:calc(100vw - 28px)}
+.temavelger b{margin-right:4px}
+.temavelger button{font:inherit;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer;min-height:36px}
+.temavelger button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:root[data-tema=avis] .tn small{font-family:"Source Sans 3",system-ui,sans-serif;font-weight:600}
+:root[data-tema=lesbar] .kpis b{font-size:clamp(22px,2.4vw,28px);white-space:nowrap}
