@@ -42,6 +42,7 @@ jobs:
             data/dommere-cache.json
             data/oljefondet-cache.json
             data/staten-cache.json
+            data/medier-cache.json
             data/aksje-orgnr.json
             data/img
           key: eye-data-${{ github.run_id }}
@@ -76,6 +77,7 @@ jobs:
             data/dommere-cache.json
             data/oljefondet-cache.json
             data/staten-cache.json
+            data/medier-cache.json
             data/aksje-orgnr.json
             data/img
           key: eye-data-${{ github.run_id }}

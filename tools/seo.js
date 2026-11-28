@@ -217,6 +217,11 @@ ${body}
     listPage('svingdora', '#svingdora', 'Svingdøra: Karantenenemndas vedtak', 'Politikere og statssekretærer som har gått til nye jobber, og om de fikk karantene eller saksforbud.', K.om,
       () => ul(K.vedtak.filter(v => !v.merknad).slice(0, 150).map(v => li(`<b>${esc(v.navn)}</b>${v.til ? ' → ' + esc(v.til) : ''}`, `${date(v.d)}${v.fra ? ' · ' + esc(v.fra) : ''}`, `<a href="${esc(v.url)}" rel="noopener">vedtaket</a>`)))); }
 
+  if (data.medier) { const M = data.medier, PS = M.pressestotte;
+    listPage('mediene', '#mediene', 'Hvem eier mediene', 'De store mediehusene, hvem som eier dem, og hvilke aviser som får pressestøtte fra staten.', 'Hvem eier avisene og kanalene, og hvilke medier får penger fra staten?',
+      () => block('De store mediehusene', ul((M.konsern || []).map(k => li(`<b>${esc(k.navn)}</b>`, esc(`Eies av ${k.eier}. ${k.om}`)))))
+        + (PS ? block(`Pressestøtte ${PS.aar}`, ul(PS.mottakere.map(x => li(esc(x.navn), esc(x.kategori), nf(x.belop) + ' kr')))) : '')); }
+
   // Rettelser
   const rett = kontakt?.rettelser || [];
   { const p = 'rettelser/'; used.add(p); pages.push({ p, hash: '#om', build: p => layout({ p, hash: '#om', title: 'Rettelser | Maktkartet', desc: 'Feil vi har rettet på Maktkartet, med dato.', h1: 'Rettelser',
@@ -225,7 +230,7 @@ ${body}
   // Alle sider
   { const p = 'alle/'; used.add(p); pages.push({ p, build: p => layout({ p, title: 'Alle sider | Maktkartet', desc: 'Oversikt over alle politikere, partier, selskaper og dommere på Maktkartet.', h1: 'Alle sider',
     body: [['stortinget', 'Stortinget'], ['regjeringen', 'Regjeringen'], ['partier', 'Partier'], ['aksjer', 'Børsselskaper'], ['selskap', 'Selskaper med politikere'], ['dommere', 'Dommere']].map(([d, t]) => block(t, `<p class="cols">${pages.filter(x => x.p.startsWith(d + '/') && x.p !== d + '/').map(x => link(p, x.p, x.label || x.p)).join(' · ')}</p>`)).join('')
-      + block('Temasider', ul(['stortinget', 'regjeringen', 'partier', 'aksjer', 'dommere', 'oljefondet', 'staten', 'folketrygdfondet', 'svingdora', 'rettelser'].filter(d => used.has(d + '/')).map(d => li(link(p, d + '/', d[0].toUpperCase() + d.slice(1)))))) }) }); }
+      + block('Temasider', ul(['stortinget', 'regjeringen', 'partier', 'aksjer', 'dommere', 'oljefondet', 'staten', 'folketrygdfondet', 'svingdora', 'mediene', 'rettelser'].filter(d => used.has(d + '/')).map(d => li(link(p, d + '/', d[0].toUpperCase() + d.slice(1)))))) }) }); }
 
   // Skriv alt
   for (const x of pages) { await fs.mkdir(path.join(out, x.p), { recursive: true }); await fs.writeFile(path.join(out, x.p, 'index.html'), x.build(x.p)); }

@@ -111,6 +111,10 @@ test('profiler: offisielle bilder, kontrollert Wikipedia-omtale uten fødselsdat
   assert.equal(pub.staten.ftf.aksjer[0].navn, 'Equinor'); assert.equal(pub.staten.ftf.aksjer[0].eier, 3.56);
   assert.ok(pub.staten.karantene.vedtak.length > 300);
   assert.ok(!JSON.stringify(pub.staten).includes('1956-01-01'), 'ingen fødselsdatoer');
+  // mediene
+  assert.deepEqual(pub.medier.aviser.map(a => a.navn), ['Klassekampen', 'Romerikes Blad']);
+  assert.deepEqual(pub.medier.aviser[1].eier, ['Amedia']);
+  assert.ok(pub.medier.pressestotte.mottakere.length > 150);
   assert.deepEqual(pub.short.liste[0].eiere, [['Test Capital LP', 0.8, '2026-11-20']]);
 });
 

@@ -100,3 +100,12 @@ test('staten: ledere, Folketrygdfondet, svingdøra', () => {
   assert.deepEqual(summarizeFtf([{ name: 'A', ownershipPercent: 0.05, marketValue: 10.4, percentOfFund: 0.01 }])[0], { navn: 'A', land: '', sektor: '', fond: 'SPN', eier: 5, stemmer: null, verdi: 10, andel: 1 });
   assert.equal(matchPeople([{ navn: 'Tom Kalsås' }], [{ navn: 'Tom  Kalsås', ref: 'ss:Tom Kalsås' }])[0].ref, 'ss:Tom Kalsås');
 });
+
+import { parseNewspapers } from '../src/medier.js';
+test('medier: aviser fra Wikidata', () => {
+  const j = { results: { bindings: [
+    { m: { value: 'x/Q1' }, mLabel: { value: 'B-avis' }, ownerLabel: { value: 'Amedia' } },
+    { m: { value: 'x/Q1' }, mLabel: { value: 'B-avis' }, pubLabel: { value: 'Amedia' }, web: { value: 'javascript:alert(1)' } },
+    { m: { value: 'x/Q2' }, mLabel: { value: 'A-avis' }, pubLabel: { value: 'Q99' } }] } };
+  assert.deepEqual(parseNewspapers(j), [{ navn: 'A-avis', eier: [], url: null, wd: 'Q2' }, { navn: 'B-avis', eier: ['Amedia'], url: null, wd: 'Q1' }]);
+});
