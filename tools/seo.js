@@ -207,6 +207,16 @@ ${body}
       () => facts([['Markedsverdi', v ? nf(v[1]) + ' mrd. kr' : null], ['Selskaper med aksjer', o.beholdning?.antall?.aksjer ? nf(o.beholdning.antall.aksjer) : null], ['Utelukkede selskaper', o.utelukket?.length || null], [`Bruk av fondsmidler ${o.budsjett?.budsjettaar || ''}`.trim(), o.budsjett ? `${String(o.budsjett.bruk).replace('.', ',')} mrd. kr` : null]])
         + block('Største aksjeposter', ul((o.beholdning?.aksjer || []).slice(0, 20).map(x => li(esc(x[0]), '', nf(Math.round(x[2] / 1e9)) + ' mrd.'))))); }
 
+  if (data.staten?.eierskap) { const E = data.staten.eierskap;
+    listPage('staten', '#staten', 'Statens selskaper', cut(`Staten eier ${E.selskaper.length} selskaper direkte, blant dem Equinor, DNB, Telenor, Statkraft og NRK. Se statens andel, departement og ledelse.`), `Staten eier ${E.selskaper.length} selskaper direkte. Her er statens andel, hvilket departement som forvalter eierskapet, og hvem som leder selskapet.`,
+      p => ul(E.selskaper.map(s => li(used.has(`selskap/${s.nr}/`) ? link(p, `selskap/${s.nr}/`, s.navn) : `<a href="../#org-${esc(s.nr)}">${esc(s.navn)}</a>`, esc(s.dep + (s.ledere?.length ? ' · ' + s.ledere.map(l => `${l.navn} (${l.rolle.toLowerCase()})`).join(', ') : '')), String(s.andel).replace('.', ',') + ' %')))); }
+  if (data.staten?.ftf) { const F = data.staten.ftf;
+    listPage('folketrygdfondet', '#folketrygdfondet', 'Folketrygdfondet', cut(`Alle aksjene Folketrygdfondet (Statens pensjonsfond Norge) eier, med eierandel og verdi per ${F.dato}.`), 'Statens pensjonsfond Norge forvaltes av Folketrygdfondet og er en av de største eierne på Oslo Børs.',
+      () => ul(F.aksjer.slice(0, 120).map(x => li(esc(x.navn), esc(`${x.land} · eier ${String(x.eier).replace('.', ',')} %`), nf(x.verdi) + ' mill. kr')))); }
+  if (data.staten?.karantene) { const K = data.staten.karantene;
+    listPage('svingdora', '#svingdora', 'Svingdøra: Karantenenemndas vedtak', 'Politikere og statssekretærer som har gått til nye jobber, og om de fikk karantene eller saksforbud.', K.om,
+      () => ul(K.vedtak.filter(v => !v.merknad).slice(0, 150).map(v => li(`<b>${esc(v.navn)}</b>${v.til ? ' → ' + esc(v.til) : ''}`, `${date(v.d)}${v.fra ? ' · ' + esc(v.fra) : ''}`, `<a href="${esc(v.url)}" rel="noopener">vedtaket</a>`)))); }
+
   // Rettelser
   const rett = kontakt?.rettelser || [];
   { const p = 'rettelser/'; used.add(p); pages.push({ p, hash: '#om', build: p => layout({ p, hash: '#om', title: 'Rettelser | Maktkartet', desc: 'Feil vi har rettet på Maktkartet, med dato.', h1: 'Rettelser',
@@ -215,7 +225,7 @@ ${body}
   // Alle sider
   { const p = 'alle/'; used.add(p); pages.push({ p, build: p => layout({ p, title: 'Alle sider | Maktkartet', desc: 'Oversikt over alle politikere, partier, selskaper og dommere på Maktkartet.', h1: 'Alle sider',
     body: [['stortinget', 'Stortinget'], ['regjeringen', 'Regjeringen'], ['partier', 'Partier'], ['aksjer', 'Børsselskaper'], ['selskap', 'Selskaper med politikere'], ['dommere', 'Dommere']].map(([d, t]) => block(t, `<p class="cols">${pages.filter(x => x.p.startsWith(d + '/') && x.p !== d + '/').map(x => link(p, x.p, x.label || x.p)).join(' · ')}</p>`)).join('')
-      + block('Temasider', ul(['stortinget', 'regjeringen', 'partier', 'aksjer', 'dommere', 'oljefondet', 'rettelser'].filter(d => used.has(d + '/')).map(d => li(link(p, d + '/', d[0].toUpperCase() + d.slice(1)))))) }) }); }
+      + block('Temasider', ul(['stortinget', 'regjeringen', 'partier', 'aksjer', 'dommere', 'oljefondet', 'staten', 'folketrygdfondet', 'svingdora', 'rettelser'].filter(d => used.has(d + '/')).map(d => li(link(p, d + '/', d[0].toUpperCase() + d.slice(1)))))) }) }); }
 
   // Skriv alt
   for (const x of pages) { await fs.mkdir(path.join(out, x.p), { recursive: true }); await fs.writeFile(path.join(out, x.p, 'index.html'), x.build(x.p)); }
