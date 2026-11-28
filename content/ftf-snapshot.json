@@ -1,0 +1,809 @@
+{
+"kilde": "Folketrygdfondet: Porteføljeoversikt",
+"url": "https://www.folketrygdfondet.no/folketrygdfondet/portefoljeoversikt/selskaper",
+"dato": "2026-06-30",
+"hentet": "2026-11-28",
+"merknad": "Kopi brukes når folketrygdfondet.no stenger for automatiske bygg. Inneholder alle norske aksjeposter i Statens pensjonsfond Norge og de største nordiske; hele listen ligger hos Folketrygdfondet.",
+"companies": [
+{
+"name": "Equinor",
+"country": "Norge",
+"sector": "Energi",
+"fund": "SPN",
+"ownershipPercent": 0.035599,
+"votingPercent": 0.03559945,
+"marketValue": 28535.064,
+"percentOfFund": 0.110355811
+},
+{
+"name": "DNB Bank",
+"country": "Norge",
+"sector": "Finans",
+"fund": "SPN",
+"ownershipPercent": 0.056828,
+"votingPercent": 0.05682825,
+"marketValue": 24127.224,
+"percentOfFund": 0.093309038
+},
+{
+"name": "Kongsberg Gruppen",
+"country": "Norge",
+"sector": "Industri",
+"fund": "SPN",
+"ownershipPercent": 0.048836,
+"votingPercent": 0.04883609,
+"marketValue": 12813.975,
+"percentOfFund": 0.049556454
+},
+{
+"name": "Norsk Hydro",
+"country": "Norge",
+"sector": "Materialer",
+"fund": "SPN",
+"ownershipPercent": 0.061575,
+"votingPercent": 0.06157521,
+"marketValue": 10939.965,
+"percentOfFund": 0.042308954
+},
+{
+"name": "Aker BP",
+"country": "Norge",
+"sector": "Energi",
+"fund": "SPN",
+"ownershipPercent": 0.052471,
+"votingPercent": 0.05247102,
+"marketValue": 10054.976,
+"percentOfFund": 0.038886369
+},
+{
+"name": "Storebrand",
+"country": "Norge",
+"sector": "Finans",
+"fund": "SPN",
+"ownershipPercent": 0.111976,
+"votingPercent": 0.1119758,
+"marketValue": 8837.252,
+"percentOfFund": 0.034176973
+},
+{
+"name": "Mowi",
+"country": "Norge",
+"sector": "Konsumvarer",
+"fund": "SPN",
+"ownershipPercent": 0.086539,
+"votingPercent": 0.08653904,
+"marketValue": 8341.388,
+"percentOfFund": 0.03225928
+},
+{
+"name": "Telenor",
+"country": "Norge",
+"sector": "Telekommunikasjon",
+"fund": "SPN",
+"ownershipPercent": 0.042753,
+"votingPercent": 0.04275337,
+"marketValue": 8295.524,
+"percentOfFund": 0.032081907
+},
+{
+"name": "Subsea 7",
+"country": "Norge",
+"sector": "Energi",
+"fund": "SPN",
+"ownershipPercent": 0.08028,
+"votingPercent": 0.0802803,
+"marketValue": 8129.569,
+"percentOfFund": 0.031440097
+},
+{
+"name": "Orkla",
+"country": "Norge",
+"sector": "Konsumvarer",
+"fund": "SPN",
+"ownershipPercent": 0.075982,
+"votingPercent": 0.07598179,
+"marketValue": 7801.947,
+"percentOfFund": 0.03017306
+},
+{
+"name": "Yara International",
+"country": "Norge",
+"sector": "Materialer",
+"fund": "SPN",
+"ownershipPercent": 0.062969,
+"votingPercent": 0.06296949,
+"marketValue": 6983.792,
+"percentOfFund": 0.027008947
+},
+{
+"name": "Gjensidige Forsikring",
+"country": "Norge",
+"sector": "Finans",
+"fund": "SPN",
+"ownershipPercent": 0.042371,
+"votingPercent": 0.04237087,
+"marketValue": 5673.459,
+"percentOfFund": 0.021941397
+},
+{
+"name": "SpareBank 1 Sør-Norge",
+"country": "Norge",
+"sector": "Finans",
+"fund": "SPN",
+"ownershipPercent": 0.063523,
+"votingPercent": 0.06352343,
+"marketValue": 4612.643,
+"percentOfFund": 0.017838823
+},
+{
+"name": "Novo Nordisk",
+"country": "Danmark",
+"sector": "Helse",
+"fund": "SPN",
+"ownershipPercent": 0.002133,
+"votingPercent": 0.00067349,
+"marketValue": 4534.164,
+"percentOfFund": 0.017535315
+},
+{
+"name": "Vend Marketplaces",
+"country": "Norge",
+"sector": "Teknologi",
+"fund": "SPN",
+"ownershipPercent": 0.083453,
+"votingPercent": 0.08345271,
+"marketValue": 4334.045,
+"percentOfFund": 0.01676138
+},
+{
+"name": "Nordic Semiconductor",
+"country": "Norge",
+"sector": "Teknologi",
+"fund": "SPN",
+"ownershipPercent": 0.107521,
+"votingPercent": 0.1075208,
+"marketValue": 3913.78,
+"percentOfFund": 0.015136057
+},
+{
+"name": "SalMar",
+"country": "Norge",
+"sector": "Konsumvarer",
+"fund": "SPN",
+"ownershipPercent": 0.057448,
+"votingPercent": 0.05744811,
+"marketValue": 3608.229,
+"percentOfFund": 0.013954377
+},
+{
+"name": "Atlas Copco",
+"country": "Sverige",
+"sector": "Industri",
+"fund": "SPN",
+"ownershipPercent": 0.00401,
+"votingPercent": 0.00120195,
+"marketValue": 3524.898,
+"percentOfFund": 0.013632105
+},
+{
+"name": "Vår Energi",
+"country": "Norge",
+"sector": "Energi",
+"fund": "SPN",
+"ownershipPercent": 0.034118,
+"votingPercent": 0.03411751,
+"marketValue": 3508.2,
+"percentOfFund": 0.013567527
+},
+{
+"name": "Aker",
+"country": "Norge",
+"sector": "Finans",
+"fund": "SPN",
+"ownershipPercent": 0.041057,
+"votingPercent": 0.04105652,
+"marketValue": 3503.004,
+"percentOfFund": 0.013547432
+},
+{
+"name": "Frontline",
+"country": "Norge",
+"sector": "Industri",
+"fund": "SPN",
+"ownershipPercent": 0.045289,
+"votingPercent": 0.04528946,
+"marketValue": 3462.321,
+"percentOfFund": 0.013390096
+},
+{
+"name": "Investor",
+"country": "Sverige",
+"sector": "Finans",
+"fund": "SPN",
+"ownershipPercent": 0.002132,
+"votingPercent": 0.00315234,
+"marketValue": 2664.819,
+"percentOfFund": 0.010305856
+},
+{
+"name": "Veidekke",
+"country": "Norge",
+"sector": "Industri",
+"fund": "SPN",
+"ownershipPercent": 0.098246,
+"votingPercent": 0.09824626,
+"marketValue": 2513.897,
+"percentOfFund": 0.009722184
+},
+{
+"name": "Kitron",
+"country": "Norge",
+"sector": "Industri",
+"fund": "SPN",
+"ownershipPercent": 0.098812,
+"votingPercent": 0.09881248,
+"marketValue": 2305.844,
+"percentOfFund": 0.008917565
+},
+{
+"name": "Kongsberg Maritime",
+"country": "Norge",
+"sector": "Industri",
+"fund": "SPN",
+"ownershipPercent": 0.050519,
+"votingPercent": 0.05051942,
+"marketValue": 2276.97,
+"percentOfFund": 0.008805898
+},
+{
+"name": "DOF Group",
+"country": "Norge",
+"sector": "Industri",
+"fund": "SPN",
+"ownershipPercent": 0.078268,
+"votingPercent": 0.07826801,
+"marketValue": 2191.652,
+"percentOfFund": 0.008475941
+},
+{
+"name": "Tomra Systems",
+"country": "Norge",
+"sector": "Industri",
+"fund": "SPN",
+"ownershipPercent": 0.075565,
+"votingPercent": 0.07556506,
+"marketValue": 2127.415,
+"percentOfFund": 0.008227513
+},
+{
+"name": "TGS",
+"country": "Norge",
+"sector": "Energi",
+"fund": "SPN",
+"ownershipPercent": 0.081893,
+"votingPercent": 0.08189279,
+"marketValue": 2075.303,
+"percentOfFund": 0.008025976
+},
+{
+"name": "Bakkafrost",
+"country": "Norge",
+"sector": "Konsumvarer",
+"fund": "SPN",
+"ownershipPercent": 0.085256,
+"votingPercent": 0.08525604,
+"marketValue": 2037.486,
+"percentOfFund": 0.007879724
+},
+{
+"name": "Nordea Bank",
+"country": "Finland",
+"sector": "Finans",
+"fund": "SPN",
+"ownershipPercent": 0.003147,
+"votingPercent": 0.00314653,
+"marketValue": 2010.822,
+"percentOfFund": 0.007776604
+},
+{
+"name": "Europris",
+"country": "Norge",
+"sector": "Varige konsumvarer",
+"fund": "SPN",
+"ownershipPercent": 0.135476,
+"votingPercent": 0.13547557,
+"marketValue": 1997.364,
+"percentOfFund": 0.007724557
+},
+{
+"name": "Protector Forsikring",
+"country": "Norge",
+"sector": "Finans",
+"fund": "SPN",
+"ownershipPercent": 0.049168,
+"votingPercent": 0.04916817,
+"marketValue": 1935.702,
+"percentOfFund": 0.007486087
+},
+{
+"name": "Hafnia",
+"country": "Norge",
+"sector": "Industri",
+"fund": "SPN",
+"ownershipPercent": 0.05851,
+"votingPercent": 0.05850976,
+"marketValue": 1892.194,
+"percentOfFund": 0.007317825
+},
+{
+"name": "Epiroc",
+"country": "Sverige",
+"sector": "Industri",
+"fund": "SPN",
+"ownershipPercent": 0.006327,
+"votingPercent": 0.0032573,
+"marketValue": 1860.418,
+"percentOfFund": 0.007194935
+},
+{
+"name": "Borregaard",
+"country": "Norge",
+"sector": "Materialer",
+"fund": "SPN",
+"ownershipPercent": 0.117244,
+"votingPercent": 0.11724388,
+"marketValue": 1746.934,
+"percentOfFund": 0.00675605
+},
+{
+"name": "AutoStore Holdings",
+"country": "Norge",
+"sector": "Industri",
+"fund": "SPN",
+"ownershipPercent": 0.039702,
+"votingPercent": 0.03970193,
+"marketValue": 1683.8,
+"percentOfFund": 0.006511887
+},
+{
+"name": "AF Gruppen",
+"country": "Norge",
+"sector": "Industri",
+"fund": "SPN",
+"ownershipPercent": 0.075765,
+"votingPercent": 0.07576525,
+"marketValue": 1665.628,
+"percentOfFund": 0.006441609
+},
+{
+"name": "BW LPG",
+"country": "Norge",
+"sector": "Energi",
+"fund": "SPN",
+"ownershipPercent": 0.05971,
+"votingPercent": 0.05971006,
+"marketValue": 1641.553,
+"percentOfFund": 0.006348502
+},
+{
+"name": "Swedbank",
+"country": "Sverige",
+"sector": "Finans",
+"fund": "SPN",
+"ownershipPercent": 0.003675,
+"votingPercent": 0.00367506,
+"marketValue": 1539.811,
+"percentOfFund": 0.005955028
+},
+{
+"name": "Nokia",
+"country": "Finland",
+"sector": "Telekommunikasjon",
+"fund": "SPN",
+"ownershipPercent": 0.001999,
+"votingPercent": 0.00199883,
+"marketValue": 1500.465,
+"percentOfFund": 0.005802862
+},
+{
+"name": "Norwegian Air Shuttle",
+"country": "Norge",
+"sector": "Varige konsumvarer",
+"fund": "SPN",
+"ownershipPercent": 0.096265,
+"votingPercent": 0.09626535,
+"marketValue": 1497.333,
+"percentOfFund": 0.005790749
+},
+{
+"name": "Scatec",
+"country": "Norge",
+"sector": "Forsyning",
+"fund": "SPN",
+"ownershipPercent": 0.095381,
+"votingPercent": 0.09538092,
+"marketValue": 1482.597,
+"percentOfFund": 0.005733759
+},
+{
+"name": "DSV",
+"country": "Danmark",
+"sector": "Industri",
+"fund": "SPN",
+"ownershipPercent": 0.002553,
+"votingPercent": 0.00255264,
+"marketValue": 1438.962,
+"percentOfFund": 0.005565007
+},
+{
+"name": "DNO",
+"country": "Norge",
+"sector": "Energi",
+"fund": "SPN",
+"ownershipPercent": 0.088079,
+"votingPercent": 0.08807919,
+"marketValue": 1403.234,
+"percentOfFund": 0.005426833
+},
+{
+"name": "Danske Bank",
+"country": "Danmark",
+"sector": "Finans",
+"fund": "SPN",
+"ownershipPercent": 0.003117,
+"votingPercent": 0.00311718,
+"marketValue": 1347.918,
+"percentOfFund": 0.005212905
+},
+{
+"name": "Atea",
+"country": "Norge",
+"sector": "Teknologi",
+"fund": "SPN",
+"ownershipPercent": 0.068226,
+"votingPercent": 0.06822593,
+"marketValue": 1324.946,
+"percentOfFund": 0.005124064
+},
+{
+"name": "Aker Solutions",
+"country": "Norge",
+"sector": "Energi",
+"fund": "SPN",
+"ownershipPercent": 0.058391,
+"votingPercent": 0.05839083,
+"marketValue": 1278.843,
+"percentOfFund": 0.004945766
+},
+{
+"name": "Höegh Autoliners",
+"country": "Norge",
+"sector": "Industri",
+"fund": "SPN",
+"ownershipPercent": 0.046062,
+"votingPercent": 0.04606182,
+"marketValue": 1273.265,
+"percentOfFund": 0.004924194
+},
+{
+"name": "Assa Abloy",
+"country": "Sverige",
+"sector": "Industri",
+"fund": "SPN",
+"ownershipPercent": 0.003029,
+"votingPercent": 0.00206742,
+"marketValue": 1179.992,
+"percentOfFund": 0.004563472
+},
+{
+"name": "Vestas Wind Systems",
+"country": "Danmark",
+"sector": "Energi",
+"fund": "SPN",
+"ownershipPercent": 0.003933,
+"votingPercent": 0.00393259,
+"marketValue": 1093.885,
+"percentOfFund": 0.004230464
+},
+{
+"name": "Wallenius Wilhelmsen",
+"country": "Norge",
+"sector": "Industri",
+"fund": "SPN",
+"ownershipPercent": 0.019521,
+"votingPercent": 0.01952061,
+"marketValue": 1084.442,
+"percentOfFund": 0.004193945
+},
+{
+"name": "Cadeler",
+"country": "Norge",
+"sector": "Industri",
+"fund": "SPN",
+"ownershipPercent": 0.047852,
+"votingPercent": 0.04785244,
+"marketValue": 1002.193,
+"percentOfFund": 0.003875857
+},
+{
+"name": "Elkem",
+"country": "Norge",
+"sector": "Materialer",
+"fund": "SPN",
+"ownershipPercent": 0.084861,
+"votingPercent": 0.08486053,
+"marketValue": 998.068,
+"percentOfFund": 0.003859904
+},
+{
+"name": "Synaferd (eierselskap i Visma)",
+"country": "Norge",
+"sector": "Teknologi",
+"fund": "SPN",
+"ownershipPercent": 0.009071,
+"votingPercent": 0.00907101,
+"marketValue": 984.118,
+"percentOfFund": 0.003805954
+},
+{
+"name": "Lerøy Seafood Group",
+"country": "Norge",
+"sector": "Konsumvarer",
+"fund": "SPN",
+"ownershipPercent": 0.042922,
+"votingPercent": 0.0429218,
+"marketValue": 979.395,
+"percentOfFund": 0.003787688
+},
+{
+"name": "Link Mobility Group Holding",
+"country": "Norge",
+"sector": "Teknologi",
+"fund": "SPN",
+"ownershipPercent": 0.082419,
+"votingPercent": 0.08241868,
+"marketValue": 637.358,
+"percentOfFund": 0.002464903
+},
+{
+"name": "Bonheur",
+"country": "Norge",
+"sector": "Industri",
+"fund": "SPN",
+"ownershipPercent": 0.061689,
+"votingPercent": 0.0616891,
+"marketValue": 603.463,
+"percentOfFund": 0.002333818
+},
+{
+"name": "SoftwareOne",
+"country": "Norge",
+"sector": "Teknologi",
+"fund": "SPN",
+"ownershipPercent": 0.025993,
+"votingPercent": 0.0259933,
+"marketValue": 548.857,
+"percentOfFund": 0.002122636
+},
+{
+"name": "Sats",
+"country": "Norge",
+"sector": "Varige konsumvarer",
+"fund": "SPN",
+"ownershipPercent": 0.061665,
+"votingPercent": 0.06166517,
+"marketValue": 517.196,
+"percentOfFund": 0.002000191
+},
+{
+"name": "Wilh. Wilhelmsen Holding",
+"country": "Norge",
+"sector": "Industri",
+"fund": "SPN",
+"ownershipPercent": 0.018459,
+"votingPercent": 0.0135321,
+"marketValue": 512.261,
+"percentOfFund": 0.001981106
+},
+{
+"name": "Kid",
+"country": "Norge",
+"sector": "Varige konsumvarer",
+"fund": "SPN",
+"ownershipPercent": 0.104218,
+"votingPercent": 0.10421782,
+"marketValue": 505.772,
+"percentOfFund": 0.00195601
+},
+{
+"name": "Stolt-Nielsen",
+"country": "Norge",
+"sector": "Industri",
+"fund": "SPN",
+"ownershipPercent": 0.025584,
+"votingPercent": 0.02047211,
+"marketValue": 436.56,
+"percentOfFund": 0.001688341
+},
+{
+"name": "MPC Container Ships",
+"country": "Norge",
+"sector": "Industri",
+"fund": "SPN",
+"ownershipPercent": 0.03829,
+"votingPercent": 0.03829031,
+"marketValue": 430.682,
+"percentOfFund": 0.001665609
+},
+{
+"name": "Elmera Group",
+"country": "Norge",
+"sector": "Forsyning",
+"fund": "SPN",
+"ownershipPercent": 0.078744,
+"votingPercent": 0.07874374,
+"marketValue": 418.709,
+"percentOfFund": 0.001619305
+},
+{
+"name": "Norbit",
+"country": "Norge",
+"sector": "Industri",
+"fund": "SPN",
+"ownershipPercent": 0.038582,
+"votingPercent": 0.03858195,
+"marketValue": 418.434,
+"percentOfFund": 0.001618241
+},
+{
+"name": "Elopak",
+"country": "Norge",
+"sector": "Industri",
+"fund": "SPN",
+"ownershipPercent": 0.041977,
+"votingPercent": 0.0419766,
+"marketValue": 397.227,
+"percentOfFund": 0.001536226
+},
+{
+"name": "Euronav",
+"country": "Norge",
+"sector": "Industri",
+"fund": "SPN",
+"ownershipPercent": 0.008915,
+"votingPercent": 0.008915,
+"marketValue": 393.245,
+"percentOfFund": 0.001520826
+},
+{
+"name": "Norconsult",
+"country": "Norge",
+"sector": "Industri",
+"fund": "SPN",
+"ownershipPercent": 0.03,
+"votingPercent": 0.02999994,
+"marketValue": 342.952,
+"percentOfFund": 0.001326324
+},
+{
+"name": "Bouvet",
+"country": "Norge",
+"sector": "Teknologi",
+"fund": "SPN",
+"ownershipPercent": 0.066475,
+"votingPercent": 0.06647549,
+"marketValue": 296.364,
+"percentOfFund": 0.001146151
+},
+{
+"name": "Entra",
+"country": "Norge",
+"sector": "Eiendom",
+"fund": "SPN",
+"ownershipPercent": 0.013841,
+"votingPercent": 0.0138407,
+"marketValue": 266.2,
+"percentOfFund": 0.001029495
+},
+{
+"name": "Austevoll Seafood",
+"country": "Norge",
+"sector": "Konsumvarer",
+"fund": "SPN",
+"ownershipPercent": 0.012103,
+"votingPercent": 0.01210325,
+"marketValue": 190.149,
+"percentOfFund": 0.000735378
+},
+{
+"name": "General Oceans",
+"country": "Norge",
+"sector": "Industri",
+"fund": "SPN",
+"ownershipPercent": 0.04954,
+"votingPercent": 0.04953988,
+"marketValue": 188.571,
+"percentOfFund": 0.000729275
+},
+{
+"name": "Pexip Holding",
+"country": "Norge",
+"sector": "Teknologi",
+"fund": "SPN",
+"ownershipPercent": 0.009683,
+"votingPercent": 0.00968345,
+"marketValue": 79.483,
+"percentOfFund": 0.000307391
+},
+{
+"name": "SENTIA",
+"country": "Norge",
+"sector": "Industri",
+"fund": "SPN",
+"ownershipPercent": 0.01003,
+"votingPercent": 0.0100299,
+"marketValue": 77.918,
+"percentOfFund": 0.000301338
+},
+{
+"name": "Nedhalia Topco",
+"country": "Norge",
+"sector": "Teknologi",
+"fund": "SPN",
+"ownershipPercent": 0.009096,
+"votingPercent": 0.00909648,
+"marketValue": 45.897,
+"percentOfFund": 0.000177501
+},
+{
+"name": "Grieg Seafood",
+"country": "Norge",
+"sector": "Konsumvarer",
+"fund": "SPN",
+"ownershipPercent": 0.012153,
+"votingPercent": 0.01215311,
+"marketValue": 37.695,
+"percentOfFund": 0.000145781
+},
+{
+"name": "Arendals Fossekompani",
+"country": "Norge",
+"sector": "Finans",
+"fund": "SPN",
+"ownershipPercent": 0.002672,
+"votingPercent": 0.0026716,
+"marketValue": 26.179,
+"percentOfFund": 0.000101244
+},
+{
+"name": "Bohus",
+"country": "Norge",
+"sector": "Varige konsumvarer",
+"fund": "SPN",
+"ownershipPercent": 0.005648,
+"votingPercent": 0.00564769,
+"marketValue": 18.602,
+"percentOfFund": 7.19409e-05
+},
+{
+"name": "Recovery Holdco (Eierselskap i Jøtul)",
+"country": "Norge",
+"sector": "Varige konsumvarer",
+"fund": "SPN",
+"ownershipPercent": 0.107844,
+"votingPercent": 0.10784356,
+"marketValue": 2.881,
+"percentOfFund": 1.11419e-05
+},
+{
+"name": "Bakkegruppen",
+"country": "Norge",
+"sector": "Eiendom",
+"fund": "SPN",
+"ownershipPercent": 0.000523,
+"votingPercent": 0,
+"marketValue": 1.008,
+"percentOfFund": 3.89831e-06
+}
+]
+}
