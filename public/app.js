@@ -101,17 +101,17 @@ function prepare(d) {
 }
 
 /* ---------- visninger og faner ---------- */
-const VIEWS = ['home', 'questions', 'money', 'listed', 'short', 'sea', 'judges', 'judge', 'gov', 'minister', 'person', 'stock', 'owner', 'owners', 'flagging', 'insider', 'holdings', 'konto', 'personvern', 'reps', 'rep', 'votes', 'agree', 'parties', 'party', 'promises', 'news', 'dummies', 'trades', 'cos', 'org', 'facts', 'om', 'fund', 'fundinv', 'fundex', 'ansvar', 'state', 'ftf', 'door'];
+const VIEWS = ['home', 'questions', 'money', 'listed', 'short', 'sea', 'judges', 'judge', 'gov', 'minister', 'person', 'stock', 'owner', 'owners', 'flagging', 'insider', 'holdings', 'konto', 'personvern', 'reps', 'rep', 'votes', 'agree', 'parties', 'party', 'promises', 'news', 'dummies', 'trades', 'cos', 'org', 'facts', 'om', 'fund', 'fundinv', 'fundex', 'ansvar', 'state', 'ftf', 'door', 'media'];
 const SECTIONS = {
   st: [['stortinget', 'Representanter'], ['sporsmal', 'Spørsmål'], ['voteringer', 'Voteringer'], ['enighet', 'Hvem stemmer med hvem']],
   pa: [['partier', 'Oversikt'], ['partipenger', 'Penger til partiene'], ['lofter', 'Løfter og resultater'], ['nyheter', 'Nyheter']],
   pe: [['handler', 'Aksjehandler'], ['aksjeposter', 'Aksjeposter'], ['selskaper', 'Selskaper']],
-  ei: [['eiere', 'Oversikt'], ['borsselskaper', 'Selskaper'], ['innside', 'Innsidehandler'], ['storeeiere', 'Store eiere'], ['short', 'Shortsalg'], ['havbruk', 'Havbruk og fiske']],
+  ei: [['eiere', 'Oversikt'], ['borsselskaper', 'Selskaper'], ['innside', 'Innsidehandler'], ['storeeiere', 'Store eiere'], ['short', 'Shortsalg'], ['havbruk', 'Havbruk og fiske'], ['mediene', 'Mediene']],
   of: [['oljefondet', 'Oljefondet'], ['fondinvesteringer', 'Oljefondets investeringer'], ['fondutelukket', 'Utelukkede selskaper'], ['staten', 'Statens selskaper'], ['folketrygdfondet', 'Folketrygdfondet']],
   rg: [['regjeringen', 'Statsrådene'], ['svingdora', 'Svingdøra']],
   fa: [], om: [], du: [], ko: [], ov: [],
 };
-const HASHVIEW = { oversikt: ['home', 'ov'], dommere: ['judges', 'do'], regjeringen: ['gov', 'rg'], stortinget: ['reps', 'st'], sporsmal: ['questions', 'st'], voteringer: ['votes', 'st'], enighet: ['agree', 'st'], partier: ['parties', 'pa'], partipenger: ['money', 'pa'], borsselskaper: ['listed', 'ei'], short: ['short', 'ei'], havbruk: ['sea', 'ei'], lofter: ['promises', 'pa'], nyheter: ['news', 'pa'], handler: ['trades', 'pe'], aksjeposter: ['holdings', 'pe'], innside: ['insider', 'ei'], eiere: ['owners', 'ei'], storeeiere: ['flagging', 'ei'], selskaper: ['cos', 'pe'], faktasjekk: ['facts', 'fa'], forklart: ['dummies', 'du'], om: ['om', 'om'], oljefondet: ['fund', 'of'], fondinvesteringer: ['fundinv', 'of'], fondutelukket: ['fundex', 'of'], konto: ['konto', 'ko'], personvern: ['personvern', 'ko'], ansvar: ['ansvar', 'om'], staten: ['state', 'of'], folketrygdfondet: ['ftf', 'of'], svingdora: ['door', 'rg'] };
+const HASHVIEW = { oversikt: ['home', 'ov'], dommere: ['judges', 'do'], regjeringen: ['gov', 'rg'], stortinget: ['reps', 'st'], sporsmal: ['questions', 'st'], voteringer: ['votes', 'st'], enighet: ['agree', 'st'], partier: ['parties', 'pa'], partipenger: ['money', 'pa'], borsselskaper: ['listed', 'ei'], short: ['short', 'ei'], havbruk: ['sea', 'ei'], lofter: ['promises', 'pa'], nyheter: ['news', 'pa'], handler: ['trades', 'pe'], aksjeposter: ['holdings', 'pe'], innside: ['insider', 'ei'], eiere: ['owners', 'ei'], storeeiere: ['flagging', 'ei'], selskaper: ['cos', 'pe'], faktasjekk: ['facts', 'fa'], forklart: ['dummies', 'du'], om: ['om', 'om'], oljefondet: ['fund', 'of'], fondinvesteringer: ['fundinv', 'of'], fondutelukket: ['fundex', 'of'], konto: ['konto', 'ko'], personvern: ['personvern', 'ko'], ansvar: ['ansvar', 'om'], staten: ['state', 'of'], folketrygdfondet: ['ftf', 'of'], svingdora: ['door', 'rg'], mediene: ['media', 'ei'] };
 function show(v, sec, sub) {
   for (const x of VIEWS) $('v-' + x).hidden = x !== v;
   for (const a of document.querySelectorAll('#mainnav a')) a.dataset.s === sec ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
@@ -134,7 +134,7 @@ function route() {
   else if ((m = h.match(/^aksje-([a-z0-9-]+)$/)) && stocks.has(m[1])) { renderStock(stocks.get(m[1])); show('stock', 'ei', 'borsselskaper'); }
   else if ((m = h.match(/^eier-([a-z0-9-]+)$/)) && owners.has(m[1])) { renderOwner(owners.get(m[1])); show('owner', 'ei', 'storeeiere'); }
   else if ((m = h.match(/^dommer-(\d+)$/))) { renderJudge(m[1]); show('judge', 'do', 'dommere'); }
-  else { const [v, s] = HASHVIEW[h] || HASHVIEW.oversikt; if (v === 'konto') kontoView(); if (v === 'judges') judgesView(); if (v.startsWith('fund')) fundView(v); if (v === 'ansvar') ansvarView(); if (v === 'state') stateView(); if (v === 'ftf') ftfView(); if (v === 'door') doorView(); show(v, s, HASHVIEW[h] ? h : 'oversikt'); document.title = 'Maktkartet – makt og penger i Norge'; }
+  else { const [v, s] = HASHVIEW[h] || HASHVIEW.oversikt; if (v === 'konto') kontoView(); if (v === 'judges') judgesView(); if (v.startsWith('fund')) fundView(v); if (v === 'ansvar') ansvarView(); if (v === 'state') stateView(); if (v === 'ftf') ftfView(); if (v === 'door') doorView(); if (v === 'media') mediaView(); show(v, s, HASHVIEW[h] ? h : 'oversikt'); document.title = 'Maktkartet – makt og penger i Norge'; }
   scrollTo(0, 0);
   // «Meld feil» gjelder siden du står på
   const here = shareUrl() || location.href;
@@ -214,6 +214,40 @@ function doorList() {
   const q = $('kq').value.trim().toLowerCase(), y = $('ky').value;
   const L = ST().karantene.vedtak.filter(v => (!y || v.d.startsWith(y)) && (!q || (v.navn + ' ' + (v.til || '') + ' ' + (v.merknad || '')).toLowerCase().includes(q)));
   $('kTable').tBodies[0].innerHTML = L.map(v => `<tr><td><b>${refLink(v.ref, v.navn)}</b>${v.fra ? `<div class="meta">${esc(v.fra)}</div>` : ''}</td><td>${v.til ? esc(v.til) : '<span class="meta">Står i vedtaket</span>'}${v.merknad ? `<div class="meta">${esc(v.merknad)}</div>` : ''}</td><td class="hide-s">${v.karantene == null ? '' : ([v.karantene ? `${v.karantene} mnd. karantene` : '', v.saksforbud ? `${v.saksforbud} mnd. saksforbud` : ''].filter(Boolean).join(', ') || 'Ingen') + ' · '}<a href="${url(v.url)}" rel="noopener">vedtaket</a></td><td class="d">${sdate(v.d)}</td></tr>`).join('');
+}
+
+/* ---------- mediene ---------- */
+const avisKey = s => String(s || '').toLowerCase().replace(/\.no$|\s*\(.*\)$/g, '').replace(/[^a-zæøå0-9]/g, '');
+function mediaView() {
+  const M = D.medier; if (!M) { $('v-media').innerHTML = '<h1>Mediene</h1><p class="empty">Ikke hentet.</p>'; return; }
+  if ($('mq')) { mediaList(); avisList(); return; }
+  const PS = M.pressestotte, A = M.aviser || [], sum = (PS?.mottakere || []).reduce((a, x) => a + (x.belop || 0), 0);
+  const cnt = k => A.filter(a => a.eier.some(e => e.toLowerCase().includes(k.toLowerCase()))).length;
+  const cats = [...new Set((PS?.mottakere || []).map(x => x.kategori))];
+  const top = (PS?.mottakere || []).slice(0, 10), max = top[0]?.belop || 1;
+  $('v-media').innerHTML = `<h1>Mediene</h1><p class="lede">Hvem eier avisene og kanalene, og hvilke medier får penger fra staten? Tre konserner og NRK står for det meste av norsk journalistikk.</p>
+  <div class="kpis"><div><b>${M.konsern?.length || 0}</b><span>store mediehus</span></div><div><b>${PS ? nf(Math.round(sum / 1e6)) + ' mill. kr' : '–'}</b><span>i produksjonstilskudd ${PS?.aar || ''}</span></div><div><b>${PS?.mottakere?.length || 0}</b><span>medier får tilskudd</span></div><div><b>${A.length}</b><span>aviser i oversikten</span></div></div>
+  <section class="block"><div class="bh"><h2>De store mediehusene</h2></div><div class="tiles">${(M.konsern || []).map(k => { const st = stockByName(k.navn), n = k.wd ? cnt(k.wd) : 0; return `<a class="tile" href="${st ? '#aksje-' + st.k : k.nr ? '#org-' + k.nr : url(k.url)}"${st || k.nr ? '' : ' rel="noopener"'}><h3>${esc(k.navn)}</h3><p><b>Eies av:</b> ${esc(k.eier)}</p><p>${esc(k.om)}</p><p class="meta">${n ? `${n} ${n === 1 ? "avis" : "aviser"} i oversikten under · ` : ''}Kilde: ${esc(k.kilde)}</p></a>`; }).join('')}</div></section>
+  ${PS ? `<section class="block"><div class="bh"><h2>Pressestøtte ${PS.aar}</h2></div><p>${esc(PS.om)}</p>
+  <ul class="feed">${top.map(x => `<li><div class="grow"><b>${esc(x.navn)}</b><div class="meta">${esc(x.kategori)}</div><div class="dubar"><i style="width:${(100 * x.belop / max).toFixed(0)}%;background:var(--hi)"></i></div></div><b class="n">${nf(Math.round(x.belop / 1e5) / 10)} mill.</b></li>`).join('')}</ul>
+  <div class="row"><input id="mq" type="search" placeholder="Søk etter avis" aria-label="Søk i pressestøtten"><select id="mk" aria-label="Kategori"><option value="">Alle kategorier</option>${cats.map(c => `<option>${esc(c)}</option>`).join('')}</select></div>
+  <div class="tw"><table class="list" id="mTable"><thead><tr><th>Medium</th><th class="n">Tilskudd ${PS.aar}</th><th class="n hide-s">Endring fra i fjor</th></tr></thead><tbody></tbody></table></div>
+  <p class="meta">Kilde: <a href="${url(PS.url)}" rel="noopener">${esc(PS.kilde)}</a>, ${date(PS.dato)}. Tilskudd til samiske medier er ikke med.</p></section>` : ''}
+  <section class="block"><div class="bh"><h2>Avisene og eierne</h2></div><div class="row"><input id="aq" type="search" placeholder="Søk etter avis eller eier" aria-label="Søk i avisene"></div>
+  <div class="tw"><table class="list" id="aTable"><thead><tr><th>Avis</th><th>Eier eller utgiver</th><th class="n hide-s">Pressestøtte</th></tr></thead><tbody></tbody></table></div>
+  <p class="meta">Avisene og eierne er hentet fra Wikidata, en åpen database som alle kan rette i. Listen er ikke komplett, og noen eiere kan være utdatert. Sjekk mot avisens egen side eller Brønnøysundregistrene.</p></section>`;
+  ['mq', 'mk'].forEach(id => $(id)?.addEventListener('input', mediaList)); $('aq').addEventListener('input', avisList);
+  if (PS) mediaList(); avisList();
+}
+function mediaList() {
+  const q = $('mq').value.trim().toLowerCase(), k = $('mk').value;
+  const L = D.medier.pressestotte.mottakere.filter(x => (!k || x.kategori === k) && (!q || x.navn.toLowerCase().includes(q)));
+  $('mTable').tBodies[0].innerHTML = L.map(x => { const d = x.ifjor ? x.belop - x.ifjor : null; return `<tr><td><b>${esc(x.navn)}</b><div class="meta">${esc(x.kategori)}</div></td><td class="n">${kr(x.belop)} kr</td><td class="n hide-s">${d == null ? '<span class="meta">ny</span>' : `<span class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '+' : ''}${fmtNum(100 * d / x.ifjor, 1)} %</span>`}</td></tr>`; }).join('');
+}
+function avisList() {
+  const q = $('aq').value.trim().toLowerCase(), PS = new Map((D.medier.pressestotte?.mottakere || []).map(x => [avisKey(x.navn), x]));
+  const L = D.medier.aviser.filter(a => !q || (a.navn + ' ' + a.eier.join(' ')).toLowerCase().includes(q));
+  $('aTable').tBodies[0].innerHTML = L.map(a => { const p = PS.get(avisKey(a.navn)); return `<tr><td>${a.url ? `<a href="${url(a.url)}" rel="noopener nofollow">${esc(a.navn)}</a>` : `<b>${esc(a.navn)}</b>`}</td><td>${a.eier.length ? a.eier.map(esc).join(', ') : '<span class="meta">ikke oppgitt</span>'}</td><td class="n hide-s">${p ? kr(p.belop) + " kr" : ''}</td></tr>`; }).join('');
 }
 
 /* ---------- koblinger (nettverk) ---------- */
@@ -744,6 +778,7 @@ function omView() {
   ${grp('Tall og fakta', '', [
     card('SSB – Statistikkbanken', 'https://www.ssb.no/statbank', 'Ledighet, prisvekst, BNP, boligpriser, befolkning, innvandring og lovbrudd i «Tall i debatten».', `${nf((D.tall || []).filter(t => !/Norges Bank/.test(t.kilde || '')).length)} nøkkeltall`, 'Hver tredje time', 'CC BY 4.0'),
     card('Norges Bank', 'https://www.norges-bank.no/tema/pengepolitikk/styringsrenten/', 'Styringsrenten.', '1 nøkkeltall', 'Hver tredje time'),
+    card('Medietilsynet', D.medier?.pressestotte?.url || 'https://www.medietilsynet.no/', 'Produksjonstilskudd (pressestøtte) til hver avis.', D.medier?.pressestotte ? `${D.medier.pressestotte.mottakere.length} medier` : '', 'Hvert år'),
     card('Norges Bank Investment Management', 'https://www.nbim.no/no/', 'Oljefondets investeringer i hvert selskap, markedsverdi, avkastning siden 1998 og listen over utelukkede selskaper.', D.oljefondet?.antall ? `${nf(D.oljefondet.antall.aksjer)} selskaper` : '', 'Hver dag'),
     card('Finansdepartementet: statsbudsjettet', D.oljefondet?.budsjett?.url || 'https://www.regjeringen.no/', 'Hvor mye av oljefondet regjeringen foreslår å bruke, og handlingsregelen.', '', 'Hvert budsjett'),
     card('Faktisk.no', 'https://www.faktisk.no/', 'Faktasjekker fra den uavhengige redaksjonen Faktisk.no.', `${nf(D.faktasjekk?.sjekker?.length || 0)} saker`, 'Hver tredje time'),

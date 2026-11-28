@@ -1,0 +1,975 @@
+{
+"pressestotte": {
+"aar": 2026,
+"kilde": "Medietilsynet: Produksjonstilskudd 2026, fordeling",
+"url": "https://www.medietilsynet.no/globalassets/publikasjoner/2026/produksjonstilskudd/261026_produksjonstilskudd_fordeling.pdf",
+"dato": "2026-10-28",
+"om": "Produksjonstilskuddet er den største direkte mediestøtten. Det går til nyhetsmedier som er nummer to i sitt marked, alene i sitt område eller nisjemedier, og forvaltes av Medietilsynet.",
+"mottakere": [
+{
+"navn": "Klassekampen",
+"kategori": "Nasjonalt nummertomedie",
+"belop": 45000000,
+"ifjor": 45000000
+},
+{
+"navn": "Morgenbladet",
+"kategori": "Nasjonalt nummertomedie",
+"belop": 35386131,
+"ifjor": 31416029
+},
+{
+"navn": "Vårt Land",
+"kategori": "Nasjonalt nummertomedie",
+"belop": 27510955,
+"ifjor": 26738503
+},
+{
+"navn": "Bergensavisen",
+"kategori": "Lokalt nummertomedie",
+"belop": 24887521,
+"ifjor": 26234692
+},
+{
+"navn": "Nationen",
+"kategori": "Nasjonalt nummertomedie",
+"belop": 22988258,
+"ifjor": 21889668
+},
+{
+"navn": "Dagsavisen",
+"kategori": "Nasjonalt nummertomedie",
+"belop": 21488775,
+"ifjor": 23684346
+},
+{
+"navn": "Dagen",
+"kategori": "Nasjonalt nummertomedie",
+"belop": 19933100,
+"ifjor": 17625976
+},
+{
+"navn": "Dag og Tid",
+"kategori": "Nasjonalt nisjemedie",
+"belop": 9271457,
+"ifjor": 8033050
+},
+{
+"navn": "Sandnesposten",
+"kategori": "Lokalt nummertomedie",
+"belop": 7345488,
+"ifjor": 6255985
+},
+{
+"navn": "iTromsø",
+"kategori": "Lokalt nummertomedie",
+"belop": 7107425,
+"ifjor": 6636541
+},
+{
+"navn": "Varden",
+"kategori": "Lokalt nummertomedie",
+"belop": 6991369,
+"ifjor": 5764316
+},
+{
+"navn": "Nidaros",
+"kategori": "Lokalt nummertomedie",
+"belop": 6841278,
+"ifjor": 7405598
+},
+{
+"navn": "RA Stavanger",
+"kategori": "Lokalt nummertomedie",
+"belop": 4856670,
+"ifjor": null
+},
+{
+"navn": "KRS Avisen Kristiansand",
+"kategori": "Lokalt nummertomedie",
+"belop": 3730873,
+"ifjor": 3797275
+},
+{
+"navn": "Fiskeribladet",
+"kategori": "Nasjonalt nisjemedie",
+"belop": 3699115,
+"ifjor": 5795020
+},
+{
+"navn": "Porsgrunns Dagblad",
+"kategori": "Lokalt nummertomedie",
+"belop": 3651550,
+"ifjor": 3705725
+},
+{
+"navn": "Document.no",
+"kategori": "Nasjonalt nisjemedie",
+"belop": 3185911,
+"ifjor": 2725057
+},
+{
+"navn": "Norge IDAG",
+"kategori": "Nasjonalt nisjemedie",
+"belop": 3065810,
+"ifjor": 3371822
+},
+{
+"navn": "iHarstad",
+"kategori": "Lokalt nummertomedie",
+"belop": 3019378,
+"ifjor": 3064210
+},
+{
+"navn": "Subjekt",
+"kategori": "Nasjonalt nisjemedie",
+"belop": 2995699,
+"ifjor": 2639384
+},
+{
+"navn": "Kyst og Fjord",
+"kategori": "Nasjonalt nisjemedie",
+"belop": 2928804,
+"ifjor": 2604091
+},
+{
+"navn": "Medier 24",
+"kategori": "Nasjonalt nisjemedie",
+"belop": 2793508,
+"ifjor": 3227456
+},
+{
+"navn": "Dagens Perspektiv",
+"kategori": "Nasjonalt nisjemedie",
+"belop": 2737972,
+"ifjor": 2625133
+},
+{
+"navn": "Minerva",
+"kategori": "Nasjonalt nisjemedie",
+"belop": 2713758,
+"ifjor": 2552721
+},
+{
+"navn": "Filter Nyheter",
+"kategori": "Nasjonalt nisjemedie",
+"belop": 2535533,
+"ifjor": 2574344
+},
+{
+"navn": "Fjell-Ljom",
+"kategori": "Lokalt nummertomedie",
+"belop": 2441347,
+"ifjor": 2216476
+},
+{
+"navn": "iNyheter",
+"kategori": "Nasjonalt nisjemedie",
+"belop": 2367284,
+"ifjor": 1390732
+},
+{
+"navn": "Steinkjer24",
+"kategori": "Lokalt nummertomedie",
+"belop": 2316609,
+"ifjor": 2088072
+},
+{
+"navn": "Nordsalten Avis",
+"kategori": "Nummerén- og alenemedie",
+"belop": 2140148,
+"ifjor": 2037461
+},
+{
+"navn": "Vesteraalens Avis",
+"kategori": "Nummerén- og alenemedie",
+"belop": 2140148,
+"ifjor": 2037461
+},
+{
+"navn": "Øksnesavisa",
+"kategori": "Nummerén- og alenemedie",
+"belop": 2140148,
+"ifjor": 2037461
+},
+{
+"navn": "Østhavet",
+"kategori": "Nummerén- og alenemedie",
+"belop": 2140148,
+"ifjor": 1791399
+},
+{
+"navn": "Andøyposten",
+"kategori": "Nummerén- og alenemedie",
+"belop": 2140148,
+"ifjor": 1857880
+},
+{
+"navn": "Finnmarksposten",
+"kategori": "Nummerén- og alenemedie",
+"belop": 2140148,
+"ifjor": 1906064
+},
+{
+"navn": "Hammerfestingen",
+"kategori": "Lokalt nummertomedie",
+"belop": 2140148,
+"ifjor": 2037461
+},
+{
+"navn": "VårtOslo",
+"kategori": "Lokalt nummertomedie",
+"belop": 2098272,
+"ifjor": 2271128
+},
+{
+"navn": "Kronstadposten",
+"kategori": "Lokalt nummertomedie",
+"belop": 1885282,
+"ifjor": 2365578
+},
+{
+"navn": "Kulingen",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1885282,
+"ifjor": 1791399
+},
+{
+"navn": "Lofot-Tidende",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1885282,
+"ifjor": 1805311
+},
+{
+"navn": "Nye Troms",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1885282,
+"ifjor": 1816166
+},
+{
+"navn": "Rana No",
+"kategori": "Lokalt nummertomedie",
+"belop": 1885282,
+"ifjor": 1818053
+},
+{
+"navn": "Saltenposten",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1885282,
+"ifjor": 1791399
+},
+{
+"navn": "Svalbardposten",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1885282,
+"ifjor": 1791399
+},
+{
+"navn": "Sør-Varanger Avis",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1885282,
+"ifjor": 1816166
+},
+{
+"navn": "Våganavisa",
+"kategori": "Lokalt nummertomedie",
+"belop": 1885282,
+"ifjor": 2037461
+},
+{
+"navn": "Bodø Nu",
+"kategori": "Lokalt nummertomedie",
+"belop": 1885282,
+"ifjor": 1791399
+},
+{
+"navn": "Helgelands Blad",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1885282,
+"ifjor": 1791399
+},
+{
+"navn": "Midtsiden",
+"kategori": "Lokalt nummertomedie",
+"belop": 1819886,
+"ifjor": 1596300
+},
+{
+"navn": "Altaposten",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1630416,
+"ifjor": 1579761
+},
+{
+"navn": "Brønnøysunds Avis",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1630416,
+"ifjor": 970923
+},
+{
+"navn": "Framtid i Nord",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1630416,
+"ifjor": 1198979
+},
+{
+"navn": "Nordmørsposten",
+"kategori": "Lokalt nummertomedie",
+"belop": 1408712,
+"ifjor": null
+},
+{
+"navn": "iLevanger",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1347943,
+"ifjor": 1486973
+},
+{
+"navn": "Inderøyningen",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1347943,
+"ifjor": 1322032
+},
+{
+"navn": "Klæbuposten",
+"kategori": "Lokalt nummertomedie",
+"belop": 1347943,
+"ifjor": 1322032
+},
+{
+"navn": "Lyngdals Avis",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1347943,
+"ifjor": 1322032
+},
+{
+"navn": "Malviknytt",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1347943,
+"ifjor": 1715158
+},
+{
+"navn": "Meråkerposten",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1347943,
+"ifjor": 1322032
+},
+{
+"navn": "Mitt Kongsvinger",
+"kategori": "Lokalt nummertomedie",
+"belop": 1347943,
+"ifjor": 1412139
+},
+{
+"navn": "Samningen",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1347943,
+"ifjor": 1322032
+},
+{
+"navn": "Snåsningen",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1347943,
+"ifjor": 1322032
+},
+{
+"navn": "Stord24",
+"kategori": "Lokalt nummertomedie",
+"belop": 1347943,
+"ifjor": 1322032
+},
+{
+"navn": "Storfjordnytt",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1347943,
+"ifjor": 1322032
+},
+{
+"navn": "Sulaposten",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1347943,
+"ifjor": 1322032
+},
+{
+"navn": "Synste Møre",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1347943,
+"ifjor": 1322032
+},
+{
+"navn": "Totens Blad",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1347943,
+"ifjor": 1486973
+},
+{
+"navn": "Tysnes",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1347943,
+"ifjor": 1322032
+},
+{
+"navn": "Vaksdal Posten",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1347943,
+"ifjor": 1322032
+},
+{
+"navn": "Vestavind Bygdeblad for Sveio",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1347943,
+"ifjor": 1322032
+},
+{
+"navn": "Vestnesavisa",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1347943,
+"ifjor": 1322032
+},
+{
+"navn": "Ytre Sogn",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1347943,
+"ifjor": 1322032
+},
+{
+"navn": "Øy-Blikk",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1347943,
+"ifjor": 1322032
+},
+{
+"navn": "Øyposten",
+"kategori": "Lokalt nummertomedie",
+"belop": 1347943,
+"ifjor": 1322032
+},
+{
+"navn": "Åsane Tidende",
+"kategori": "Lokalt nummertomedie",
+"belop": 1347943,
+"ifjor": 1322032
+},
+{
+"navn": "Birkenes-Avisa",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1347943,
+"ifjor": 1322032
+},
+{
+"navn": "Drangedalsposten",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1347943,
+"ifjor": 1322032
+},
+{
+"navn": "Eiker Bladet",
+"kategori": "Lokalt nummertomedie",
+"belop": 1347943,
+"ifjor": 1322032
+},
+{
+"navn": "Flatangernytt",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1347943,
+"ifjor": 1322032
+},
+{
+"navn": "Frostingen",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1347943,
+"ifjor": 1075970
+},
+{
+"navn": "Frøya.no",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1347943,
+"ifjor": 1322032
+},
+{
+"navn": "Gauldalsposten",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1347943,
+"ifjor": 1322032
+},
+{
+"navn": "Haramsnytt",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1347943,
+"ifjor": 1322032
+},
+{
+"navn": "Hustadvikingen",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1347943,
+"ifjor": 2037461
+},
+{
+"navn": "Nett.no",
+"kategori": "Lokalt nummertomedie",
+"belop": 1307914,
+"ifjor": 1322032
+},
+{
+"navn": "Samtiden",
+"kategori": "Nasjonalt nisjemedie",
+"belop": 1299255,
+"ifjor": 851673
+},
+{
+"navn": "Midsundingen",
+"kategori": "Lokalt nummertomedie",
+"belop": 1297326,
+"ifjor": 1188589
+},
+{
+"navn": "Frolendingen",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1296922,
+"ifjor": 1322032
+},
+{
+"navn": "Aukranytt",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1274830,
+"ifjor": null
+},
+{
+"navn": "Svelviksposten",
+"kategori": "Lokalt nummertomedie",
+"belop": 1262460,
+"ifjor": 1183749
+},
+{
+"navn": "Randaberg24.no",
+"kategori": "Lokalt nummertomedie",
+"belop": 1195458,
+"ifjor": 1322032
+},
+{
+"navn": "iSolør.no",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1093077,
+"ifjor": 2037461
+},
+{
+"navn": "Kanalen",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1093077,
+"ifjor": 1075970
+},
+{
+"navn": "Karmøynytt",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1093077,
+"ifjor": 1322032
+},
+{
+"navn": "Kvinnheringen",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1093077,
+"ifjor": 1075970
+},
+{
+"navn": "Lierposten",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1093077,
+"ifjor": 810908
+},
+{
+"navn": "Marsteinen",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1093077,
+"ifjor": 1075970
+},
+{
+"navn": "Møre",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1093077,
+"ifjor": 1083525
+},
+{
+"navn": "Norddalen",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1093077,
+"ifjor": 1075970
+},
+{
+"navn": "Oppegård Avis",
+"kategori": "Lokalt nummertomedie",
+"belop": 1093077,
+"ifjor": 1075970
+},
+{
+"navn": "Porten.no",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1093077,
+"ifjor": 1322032
+},
+{
+"navn": "Ryfylke",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1093077,
+"ifjor": 1078098
+},
+{
+"navn": "Selbyggen",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1093077,
+"ifjor": 1075970
+},
+{
+"navn": "Solabladet",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1093077,
+"ifjor": 534433
+},
+{
+"navn": "Stangeavisa",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1093077,
+"ifjor": 1075970
+},
+{
+"navn": "Steinkjer-Avisa",
+"kategori": "Lokalt nummertomedie",
+"belop": 1093077,
+"ifjor": 1075970
+},
+{
+"navn": "Stjørdals-Nytt",
+"kategori": "Lokalt nummertomedie",
+"belop": 1093077,
+"ifjor": 1075970
+},
+{
+"navn": "Suldalsposten",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1093077,
+"ifjor": 602318
+},
+{
+"navn": "Tysvær Bygdeblad",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1093077,
+"ifjor": 1075970
+},
+{
+"navn": "Vennesla Tidende",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1093077,
+"ifjor": 1075970
+},
+{
+"navn": "Vigga",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1093077,
+"ifjor": 934437
+},
+{
+"navn": "Ytringen",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1093077,
+"ifjor": 1075970
+},
+{
+"navn": "Øyene",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1093077,
+"ifjor": 943362
+},
+{
+"navn": "Akersposten",
+"kategori": "Lokalt nummertomedie",
+"belop": 1093077,
+"ifjor": 1075970
+},
+{
+"navn": "Alvdal Midt i Væla",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1093077,
+"ifjor": 1099807
+},
+{
+"navn": "Askøy24",
+"kategori": "Lokalt nummertomedie",
+"belop": 1093077,
+"ifjor": 2037461
+},
+{
+"navn": "Aura Avis",
+"kategori": "Lokalt nummertomedie",
+"belop": 1093077,
+"ifjor": 1099807
+},
+{
+"navn": "Bygdebladet",
+"kategori": "Lokalt nummertomedie",
+"belop": 1093077,
+"ifjor": 1078098
+},
+{
+"navn": "Bygdebladet Randaberg og Rennesøy",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1093077,
+"ifjor": 830293
+},
+{
+"navn": "Bø Blad",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1093077,
+"ifjor": 1075970
+},
+{
+"navn": "Enebakk Avis",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1093077,
+"ifjor": 901229
+},
+{
+"navn": "Fanaposten",
+"kategori": "Lokalt nummertomedie",
+"belop": 1093077,
+"ifjor": 1078098
+},
+{
+"navn": "Firda Tidend",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1093077,
+"ifjor": 1078098
+},
+{
+"navn": "Fjordabladet",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1093077,
+"ifjor": 1078098
+},
+{
+"navn": "Fjordingen",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1093077,
+"ifjor": 1078098
+},
+{
+"navn": "Fjuken",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1093077,
+"ifjor": 908629
+},
+{
+"navn": "Gaula",
+"kategori": "Lokalt nummertomedie",
+"belop": 1093077,
+"ifjor": 1322032
+},
+{
+"navn": "Gjesdalbuen",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1093077,
+"ifjor": 476616
+},
+{
+"navn": "Grannar",
+"kategori": "Nummerén- og alenemedie",
+"belop": 1093077,
+"ifjor": 1075970
+},
+{
+"navn": "Grenda",
+"kategori": "Lokalt nummertomedie",
+"belop": 1093077,
+"ifjor": 1099807
+},
+{
+"navn": "Aust Agder Blad",
+"kategori": "Nummerén- og alenemedie",
+"belop": 990926,
+"ifjor": 657950
+},
+{
+"navn": "Lokalavisa Trysil-Engerdal",
+"kategori": "Nummerén- og alenemedie",
+"belop": 981106,
+"ifjor": 819213
+},
+{
+"navn": "Rakkestad Avis",
+"kategori": "Nummerén- og alenemedie",
+"belop": 969533,
+"ifjor": 365364
+},
+{
+"navn": "Ås Avis",
+"kategori": "Nummerén- og alenemedie",
+"belop": 960038,
+"ifjor": 531549
+},
+{
+"navn": "Verdinytt.no",
+"kategori": "Nasjonalt nisjemedie",
+"belop": 881587,
+"ifjor": 686897
+},
+{
+"navn": "Vestby Avis",
+"kategori": "Nummerén- og alenemedie",
+"belop": 855669,
+"ifjor": 756089
+},
+{
+"navn": "Setesdølen",
+"kategori": "Nummerén- og alenemedie",
+"belop": 848458,
+"ifjor": 1078098
+},
+{
+"navn": "Lillesands-Posten",
+"kategori": "Nummerén- og alenemedie",
+"belop": 838211,
+"ifjor": 841693
+},
+{
+"navn": "Nordhordland",
+"kategori": "Lokalt nummertomedie",
+"belop": 838211,
+"ifjor": 863402
+},
+{
+"navn": "Raumnes",
+"kategori": "Nummerén- og alenemedie",
+"belop": 838211,
+"ifjor": 847120
+},
+{
+"navn": "Strilen",
+"kategori": "Nummerén- og alenemedie",
+"belop": 838211,
+"ifjor": 863402
+},
+{
+"navn": "Trønderbladet",
+"kategori": "Nummerén- og alenemedie",
+"belop": 838211,
+"ifjor": 829908
+},
+{
+"navn": "Varingen",
+"kategori": "Nummerén- og alenemedie",
+"belop": 838211,
+"ifjor": 712789
+},
+{
+"navn": "Akers Avis Groruddalen",
+"kategori": "Lokalt nummertomedie",
+"belop": 838211,
+"ifjor": 841693
+},
+{
+"navn": "Askøyværingen",
+"kategori": "Nummerén- og alenemedie",
+"belop": 838211,
+"ifjor": 836266
+},
+{
+"navn": "Bygdanytt",
+"kategori": "Lokalt nummertomedie",
+"belop": 838211,
+"ifjor": 1171836
+},
+{
+"navn": "Bømlo-Nytt",
+"kategori": "Nummerén- og alenemedie",
+"belop": 838211,
+"ifjor": 914056
+},
+{
+"navn": "Dølen",
+"kategori": "Nummerén- og alenemedie",
+"belop": 838211,
+"ifjor": 836266
+},
+{
+"navn": "Fjordenes Tidende",
+"kategori": "Lokalt nummertomedie",
+"belop": 838211,
+"ifjor": 863402
+},
+{
+"navn": "Hordaland Folkeblad",
+"kategori": "Nummerén- og alenemedie",
+"belop": 838211,
+"ifjor": 829908
+},
+{
+"navn": "Arendals Tidende",
+"kategori": "Lokalt nummertomedie",
+"belop": 696386,
+"ifjor": 1146838
+},
+{
+"navn": "Sande Avis",
+"kategori": "Lokalt nummertomedie",
+"belop": 670729,
+"ifjor": 660686
+},
+{
+"navn": "Vest-Telemark Blad",
+"kategori": "Nummerén- og alenemedie",
+"belop": 394045,
+"ifjor": null
+},
+{
+"navn": "Driva",
+"kategori": "Nummerén- og alenemedie",
+"belop": 270641,
+"ifjor": 711741
+},
+{
+"navn": "Vol.no (Vesterålen Online)",
+"kategori": "Lokalt nummertomedie",
+"belop": 146506,
+"ifjor": 1884871
+},
+{
+"navn": "Nyss",
+"kategori": "Nummerén- og alenemedie",
+"belop": 69714,
+"ifjor": 56023
+}
+]
+},
+"konsern": [
+{
+"navn": "Schibsted Media",
+"eier": "Stiftelsen Tinius",
+"om": "VG, Aftenposten, E24, Bergens Tidende og Stavanger Aftenblad.",
+"kilde": "Konkurransetilsynet, melding om fellesforetak (2026)",
+"url": "https://konkurransetilsynet.no/wp-content/uploads/2026/08/OFF-Schibsted-Media-AS-Polaris-Media-ASA-Amedia-Norge-AS-JV.pdf",
+"wd": "Schibsted"
+},
+{
+"navn": "Amedia",
+"eier": "Amediastiftelsen (opprettet av Sparebankstiftelsen DNB)",
+"om": "Rundt 108 aviser og nettsteder i Norge, de fleste lokalaviser. Romerikes Blad er den største papiravisen.",
+"kilde": "Store norske leksikon: Amedia",
+"url": "https://snl.no/Amedia",
+"wd": "Amedia"
+},
+{
+"navn": "Polaris Media",
+"eier": "Schibsted ASA 30 %, NWT Media 27 %, Must Invest 15 % (2023)",
+"om": "Lokal- og regionaviser i Midt-Norge, Nord-Norge, på Vestlandet og Sørlandet, og i Sverige. Notert på Oslo Børs.",
+"kilde": "Nordicom: Nordens tio största tidningsföretag",
+"url": "https://www.nordicom.gu.se/sites/default/files/faktablad/2025-3-topp10-tidningsforetag.pdf",
+"wd": "Polaris Media"
+},
+{
+"navn": "NRK",
+"eier": "Staten (100 %)",
+"om": "Allmennkringkasteren, finansiert over statsbudsjettet.",
+"kilde": "Nærings- og fiskeridepartementet: Hva staten eier",
+"url": "https://www.regjeringen.no/no/tema/naringsliv/statlig-eierskap/hva-staten-eier/id2604524/",
+"nr": "976390512"
+}
+]
+}

@@ -155,6 +155,10 @@ export function startMock(port = 0) {
     if (p === '/vessel/api/v1/vessels') return send(200, u.searchParams.get('page') !== '1' ? [] : [
       { name: 'HAVTRÅL', length: 64.2, buildYear: 2019, registrationMark: 'M 0001A', owners: [{ id: '913054210', entityType: 'COMPANY', name: 'SMITE AS' }] },
       { name: 'PRIVAT', length: 30, owners: [{ id: 'x', entityType: 'PERSON', name: 'Ola Fisker' }] }]);
+    if (p === '/wikidata' && /Q11032/.test(u.searchParams.get('query') || '')) return send(200, { results: { bindings: [
+      { m: { value: 'http://www.wikidata.org/entity/Q1' }, mLabel: { value: 'Romerikes Blad' }, ownerLabel: { value: 'Amedia' }, web: { value: 'https://www.rb.no' } },
+      { m: { value: 'http://www.wikidata.org/entity/Q2' }, mLabel: { value: 'Klassekampen' } },
+      { m: { value: 'http://www.wikidata.org/entity/Q3' }, mLabel: { value: 'Q3' } }] } });
     if (p === '/ftf/backend-api/portfolio/investments') return send(200, { data: { date: '2026-06-30', equities: { companies: [
       { name: 'Equinor', country: 'Norge', sector: 'Energi', fund: 'SPN', ownershipPercent: 0.035599, votingPercent: 0.0356, marketValue: 28535.06, percentOfFund: 0.1103 },
       { name: 'Jyske Bank', country: 'Danmark', sector: 'Finans', fund: 'SFT', ownershipPercent: 0.006, marketValue: 500.8, percentOfFund: 0.034 }] } } });
