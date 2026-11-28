@@ -45,6 +45,7 @@ await fs.copyFile(path.join(root, 'public/og.png'), path.join(out, 'og.png')).ca
 const stat = await buildStatic({ data, out, site: SITE, csp: CSP, cssName, favicon, kontakt });
 // Store tilleggsdata lastes bare når de trengs: full biografi (åpnes på profilsider)
 const { bio = {}, dommere = null, oljefondet = null, ...lean } = data;
+if (dommere) lean.dommereAntall = dommere.liste?.length || 0;
 lean.lenker = stat.lenker; lean.kontakt = kontakt; lean.site = SITE;
 // Oljefondet: hele investeringslisten i egen fil; data.json får bare nøkkeltallene
 await fs.writeFile(path.join(out, 'oljefondet.json'), JSON.stringify(oljefondet || {}));

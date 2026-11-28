@@ -109,3 +109,11 @@ test('medier: aviser fra Wikidata', () => {
     { m: { value: 'x/Q2' }, mLabel: { value: 'A-avis' }, pubLabel: { value: 'Q99' } }] } };
   assert.deepEqual(parseNewspapers(j), [{ navn: 'A-avis', eier: [], url: null, wd: 'Q2' }, { navn: 'B-avis', eier: ['Amedia'], url: null, wd: 'Q1' }]);
 });
+
+import { checkCopies } from '../src/kopier.js';
+test('kopier: varsel når en kopi er for gammel', async () => {
+  const w = [], k = await checkCopies({ warnings: w, now: Date.parse('2027-06-01') });
+  const kar = k.find(x => x.fil === 'karantene.json');
+  assert.ok(kar.gammel && kar.dager > 60);
+  assert.ok(w.some(x => /Karantenenemndas vedtak/.test(x)));
+});

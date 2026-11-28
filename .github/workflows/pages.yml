@@ -23,27 +23,16 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
       - run: npm ci --ignore-scripts --omit=dev
-      # Forrige natts data og voteringscache: gir reserve hvis en kilde er nede, og sparer kall mot Stortinget.
+      # Forrige natts data og alle cacher: gir reserve hvis en kilde er nede, og sparer kall mot kildene.
+      # Mønsteret data/*-cache.json gjør at nye cacher ikke endrer nøkkelen (da ville forrige cache ikke blitt funnet).
+      # internal.json (med fødselsdatoer for matching) caches aldri.
       - uses: actions/cache/restore@v6
         with:
           path: |
             data/eye.json
-            data/votes-cache.json
-            data/bio-cache.json
             data/varslet.json
-            data/insider-cache.json
-            data/flagging-cache.json
-            data/profiles-cache.json
-            data/regnskap-cache.json
-            data/partifin-cache.json
-            data/borsen-cache.json
-            data/fiskeri-cache.json
-            data/short-cache.json
-            data/dommere-cache.json
-            data/oljefondet-cache.json
-            data/staten-cache.json
-            data/medier-cache.json
             data/aksje-orgnr.json
+            data/*-cache.json
             data/img
           key: eye-data-${{ github.run_id }}
           restore-keys: eye-data-
@@ -63,22 +52,9 @@ jobs:
           # internal.json (med fødselsdatoer for matching) caches aldri
           path: |
             data/eye.json
-            data/votes-cache.json
-            data/bio-cache.json
             data/varslet.json
-            data/insider-cache.json
-            data/flagging-cache.json
-            data/profiles-cache.json
-            data/regnskap-cache.json
-            data/partifin-cache.json
-            data/borsen-cache.json
-            data/fiskeri-cache.json
-            data/short-cache.json
-            data/dommere-cache.json
-            data/oljefondet-cache.json
-            data/staten-cache.json
-            data/medier-cache.json
             data/aksje-orgnr.json
+            data/*-cache.json
             data/img
           key: eye-data-${{ github.run_id }}
       - run: node tools/pages.js data/eye.json site
