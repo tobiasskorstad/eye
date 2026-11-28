@@ -14,7 +14,7 @@ const SB_URL = (process.env.SUPABASE_URL || '').trim().replace(/\/$/, ''), SB_KE
 const auth = /^https:\/\/[a-z0-9]{10,40}\.supabase\.co$/.test(SB_URL) && /^[\w.-]{20,}$/.test(SB_KEY) ? { url: SB_URL, key: SB_KEY } : null;
 if ((SB_URL || SB_KEY) && !auth) throw new Error('SUPABASE_URL/SUPABASE_ANON_KEY har feil format');
 if (auth && (/^sb_secret_/.test(SB_KEY) || /service_role/.test(Buffer.from(SB_KEY.split('.')[1] || '', 'base64url').toString()))) throw new Error('Det er service_role-nøkkelen – den må aldri publiseres. Bruk anon-nøkkelen.');
-export const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; " +
+export const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; " +
   `connect-src 'self' https://data.brreg.no${auth ? ' ' + auth.url : ''}; base-uri 'none'; form-action 'none'; object-src 'none'; manifest-src 'self'`;
 const head = csp => `<meta http-equiv="Content-Security-Policy" content="${csp}">\n<meta name="referrer" content="strict-origin-when-cross-origin">` +
   (auth ? `\n<meta name="eye-auth" content='${JSON.stringify(auth)}'>` : '');
@@ -41,6 +41,8 @@ const kontakt = JSON.parse(await fs.readFile(path.join(root, 'content/kontakt.js
 if (kontakt.epost && !/^[^@\s<>"]+@[\w.-]+\.[a-z]{2,}$/i.test(kontakt.epost)) throw new Error('kontakt.epost har feil format');
 const favicon = html.match(/<link rel="icon" href="([^"]+)"/)?.[1] || '';
 await fs.copyFile(path.join(root, 'public/og.png'), path.join(out, 'og.png')).catch(() => {});
+await fs.mkdir(path.join(out, 'fonts'), { recursive: true });
+for (const f of await fs.readdir(path.join(root, 'public/fonts')).catch(() => [])) if (/^[a-z0-9-]+\.woff2$/.test(f)) await fs.copyFile(path.join(root, 'public/fonts', f), path.join(out, 'fonts', f));
 // Én vanlig HTML-side per politiker, parti, selskap og dommer, så søkemotorer finner dem og lenker kan deles
 const stat = await buildStatic({ data, out, site: SITE, csp: CSP, cssName, favicon, kontakt });
 // Store tilleggsdata lastes bare når de trengs: full biografi (åpnes på profilsider)

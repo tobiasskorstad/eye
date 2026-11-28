@@ -1586,6 +1586,19 @@ function goLive() {
   liveSearch(q);
 }
 
+/* ---------- utseende-forsøk ---------- */
+// ?tema=avis|rapport|lesbar velger et forsøk og huskes i nettleseren; ?tema=vanlig går tilbake. Velgeren vises bare da.
+const TEMAER = [['vanlig', 'Dagens'], ['avis', 'Avis'], ['rapport', 'Rapport'], ['lesbar', 'Lesbar']];
+(() => {
+  let t = null; try { t = new URLSearchParams(location.search).get('tema'); if (t) localStorage.setItem('tema', t); else t = localStorage.getItem('tema'); } catch { }
+  if (!t || !TEMAER.some(x => x[0] === t)) return;
+  const set = v => { if (v === 'vanlig') delete document.documentElement.dataset.tema; else document.documentElement.dataset.tema = v; try { localStorage.setItem('tema', v); } catch { } box.querySelectorAll('button[data-t]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === v))); };
+  const box = document.createElement('div'); box.className = 'temavelger'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Prøv utseende');
+  box.innerHTML = '<b>Utseende:</b>' + TEMAER.map(([k, l]) => `<button type="button" data-t="${k}">${l}</button>`).join('') + '<button type="button" data-x aria-label="Skjul velgeren">✕</button>';
+  box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x !== undefined) box.remove(); else set(b.dataset.t); });
+  document.body.append(box); set(t);
+})();
+
 /* ---------- oppstart ---------- */
 (async () => {
   try { prepare(await load()); } catch (e) { $('repsLede').textContent = 'Kunne ikke laste data. Prøv igjen om litt.'; return; }
