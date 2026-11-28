@@ -13,6 +13,7 @@ import { fetchFiskeri } from './fiskeri.js';
 import { fetchShort } from './short.js';
 import { fetchJudges } from './dommere.js';
 import { fetchFund } from './oljefondet.js';
+import { fetchStaten } from './staten.js';
 import { fetchStats } from './stats.js';
 import { fetchNews, fetchFactchecks, tagParties } from './news.js';
 import { fetchVotes } from './votes.js';
@@ -193,7 +194,8 @@ export async function buildData() {
       if (nrCache[a.navn].nr) a.nr = nrCache[a.navn].nr;
     }
     await fs.writeFile(nrFile, JSON.stringify(nrCache));
-    regnskap = await fetchRegnskap([...cos.map(c => c.nr), ...norske.map(a => a.nr).filter(Boolean)], { warnings });
+    const stateNrs = ((await readJson(path.join(config.contentDir, 'statens-eierskap.json')))?.selskaper || []).map(s => s.nr);
+    regnskap = await fetchRegnskap([...new Set([...cos.map(c => c.nr), ...norske.map(a => a.nr).filter(Boolean), ...stateNrs])], { warnings });
     log('regnskap', Object.keys(regnskap).length, 'selskaper');
   } catch (e) { warnings.push('Regnskap feilet: ' + e.message + ' – viser forrige'); }
 
@@ -259,6 +261,14 @@ export async function buildData() {
   try { dommere = await fetchJudges({ warnings }); log('dommere', dommere.liste.length, 'lest', dommere.lest); }
   catch (e) { warnings.push('Dommerregisteret feilet: ' + e.message + (dommere ? ' – viser forrige' : '')); }
 
+  // 6c3. Statens eierskap, Folketrygdfondet og Karantenenemnda
+  let staten = previous?.staten || null;
+  try {
+    const people = [...reps.map(r => ({ navn: r.navn, ref: 'rep:' + r.id })), ...(pep?.regjering || []).map(g => ({ navn: g.navn, ref: 'gov:' + g.id })), ...(pep?.statssek || []).map(s => ({ navn: s.navn, ref: 'ss:' + s.navn }))];
+    staten = await fetchStaten({ warnings, repIdx: idx, people });
+    log('staten', staten.eierskap?.selskaper?.length, 'selskaper,', staten.ftf?.aksjer?.length, 'FTF-poster,', staten.karantene?.vedtak?.length, 'karantenevedtak');
+  } catch (e) { warnings.push('Statens eierskap feilet: ' + e.message); }
+
   // 6c4. Oljefondet (NBIM) og bruken av fondsmidler (Finansdepartementet, manuelt)
   let oljefondet = previous?.oljefondet || null;
   try { oljefondet = (await fetchFund({ warnings })) || oljefondet; if (oljefondet) log('oljefondet', oljefondet.beholdning?.antall, oljefondet.utelukket?.length, 'utelukket'); }
@@ -277,7 +287,7 @@ export async function buildData() {
   const pub = {
     hentet: new Date().toISOString(), regDato, regUrl, sessions, parti, kom,
     reps: reps.map(({ fodselsdato, fornavn, etternavn, ...r }) => r),
-    trades, cos, pep, innside, flagging, aksjer, regnskap, profiler, partier, stemmer, lofter, faktasjekk, tall, dummies, partifin, fiskeri, short, dommere, oljefondet, bio, godtgjoring, warnings, byggetid: Math.round((Date.now() - t0) / 1000),
+    trades, cos, pep, innside, flagging, aksjer, regnskap, profiler, partier, stemmer, lofter, faktasjekk, tall, dummies, partifin, fiskeri, short, dommere, oljefondet, staten, bio, godtgjoring, warnings, byggetid: Math.round((Date.now() - t0) / 1000),
   };
   pub.endringer = merge(previous?.endringer, diff(previous, pub));
   await writeJsonAtomic(files.internal(), internal);

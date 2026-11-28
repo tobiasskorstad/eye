@@ -1,0 +1,572 @@
+{
+ "kilde": "Nærings- og fiskeridepartementet: Hva staten eier",
+ "url": "https://www.regjeringen.no/no/tema/naringsliv/statlig-eierskap/hva-staten-eier/id2604524/",
+ "oppdatert": "2026-07-01",
+ "hentet": "2026-11-28",
+ "merknad": "regjeringen.no stenger for automatiske bygg, så listen er kopiert og må oppdateres for hånd når eierskapet endres. Org.nr. er slått opp i Enhetsregisteret.",
+ "rapport": {
+  "navn": "Statens eierrapport 2025",
+  "url": "https://www.regjeringen.no/no/dokumenter/statens-eierrapport-2025/id3165665/",
+  "verdi": 1296,
+  "ansatte": 333096,
+  "aar": 2025
+ },
+ "kategorier": {
+  "1": "Selskaper i konkurranse: staten vil ha høyest mulig avkastning over tid",
+  "2": "Sektorpolitiske selskaper: staten vil nå politiske mål mest mulig effektivt"
+ },
+ "selskaper": [
+  {
+   "dep": "Digitaliserings- og forvaltningsdepartementet",
+   "navn": "Norid AS",
+   "nr": "985821585",
+   "andel": 100,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Energidepartementet",
+   "navn": "Gassco AS",
+   "nr": "983452841",
+   "andel": 100,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Energidepartementet",
+   "navn": "Gassnova SF",
+   "nr": "991627626",
+   "andel": 100,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Energidepartementet",
+   "navn": "Statnett SF",
+   "nr": "962986633",
+   "andel": 100,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Finansdepartementet",
+   "navn": "Folketrygdfondet",
+   "nr": "971525061",
+   "andel": 100,
+   "kat": null,
+   "saerlov": true
+  },
+  {
+   "dep": "Forsvarsdepartementet",
+   "navn": "Rygge 1 AS",
+   "nr": "820633342",
+   "andel": 100,
+   "kat": null,
+   "saerlov": false
+  },
+  {
+   "dep": "Helse- og omsorgsdepartementet",
+   "navn": "Helse Midt-Norge RHF",
+   "nr": "983658776",
+   "andel": 100,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Helse- og omsorgsdepartementet",
+   "navn": "Helse Nord RHF",
+   "nr": "883658752",
+   "andel": 100,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Helse- og omsorgsdepartementet",
+   "navn": "Helse Sør-Øst RHF",
+   "nr": "991324968",
+   "andel": 100,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Helse- og omsorgsdepartementet",
+   "navn": "Helse Vest RHF",
+   "nr": "983658725",
+   "andel": 100,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Helse- og omsorgsdepartementet",
+   "navn": "Nordisk Institutt for Odontologiske Materialer AS",
+   "nr": "994970135",
+   "andel": 49,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Helse- og omsorgsdepartementet",
+   "navn": "Norsk helsenett SF",
+   "nr": "994598759",
+   "andel": 100,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Helse- og omsorgsdepartementet",
+   "navn": "AS Vinmonopolet",
+   "nr": "817209882",
+   "andel": 100,
+   "kat": 2,
+   "saerlov": true
+  },
+  {
+   "dep": "Klima- og miljødepartementet",
+   "navn": "Bjørnøen AS",
+   "nr": "927827948",
+   "andel": 100,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Klima- og miljødepartementet",
+   "navn": "Enova SF",
+   "nr": "983609155",
+   "andel": 100,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Klima- og miljødepartementet",
+   "navn": "Kings Bay AS",
+   "nr": "930155500",
+   "andel": 100,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Kommunal- og distriktsdepartementet",
+   "navn": "Electronic Chart Centre AS",
+   "nr": "980937631",
+   "andel": 100,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Kommunal- og distriktsdepartementet",
+   "navn": "Kommunalbanken AS",
+   "nr": "981203267",
+   "andel": 100,
+   "kat": 1,
+   "saerlov": false
+  },
+  {
+   "dep": "Kultur- og likestillingsdepartementet",
+   "navn": "Carte Blanche AS",
+   "nr": "957214479",
+   "andel": 70,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Kultur- og likestillingsdepartementet",
+   "navn": "AS Den Nationale Scene",
+   "nr": "811167452",
+   "andel": 66.67,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Kultur- og likestillingsdepartementet",
+   "navn": "Den Norske Opera & Ballett AS",
+   "nr": "920201598",
+   "andel": 100,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Kultur- og likestillingsdepartementet",
+   "navn": "Filmparken AS",
+   "nr": "914772141",
+   "andel": 77.6,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Kultur- og likestillingsdepartementet",
+   "navn": "Nationaltheatret AS",
+   "nr": "914531365",
+   "andel": 100,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Kultur- og likestillingsdepartementet",
+   "navn": "Norsk rikskringkasting AS",
+   "nr": "976390512",
+   "andel": 100,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Kultur- og likestillingsdepartementet",
+   "navn": "Norsk Tipping AS",
+   "nr": "925836613",
+   "andel": 100,
+   "kat": 2,
+   "saerlov": true
+  },
+  {
+   "dep": "Kultur- og likestillingsdepartementet",
+   "navn": "Rogaland Teater AS",
+   "nr": "915443990",
+   "andel": 66.67,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Kultur- og likestillingsdepartementet",
+   "navn": "Rosenkrantzgate 10 AS",
+   "nr": "916979177",
+   "andel": 3.07,
+   "kat": null,
+   "saerlov": false
+  },
+  {
+   "dep": "Kultur- og likestillingsdepartementet",
+   "navn": "Talent Norge AS",
+   "nr": "914931231",
+   "andel": 33.33,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Kultur- og likestillingsdepartementet",
+   "navn": "Trøndelag Teater AS",
+   "nr": "916914261",
+   "andel": 66.67,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Kunnskapsdepartementet",
+   "navn": "EISCAT AB",
+   "nr": "934967283",
+   "andel": 33,
+   "kat": null,
+   "saerlov": false
+  },
+  {
+   "dep": "Kunnskapsdepartementet",
+   "navn": "Simula Research Laboratory AS",
+   "nr": "984648855",
+   "andel": 100,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Kunnskapsdepartementet",
+   "navn": "Universitetssenteret på Svalbard AS",
+   "nr": "985204454",
+   "andel": 100,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Landbruks- og matdepartementet",
+   "navn": "Graminor AS",
+   "nr": "967247359",
+   "andel": 28.2,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Landbruks- og matdepartementet",
+   "navn": "Kimen Såvarelaboratoriet AS",
+   "nr": "987003995",
+   "andel": 51,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Landbruks- og matdepartementet",
+   "navn": "Statskog SF",
+   "nr": "966056258",
+   "andel": 100,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Nærings- og fiskeridepartementet",
+   "navn": "Akastor ASA",
+   "nr": "986529551",
+   "andel": 12.08,
+   "kat": 1,
+   "saerlov": false
+  },
+  {
+   "dep": "Nærings- og fiskeridepartementet",
+   "navn": "Allstad AS",
+   "nr": "934006127",
+   "andel": 100,
+   "kat": 1,
+   "saerlov": false
+  },
+  {
+   "dep": "Nærings- og fiskeridepartementet",
+   "navn": "Andøya Space AS",
+   "nr": "979122721",
+   "andel": 90,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Nærings- og fiskeridepartementet",
+   "navn": "Argentum Fondsinvesteringer AS",
+   "nr": "983790739",
+   "andel": 100,
+   "kat": 1,
+   "saerlov": false
+  },
+  {
+   "dep": "Nærings- og fiskeridepartementet",
+   "navn": "Baneservice AS",
+   "nr": "986392912",
+   "andel": 100,
+   "kat": 1,
+   "saerlov": false
+  },
+  {
+   "dep": "Nærings- og fiskeridepartementet",
+   "navn": "DNB Bank ASA",
+   "nr": "984851006",
+   "andel": 34,
+   "kat": 1,
+   "saerlov": false
+  },
+  {
+   "dep": "Nærings- og fiskeridepartementet",
+   "navn": "Equinor ASA",
+   "nr": "923609016",
+   "andel": 67,
+   "kat": 1,
+   "saerlov": false
+  },
+  {
+   "dep": "Nærings- og fiskeridepartementet",
+   "navn": "Fiskeri- og havbruksnæringens forskningsfinansiering AS",
+   "nr": "921995121",
+   "andel": 100,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Nærings- og fiskeridepartementet",
+   "navn": "Innovasjon Norge",
+   "nr": "986399445",
+   "andel": 51,
+   "kat": 2,
+   "saerlov": true
+  },
+  {
+   "dep": "Nærings- og fiskeridepartementet",
+   "navn": "Investinor AS",
+   "nr": "992447141",
+   "andel": 100,
+   "kat": 1,
+   "saerlov": false
+  },
+  {
+   "dep": "Nærings- og fiskeridepartementet",
+   "navn": "Kongsberg Gruppen ASA",
+   "nr": "943753709",
+   "andel": 50.004,
+   "kat": 1,
+   "saerlov": false
+  },
+  {
+   "dep": "Nærings- og fiskeridepartementet",
+   "navn": "Kongsberg Maritime ASA",
+   "nr": "936346340",
+   "andel": 50.004,
+   "kat": 1,
+   "saerlov": false
+  },
+  {
+   "dep": "Nærings- og fiskeridepartementet",
+   "navn": "Mantena AS",
+   "nr": "984040849",
+   "andel": 100,
+   "kat": 1,
+   "saerlov": false
+  },
+  {
+   "dep": "Nærings- og fiskeridepartementet",
+   "navn": "Mesta AS",
+   "nr": "992804440",
+   "andel": 100,
+   "kat": 1,
+   "saerlov": false
+  },
+  {
+   "dep": "Nærings- og fiskeridepartementet",
+   "navn": "Nammo AS",
+   "nr": "979984731",
+   "andel": 50,
+   "kat": 1,
+   "saerlov": false
+  },
+  {
+   "dep": "Nærings- og fiskeridepartementet",
+   "navn": "Nofima AS",
+   "nr": "989278835",
+   "andel": 56.8,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Nærings- og fiskeridepartementet",
+   "navn": "Norges sjømatråd AS",
+   "nr": "988597627",
+   "andel": 100,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Nærings- og fiskeridepartementet",
+   "navn": "Norsk Hydro ASA",
+   "nr": "914778271",
+   "andel": 34.26,
+   "kat": 1,
+   "saerlov": false
+  },
+  {
+   "dep": "Nærings- og fiskeridepartementet",
+   "navn": "Nysnø Klimainvesteringer AS",
+   "nr": "920312039",
+   "andel": 100,
+   "kat": 1,
+   "saerlov": false
+  },
+  {
+   "dep": "Nærings- og fiskeridepartementet",
+   "navn": "Petoro AS",
+   "nr": "983382355",
+   "andel": 100,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Nærings- og fiskeridepartementet",
+   "navn": "Posten Bring AS",
+   "nr": "984661185",
+   "andel": 100,
+   "kat": 1,
+   "saerlov": false
+  },
+  {
+   "dep": "Nærings- og fiskeridepartementet",
+   "navn": "Siva - Selskapet for industrivekst SF",
+   "nr": "966703032",
+   "andel": 100,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Nærings- og fiskeridepartementet",
+   "navn": "Space Norway AS",
+   "nr": "975963233",
+   "andel": 100,
+   "kat": 1,
+   "saerlov": false
+  },
+  {
+   "dep": "Nærings- og fiskeridepartementet",
+   "navn": "Statkraft SF",
+   "nr": "962986277",
+   "andel": 100,
+   "kat": 1,
+   "saerlov": false
+  },
+  {
+   "dep": "Nærings- og fiskeridepartementet",
+   "navn": "Store Norske Spitsbergen Kulkompani AS",
+   "nr": "916300395",
+   "andel": 100,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Nærings- og fiskeridepartementet",
+   "navn": "Telenor ASA",
+   "nr": "982463718",
+   "andel": 53.97,
+   "kat": 1,
+   "saerlov": false
+  },
+  {
+   "dep": "Nærings- og fiskeridepartementet",
+   "navn": "Yara International ASA",
+   "nr": "986228608",
+   "andel": 36.21,
+   "kat": 1,
+   "saerlov": false
+  },
+  {
+   "dep": "Samferdselsdepartementet",
+   "navn": "Avinor AS",
+   "nr": "985198292",
+   "andel": 100,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Samferdselsdepartementet",
+   "navn": "Bane NOR SF",
+   "nr": "917082308",
+   "andel": 100,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Samferdselsdepartementet",
+   "navn": "Entur AS",
+   "nr": "917422575",
+   "andel": 100,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Samferdselsdepartementet",
+   "navn": "Norske tog AS",
+   "nr": "917445060",
+   "andel": 100,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Samferdselsdepartementet",
+   "navn": "Nye Veier AS",
+   "nr": "915488099",
+   "andel": 100,
+   "kat": 2,
+   "saerlov": false
+  },
+  {
+   "dep": "Samferdselsdepartementet",
+   "navn": "Vygruppen AS",
+   "nr": "984661177",
+   "andel": 100,
+   "kat": 1,
+   "saerlov": false
+  },
+  {
+   "dep": "Utenriksdepartementet",
+   "navn": "Norfund",
+   "nr": "879554802",
+   "andel": 100,
+   "kat": 2,
+   "saerlov": true
+  }
+ ]
+}

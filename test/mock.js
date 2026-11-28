@@ -155,6 +155,9 @@ export function startMock(port = 0) {
     if (p === '/vessel/api/v1/vessels') return send(200, u.searchParams.get('page') !== '1' ? [] : [
       { name: 'HAVTRÅL', length: 64.2, buildYear: 2019, registrationMark: 'M 0001A', owners: [{ id: '913054210', entityType: 'COMPANY', name: 'SMITE AS' }] },
       { name: 'PRIVAT', length: 30, owners: [{ id: 'x', entityType: 'PERSON', name: 'Ola Fisker' }] }]);
+    if (p === '/ftf/backend-api/portfolio/investments') return send(200, { data: { date: '2026-06-30', equities: { companies: [
+      { name: 'Equinor', country: 'Norge', sector: 'Energi', fund: 'SPN', ownershipPercent: 0.035599, votingPercent: 0.0356, marketValue: 28535.06, percentOfFund: 0.1103 },
+      { name: 'Jyske Bank', country: 'Danmark', sector: 'Finans', fund: 'SFT', ownershipPercent: 0.006, marketValue: 500.8, percentOfFund: 0.034 }] } } });
     if (p === '/nbim/api/investments/v2/init.json') return send(200, { data: { details: [{ date: '2025-12-31T00:00:00+01:00', fileName: '2025-12-31.json' }, { date: '2026-06-30T00:00:00+02:00', fileName: '2026-06-30.json' }] } });
     if (p === '/nbim/api/investments/v2/2026-06-30.json') return send(200, { data: [
       { n: 'Apple Inc', cc: 'US', a: { n: 900e9 }, at: 0, o: 1.2, eq: { s: 'Technology' } },
@@ -215,7 +218,7 @@ export function startMock(port = 0) {
       const hits = F.COS.filter(c => norm(c[1]).includes(q)).slice(0, Number(u.searchParams.get('size') || 20));
       return send(200, hits.length ? { _embedded: { enheter: hits.map(enhet) } } : { page: { totalElements: 0 } });
     }
-    if ((m = p.match(/^\/br\/enheter\/(\d{9})\/roller$/))) { const c = F.COS.find(x => x[0] === m[1]); return c ? send(200, roller(c)) : send(404, {}); }
+    if ((m = p.match(/^\/br\/enheter\/(\d{9})\/roller$/))) { const c = F.COS.find(x => x[0] === m[1]); return c ? send(200, roller(c)) : m[1] === '923609016' ? send(200, { rollegrupper: [{ roller: [{ type: { beskrivelse: 'Styrets leder' }, person: { navn: { fornavn: 'Jon Erik', etternavn: 'Reinhardsen' }, fodselsdato: '1956-01-01' } }, { type: { beskrivelse: 'Styremedlem' }, person: { navn: { fornavn: 'Ansatt', etternavn: 'Privat' }, fodselsdato: '1980-01-01' } }] }] }) : send(404, {}); }
     if ((m = p.match(/^\/br\/enheter\/(\d{9})$/))) { const c = F.COS.find(x => x[0] === m[1]); return c ? send(200, enhet(c)) : send(404, {}); }
     if (p.startsWith('/br/underenheter/')) return send(404, {});
     if ((m = p.match(/^\/ssb\/tables\/(\d+)\/data$/))) {
