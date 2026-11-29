@@ -34,7 +34,7 @@ export async function buildStatic({ data, out, site, csp, cssName, favicon, kont
     const meld = `https://github.com/tobiasskorstad/eye/issues/new?template=feil.yml&title=${encodeURIComponent('Feil på ' + h1)}&side=${encodeURIComponent(url)}`;
     const ldAll = [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [['Maktkartet', site + '/'], ...crumbs, [h1, url]].map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: u })) }, ...(ld ? [ld] : [])];
     return `<!DOCTYPE html>
-<html lang="nb">
+<html lang="nb" data-tema="avis" data-farge="seksjon" data-sek="${hash ? ({ rep: 'st', statsrad: 'rg', parti: 'pa', aksje: 'ei', org: 'ei', dommer: 'do' }[hash.slice(1).split('-')[0]] || { '#staten': 'of', '#folketrygdfondet': 'of', '#oljefondet': 'of', '#mediene': 'ei', '#svingdora': 'rg', '#stortinget': 'st', '#regjeringen': 'rg', '#partier': 'pa', '#borsselskaper': 'ei', '#dommere': 'do' }[hash] || 'ov') : 'ov'}">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="${csp}">
