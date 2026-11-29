@@ -356,6 +356,10 @@ svg.net a:hover text{text-decoration:underline}
 .hl .meta a{color:var(--mute);text-decoration:none}
 .hl a.more{font-size:13.5px;font-weight:650;color:var(--mute);text-decoration:none;margin-top:6px}
 .hl a.more:hover{color:var(--ink)}
+.spot{margin-top:36px;padding-top:14px;border-top:2px solid var(--ink);max-width:560px}
+.spot h2{margin:2px 0 8px;font-size:30px}.spot h2 a{color:var(--ink);text-decoration:none}.spot h2 a:hover{text-decoration:underline;text-decoration-color:var(--hi)}
+.spot .tags,.sterk .tags{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 10px}
+.spot .tags span{font-size:13.5px;padding:2px 10px;border-radius:999px;background:var(--soft);color:var(--ink2)}
 .lbl{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;font-weight:800;color:var(--sek);margin:0 0 4px}
 .fmap{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px 44px;align-items:center;margin-top:4px}
 .fmap svg{width:100%;height:auto;display:block}
@@ -485,9 +489,9 @@ ol.howto{padding-left:20px;margin:6px 0 12px}ol.howto li{margin:7px 0}
 .qmore{border-top:1px solid var(--line);margin-top:16px;padding-top:10px}
 .qmore summary{font-weight:650}
 .notes{list-style:none;padding:0;font-size:14.5px;margin:10px 0}.notes li{margin:4px 0}
-.rrow{display:grid;grid-template-columns:9.5em 1fr 3em;gap:10px;align-items:center;margin:7px 0;font-size:15px}
+.rrow{display:grid;grid-template-columns:9.5em minmax(0,1fr) auto;gap:10px;align-items:center;margin:7px 0;font-size:15px}
 .rrow a{color:var(--ink);text-decoration:none;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mini .rrow{grid-template-columns:8em 1fr 2.8em;font-size:14px;margin:5px 0}
+.mini .rrow{grid-template-columns:8em minmax(0,1fr) auto;font-size:14px;margin:5px 0}
 .final .why{margin:-2px 0 12px}
 .gloss{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:22px 36px;margin:0}
 .gloss dt{font-weight:700;color:var(--ink)}.gloss dd{margin:4px 0 0;color:var(--ink2)}
@@ -607,7 +611,7 @@ p.cols{line-height:1.9}
   .q .seg{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
   .q .seg button{min-width:0;font-size:12.5px;padding:8px 2px;line-height:1.2}
   .q .claim{font-size:18.5px}
-  .rrow{grid-template-columns:8em 1fr 2.8em}
+  .rrow{grid-template-columns:7.5em minmax(0,1fr) auto}
   .flow{grid-template-columns:1fr 1fr}.flow li:nth-child(2)::after{content:none}
   .strip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:4px;margin:0 -12px;padding:0 12px 6px}
   .strip a{flex:0 0 108px;scroll-snap-align:start}.strip .av{width:64px;height:64px}

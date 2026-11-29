@@ -139,6 +139,8 @@ function route() {
   else if ((m = h.match(/^kart-([\wÅØÆåøæ-]+)$/))) { kartView(m[1]); show('kart', 'ka', 'kart'); document.title = 'Kartet – Maktkartet'; }
   else { const [v, s] = HASHVIEW[h] || HASHVIEW.oversikt; if (v === 'konto') kontoView(); if (v === 'judges') judgesView(); if (v.startsWith('fund')) fundView(v); if (v === 'ansvar') ansvarView(); if (v === 'state') stateView(); if (v === 'ftf') ftfView(); if (v === 'door') doorView(); if (v === 'media') mediaView(); if (v === 'kart') kartView(); if (v === 'nytt') nyttView(); show(v, s, HASHVIEW[h] ? h : 'oversikt'); document.title = 'Maktkartet – makt og penger i Norge'; }
   scrollTo(0, 0);
+  // Tabeller som må rulles sidelengs skal kunne nås med tastatur
+  setTimeout(() => document.querySelectorAll('.view:not([hidden]) .tw').forEach(el => { if (el.scrollWidth > el.clientWidth + 2 && !el.tabIndex) { el.tabIndex = 0; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Tabell som kan rulles sidelengs'); } }), 300);
   // «Meld feil» gjelder siden du står på
   const here = shareUrl() || location.href;
   $('meldFeil').href = `https://github.com/tobiasskorstad/eye/issues/new?template=feil.yml&title=${encodeURIComponent('Feil på ' + (document.querySelector('.view:not([hidden]) h1')?.textContent || 'Maktkartet'))}&side=${encodeURIComponent(here)}`;
@@ -400,7 +402,7 @@ function kTags(g, x) {
   if (cnt('rolle')) out.push(`${cnt('rolle')} ${cnt('rolle') === 1 ? 'politiker' : 'politikere'} med rolle`);
   if (cnt('oppgitt')) out.push(`oppgitt av ${cnt('oppgitt')} ${cnt('oppgitt') === 1 ? 'politiker' : 'politikere'}`);
   if (cnt('aksje')) out.push(`${cnt('aksje')} ${cnt('aksje') === 1 ? 'politiker har' : 'politikere har'} handlet aksjen`);
-  if (cnt('flagg')) out.push(`${cnt('flagg')} store eiere har flagget`);
+  if (cnt('flagg')) out.push(`${cnt('flagg')} ${cnt('flagg') === 1 ? 'stor eier har' : 'store eiere har'} flagget`);
   if (cnt('dommer')) out.push(`${cnt('dommer')} ${cnt('dommer') === 1 ? 'dommer' : 'dommere'}`);
   if (cnt('bidrag')) out.push(`ga penger til ${cnt('bidrag')} ${cnt('bidrag') === 1 ? 'parti' : 'partier'}`);
   if (cnt('svingdor')) out.push('svingdøra');
@@ -534,13 +536,13 @@ function kartWire() {
 /** Forsiden: et lite utsnitt av kartet og de fem sterkeste sammenhengene. */
 function homeMap() {
   const g = kartGraph(), box = $('homeMap'); if (!box) return;
-  const top = strongest(g, 5);
+  const top = strongest(g, 6).slice(1);
   if (!top.length) { box.innerHTML = '<p class="meta">Kartet bygges når dataene er hentet.</p>'; return; }
   const { N, E } = kSubset(g, null, new Set(['pol', 'sel', 'stat', 'fond', 'parti']));
   const sN = N.slice(0, 70), keep = new Set(sN.map(n => n.key)), sE = E.filter(e => keep.has(e.a.key) && keep.has(e.b.key));
   const at = kLayout(sN, sE, 640, 400), min = [...sN].map(n => n.deg).sort((a, b) => b - a)[Math.min(sN.length - 1, 8)] || 0;
   box.innerHTML = `<a href="#kart" aria-label="Åpne kartet">${kSvg(sN, sE, at, 640, 400, { link: true, lab: n => n.deg >= min || n.t === 'stat' })}</a>
-  <div><p class="meta" style="margin:0 0 6px">Selskapene der flest tråder møtes: staten, fond, politikere, dommere og partipenger.</p><ol>${top.map(x => `<li><a href="#kart-${esc(x.key)}">${esc(x.navn)}</a><div class="meta">${esc(kTags(g, x).slice(0, 3).join(' · '))}</div></li>`).join('')}</ol></div>`;
+  <div><p class="meta" style="margin:0 0 6px">Flere selskaper der mange tråder møtes: staten, fond, politikere, dommere og partipenger.</p><ol>${top.map(x => `<li><a href="#kart-${esc(x.key)}">${esc(x.navn)}</a><div class="meta">${esc(kTags(g, x).slice(0, 3).join(' · '))}</div></li>`).join('')}</ol></div>`;
 }
 
 /* ---------- ansvar og retting ---------- */
@@ -982,6 +984,8 @@ function homeView() {
     tile('forklart', 'du', 'Politikk forklart', nf(D.dummies?.tema?.length || 0), 'saker', 'De store sakene forklart, og hvilke partier du er enig med.'),
   ].join('');
   homeMap();
+  { const g = kartGraph(), x = strongest(g, 1)[0];
+    $('homeSpot').innerHTML = x ? `<span class="lbl">Der flest tråder møtes</span><h2><a href="#kart-${esc(x.key)}">${esc(x.navn)}</a></h2><div class="tags">${kTags(g, x).map(t => `<span>${esc(t)}</span>`).join('')}</div><p class="meta">Selskapet med flest ulike slags koblinger til staten, fond, politikere, dommere og partier i registrene vi følger. <a href="#kart-${esc(x.key)}">Se alle koblingene →</a></p>` : ''; }
   // Tre høydepunkter: største politikerhandel siste måned, største innsidehandel og mest shortet
   const month = new Date(Date.now() - 31 * DAY).toISOString().slice(0, 10);
   const t = [...trades].filter(x => x.d >= month).sort((a, b) => b.ver - a.ver)[0] || trades[0];
