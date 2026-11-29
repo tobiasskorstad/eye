@@ -113,6 +113,7 @@ const SECTIONS = {
 };
 const HASHVIEW = { oversikt: ['home', 'ov'], dommere: ['judges', 'do'], regjeringen: ['gov', 'rg'], stortinget: ['reps', 'st'], sporsmal: ['questions', 'st'], voteringer: ['votes', 'st'], enighet: ['agree', 'st'], partier: ['parties', 'pa'], partipenger: ['money', 'pa'], borsselskaper: ['listed', 'ei'], short: ['short', 'ei'], havbruk: ['sea', 'ei'], lofter: ['promises', 'pa'], nyheter: ['news', 'pa'], handler: ['trades', 'pe'], aksjeposter: ['holdings', 'pe'], innside: ['insider', 'ei'], eiere: ['owners', 'ei'], storeeiere: ['flagging', 'ei'], selskaper: ['cos', 'pe'], faktasjekk: ['facts', 'fa'], forklart: ['dummies', 'du'], om: ['om', 'om'], oljefondet: ['fund', 'of'], fondinvesteringer: ['fundinv', 'of'], fondutelukket: ['fundex', 'of'], konto: ['konto', 'ko'], personvern: ['personvern', 'ko'], ansvar: ['ansvar', 'om'], staten: ['state', 'of'], folketrygdfondet: ['ftf', 'of'], svingdora: ['door', 'rg'], mediene: ['media', 'ei'] };
 function show(v, sec, sub) {
+  document.documentElement.dataset.sek = sec || 'ov';
   for (const x of VIEWS) $('v-' + x).hidden = x !== v;
   for (const a of document.querySelectorAll('#mainnav a')) a.dataset.s === sec ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   $('subnav').innerHTML = (SECTIONS[sec] || []).map(([h, l]) => `<a href="#${h}"${h === sub ? ' aria-current="page"' : ''}>${l}</a>`).join('');
@@ -611,7 +612,7 @@ const qUrl = q => `https://www.stortinget.no/no/Saker-og-publikasjoner/Sporsmal/
 function homeView() {
   const L = D.innside || [];
   $('homeLede').textContent = 'Hva politikerne og dommerne eier, hvem som eier børsen og mediene, og hvordan statens penger forvaltes. Rett fra offentlige registre, med lenke til kilden.';
-  const tile = (h, n, t, txt, u) => `<a class="tile" href="#${h}"><span class="tn">${n}<small>${u}</small></span><b>${t}</b><span>${txt}</span><i aria-hidden="true">→</i></a>`;
+  const tile = (h, n, t, txt, u) => `<a class="tile" data-s="${(HASHVIEW[h] || [])[1] || ''}" href="#${h}"><span class="tn">${n}<small>${u}</small></span><b>${t}</b><span>${txt}</span><i aria-hidden="true">→</i></a>`;
   $('homeTiles').innerHTML = [
     tile('stortinget', nf(reps.length), 'Stortinget', 'Representantene: verv, eierandeler, spørsmål og stemmer.', 'representanter'),
     tile('regjeringen', nf(govs.length), 'Regjeringen', 'Statsrådene og hva de eier.', 'statsråder'),
@@ -1586,15 +1587,15 @@ function goLive() {
   liveSearch(q);
 }
 
-/* ---------- utseende-forsøk ---------- */
-// ?tema=avis|rapport|lesbar velger et forsøk og huskes i nettleseren; ?tema=vanlig går tilbake. Velgeren vises bare da.
-const TEMAER = [['vanlig', 'Dagens'], ['avis', 'Avis'], ['rapport', 'Rapport'], ['lesbar', 'Lesbar']];
+/* ---------- fargevalg (forsøk) ---------- */
+// Standard er avisutseendet med seksjonsfarger. ?farge=laks|bla|seksjon|hvit prøver andre farger; velgeren vises bare da.
+const FARGER = [['seksjon', 'Seksjonsfarger'], ['laks', 'Laks'], ['bla', 'Blå'], ['hvit', 'Hvit']];
 (() => {
-  let t = null; try { t = new URLSearchParams(location.search).get('tema'); if (t) localStorage.setItem('tema', t); else t = localStorage.getItem('tema'); } catch { }
-  if (!t || !TEMAER.some(x => x[0] === t)) return;
-  const set = v => { if (v === 'vanlig') delete document.documentElement.dataset.tema; else document.documentElement.dataset.tema = v; try { localStorage.setItem('tema', v); } catch { } box.querySelectorAll('button[data-t]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === v))); };
-  const box = document.createElement('div'); box.className = 'temavelger'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Prøv utseende');
-  box.innerHTML = '<b>Utseende:</b>' + TEMAER.map(([k, l]) => `<button type="button" data-t="${k}">${l}</button>`).join('') + '<button type="button" data-x aria-label="Skjul velgeren">✕</button>';
+  let t = null; try { t = new URLSearchParams(location.search).get('farge'); if (t) localStorage.setItem('farge', t); else t = localStorage.getItem('farge'); } catch { }
+  if (!t || !FARGER.some(x => x[0] === t)) return;
+  const set = v => { document.documentElement.dataset.farge = v; try { localStorage.setItem('farge', v); } catch { } box.querySelectorAll('button[data-t]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === v))); };
+  const box = document.createElement('div'); box.className = 'temavelger'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Prøv farger');
+  box.innerHTML = '<b>Farger:</b>' + FARGER.map(([k, l]) => `<button type="button" data-t="${k}">${l}</button>`).join('') + '<button type="button" data-x aria-label="Skjul velgeren">✕</button>';
   box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x !== undefined) box.remove(); else set(b.dataset.t); });
   document.body.append(box); set(t);
 })();
