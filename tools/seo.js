@@ -19,7 +19,7 @@ const PARA = { 2: 'Styreverv mv.', 3: 'Selvstendig næring', 4: 'Lønnet stillin
 const ORG = /\b(as|asa|ab|ltd|limited|plc|inc|llc|lp|sa|se|nv|ag|gmbh|fund|fond|fondet|bank|capital|management|partners|holding|holdings|invest|investments|securities|group|trust|asset|advisors|kapitalforvaltning)\b|(fond|fondet|banken|pensjon|forsikring|kasse|stiftelse)\b/i;
 
 const LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#ff7a1a"/><path d="M7 22.5 13 12l6 7 6-10" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7" cy="22.5" r="2.4" fill="#fff"/><circle cx="13" cy="12" r="2.4" fill="#fff"/><circle cx="19" cy="19" r="2.4" fill="#fff"/><circle cx="25" cy="9" r="2.4" fill="#fff"/></svg>';
-const NAV = [['oversikt', 'Oversikt'], ['stortinget', 'Stortinget'], ['regjeringen', 'Regjeringen'], ['dommere', 'Dommere'], ['partier', 'Partier'], ['handler', 'Politikernes penger'], ['eiere', 'Børs og eiere'], ['oljefondet', 'Oljefondet'], ['faktasjekk', 'Faktasjekk'], ['forklart', 'Politikk forklart'], ['om', 'Kilder']];
+const NAV = [['oversikt', 'Oversikt'], ['kart', 'Kartet'], ['stortinget', 'Stortinget'], ['regjeringen', 'Regjeringen'], ['partier', 'Partier'], ['handler', 'Politikernes penger'], ['eiere', 'Børs og eiere'], ['oljefondet', 'Statens penger'], ['dommere', 'Dommere'], ['faktasjekk', 'Faktasjekk'], ['forklart', 'Politikk forklart']];
 
 /** Lager alle de statiske sidene. Returnerer { lenker: { '#hash': 'sti/' }, urls: [...] } til sitemap og deling. */
 export async function buildStatic({ data, out, site, csp, cssName, favicon, kontakt, now = new Date() }) {
@@ -68,7 +68,7 @@ ${body}
 <p class="cta"><a class="btn" href="${app}">Se hele siden i Maktkartet →</a></p>
 <p class="meta">Alle opplysninger er hentet fra offentlige registre, sist ${date(data.hentet)}. Ser du noe som er feil? <a href="${esc(meld)}" rel="noopener">Meld feil</a>${kontakt?.epost ? ` eller skriv til <a href="mailto:${esc(kontakt.epost)}">${esc(kontakt.epost)}</a>` : ''}. Se også <a href="${pre}rettelser/">rettelser</a>.</p>
 </main>
-<footer><div class="fwrap"><div><b class="fbrand">Maktkartet</b><p>Makt og penger i Norge, fra offentlige kilder.</p></div><nav aria-label="Bunnmeny" class="flinks"><a href="${pre}#om">Kilder og metode</a><a href="${pre}#personvern">Personvern</a><a href="${pre}rettelser/">Rettelser</a><a href="${pre}alle/">Alle sider</a></nav></div></footer>
+<footer><div class="fwrap"><div><b class="fbrand">Maktkartet</b><p>Makt og penger i Norge, fra offentlige kilder.</p></div><nav aria-label="Bunnmeny" class="flinks"><a href="${pre}#nytt">Siste hendelser</a><a href="${pre}feed.xml">RSS</a><a href="${pre}#om">Kilder og metode</a><a href="${pre}#personvern">Personvern</a><a href="${pre}rettelser/">Rettelser</a><a href="${pre}alle/">Alle sider</a></nav></div></footer>
 </body>
 </html>
 `;

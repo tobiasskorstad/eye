@@ -1,0 +1,87 @@
+// Åpne data til nedlasting (CSV) og en RSS-strøm med siste hendelser. Lages ved hvert bygg av tools/pages.js.
+// Samme personvernregler som resten av nettstedet: ingen fødselsdatoer, ingen private givere, og store eiere
+// tas bare med når navnet ser ut som en organisasjon.
+import fs from 'node:fs/promises';
+import path from 'node:path';
+
+export const ORG = /\b(as|asa|ab|ltd|limited|plc|inc|llc|lp|sa|se|nv|ag|gmbh|fund|fond|fondet|bank|capital|management|partners|holding|holdings|invest|investments|securities|group|trust|asset|advisors|kapitalforvaltning)\b|(fond|fondet|banken|pensjon|forsikring|kasse|stiftelse)\b/i;
+const hid = id => String(id).replace(/[^\wÅØÆåøæ]/g, '').replace(/Å/g, 'AA').replace(/Ø/g, 'OE').replace(/Æ/g, 'AE');
+const pp = p => ({ Ap: 'A', Frp: 'FrP', Høyre: 'H' })[p] || p;
+
+/** Én CSV-celle: semikolon som skilletegn (norsk Excel), anførselstegn ved behov, og vern mot formler i regneark. */
+export function cell(v) {
+  if (v == null) return '';
+  let s = typeof v === 'number' ? (Number.isInteger(v) ? String(v) : String(v).replace('.', ',')) : String(v);
+  if (/^[=+\-@\t\r]/.test(s) && typeof v !== 'number') s = "'" + s;
+  return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+export const csv = (head, rows) => '﻿' + [head, ...rows].map(r => r.map(cell).join(';')).join('\r\n') + '\r\n';
+const xml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]);
+const kr = n => n >= 1e9 ? (Math.round(n / 1e8) / 10).toLocaleString('nb-NO') + ' mrd. kr' : n >= 1e6 ? (Math.round(n / 1e5) / 10).toLocaleString('nb-NO') + ' mill. kr' : Math.round(n).toLocaleString('nb-NO') + ' kr';
+
+export async function buildExports({ data, out, site, lenker = {} }) {
+  const reps = data.reps || [], byId = Object.fromEntries(reps.map(r => [r.id, r])), govs = data.pep?.regjering || [], govById = Object.fromEntries(govs.map(g => [g.id, g]));
+  const parti = p => data.parti?.[p] || p;
+  const files = [];
+  await fs.mkdir(path.join(out, 'data'), { recursive: true });
+  const write = async (fil, navn, om, head, rows) => { await fs.writeFile(path.join(out, 'data', fil), csv(head, rows)); files.push({ fil: 'data/' + fil, navn, om, rader: rows.length }); };
+
+  // Politikernes aksjehandler
+  const tr = [...(data.trades || []).map(t => ({ ...t, p: byId[t.rep], rolle: byId[t.rep]?.vara ? 'Vararepresentant' : 'Stortingsrepresentant' })), ...(data.pep?.trades || []).map(t => ({ ...t, p: govById[t.pep], rolle: govById[t.pep]?.tittel }))].filter(t => t.p).sort((a, b) => String(b.d).localeCompare(String(a.d)));
+  await write('aksjehandler-politikere.csv', 'Politikernes aksjehandler', 'Alle aksjehandler stortingsrepresentanter og statsråder har meldt til interesseregisteret.', ['dato', 'navn', 'parti', 'rolle', 'handel', 'selskap', 'antall', 'verdi_kr'],
+    tr.map(t => [t.d, t.p.navn, parti(pp(t.p.parti)), t.rolle, t.k === 'K' ? 'kjøp' : t.k === 'S' ? 'salg' : '', t.sel, t.ant ?? '', t.ver ?? '']));
+  // Selskaper koblet til politikere
+  const cr = [];
+  for (const c of data.cos || []) for (const id of new Set([...(c.decl || []), ...Object.keys(c.roles || {})])) { const r = byId[id]; if (r) cr.push([c.navn, c.nr, c.kommune || '', r.navn, parti(r.parti), (c.roles?.[id] || []).join(', '), (c.decl || []).includes(id) ? 'ja' : 'nei']); }
+  await write('selskaper-politikere.csv', 'Selskaper koblet til politikere', 'Selskaper stortingsrepresentantene har oppgitt i interesseregisteret eller har en rolle i ifølge Brønnøysund.', ['selskap', 'orgnr', 'kommune', 'representant', 'parti', 'rolle_i_bronnoysund', 'oppgitt_i_interesseregisteret'], cr);
+  // Innsidehandel
+  await write('innsidehandel.csv', 'Innsidehandel på Oslo Børs', 'Meldepliktige handler fra primærinnsidere siste 60 dager, tolket automatisk fra børsmeldingene.', ['dato', 'selskap', 'ticker', 'innsider', 'rolle', 'handel', 'antall', 'kurs', 'verdi_kr', 'melding'],
+    (data.innside || []).map(x => [x.d, x.sel, x.tick || '', x.navn || '', x.rolle || '', { K: 'kjøp', S: 'salg', T: 'tildeling' }[x.k] || '', x.ant ?? '', x.kurs ?? '', x.ver ?? '', x.u || '']));
+  // Flagging (bare organisasjoner)
+  await write('store-eiere.csv', 'Store eiere (flaggemeldinger)', 'Flaggemeldinger siste 90 dager. Eiere som ikke ser ut som en organisasjon, er utelatt.', ['dato', 'selskap', 'eier', 'retning', 'andel_prosent', 'melding'],
+    (data.flagging || []).filter(f => f.eier && ORG.test(f.eier)).map(f => [f.d, f.sel, f.eier, f.retning || '', f.pst ?? '', f.u || '']));
+  // Statens selskaper og Folketrygdfondet
+  const S = data.staten || {};
+  if (S.eierskap?.selskaper?.length) await write('statens-selskaper.csv', 'Statens selskaper', 'Selskaper staten eier direkte, med andel, departement og ledelse.', ['selskap', 'orgnr', 'statens_andel_prosent', 'departement', 'kategori', 'styreleder_og_daglig_leder'],
+    S.eierskap.selskaper.map(s => [s.navn, s.nr, s.andel ?? '', s.dep || '', s.kat ?? '', (s.ledere || []).map(l => `${l.navn} (${l.rolle})`).join(', ')]));
+  if (S.ftf?.aksjer?.length) await write('folketrygdfondet.csv', 'Folketrygdfondets aksjer', 'Aksjeposter i Statens pensjonsfond Norge.', ['selskap', 'land', 'sektor', 'eierandel_prosent', 'verdi_mill_kr', 'andel_av_fondet_prosent'],
+    S.ftf.aksjer.map(x => [x.navn, x.land, x.sektor, x.eier ?? '', x.verdi ?? '', x.andel ?? '']));
+  // Penger til partiene (bare organisasjoner og selskaper; private givere finnes ikke i dataene)
+  const PF = data.partifin;
+  if (PF?.givere?.length) await write('partibidrag.csv', 'Bidrag til partiene', `Bidrag fra organisasjoner og selskaper ${PF.aar[0]}–${PF.aar.at(-1)}, per parti.`, ['giver', 'parti', 'sum_kr'],
+    PF.givere.flatMap(g => Object.entries(g.partier).map(([p, s]) => [g.navn, parti(p), s])));
+  // Dommernes aksjer og verv i selskaper
+  const J = data.dommere?.liste || [];
+  if (J.length) await write('dommere-selskaper.csv', 'Dommernes aksjer og selskapsverv', 'Aktive investeringer og selskapsverv fra Sidegjøremålsregisteret.', ['dommer', 'domstol', 'type', 'selskap', 'orgnr', 'verv'],
+    J.flatMap(j => [...(j.inv || []).filter(x => !x.slutt).map(x => [j.navn, j.domstol || '', 'investering', x.navn, x.nr || '', '']), ...(j.selskap || []).filter(x => !x.slutt).map(x => [j.navn, j.domstol || '', 'verv', x.navn, x.nr || '', x.verv || ''])]));
+  // Svingdøra
+  if (S.karantene?.vedtak?.length) await write('svingdora.csv', 'Svingdøra (Karantenenemnda)', 'Vedtak om karantene og saksforbud.', ['dato', 'navn', 'fra', 'til', 'karantene_mnd', 'saksforbud_mnd', 'vedtak'],
+    S.karantene.vedtak.map(v => [v.d, v.navn, v.fra || '', v.til || '', v.karantene ?? '', v.saksforbud ?? '', v.url || '']));
+
+  // RSS: siste hendelser
+  const abs = h => lenker[h] ? `${site}/${lenker[h]}` : `${site}/${h}`;
+  const items = [];
+  for (const t of tr) items.push({ d: t.d, t: `${t.p.navn} (${pp(t.p.parti)}) ${t.k === 'K' ? 'kjøpte' : t.k === 'S' ? 'solgte' : 'handlet'} aksjer i ${t.sel}`, l: abs(t.rep ? '#rep-' + hid(t.rep) : '#statsrad-' + hid(t.pep)), x: `${t.ant ? t.ant.toLocaleString('nb-NO') + ' aksjer' : ''}${t.ver ? ' for ' + kr(t.ver) : ''}. Fra Stortingets interesseregister.`, id: `tr:${t.rep || t.pep}:${t.d}:${t.sel}:${t.ant}` });
+  for (const v of S.karantene?.vedtak || []) if (v.til && !v.merknad) items.push({ d: v.d, t: `Svingdøra: ${v.navn} går til ${v.til}`, l: v.url || `${site}/#svingdora`, x: [v.fra && 'Fra ' + v.fra, v.karantene ? `${v.karantene} mnd. karantene` : '', v.saksforbud ? `${v.saksforbud} mnd. saksforbud` : ''].filter(Boolean).join('. '), id: `kar:${v.navn}:${v.d}` });
+  for (const e of data.endringer || []) if (e.type === 'org' && /^#org-\d{9}$/.test(e.lenke || '')) items.push({ d: e.d, t: `Ny kobling: ${e.tekst}`, l: abs(e.lenke), x: 'Fra interesseregisteret og Brønnøysundregistrene.', id: 'e:' + e.id });
+  for (const x of data.innside || []) if ((x.k === 'K' || x.k === 'S') && x.ver >= 1e7) items.push({ d: x.d, t: `Innsidehandel: ${x.navn || 'innsider'} ${x.k === 'K' ? 'kjøpte' : 'solgte'} aksjer i ${x.sel} for ${kr(x.ver)}`, l: x.u || `${site}/#innside`, x: x.rolle ? `Rolle: ${x.rolle}.` : '', id: 'i:' + (x.id || x.u) });
+  for (const f of data.faktasjekk?.sjekker || []) if (f.d) items.push({ d: f.d, t: `Faktasjekk: ${f.t}`, l: f.u, x: 'Fra Faktisk.no.', id: 'f:' + f.u });
+  const cutoff = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
+  const list = items.filter(i => /^\d{4}-\d{2}-\d{2}/.test(String(i.d)) && String(i.d) >= cutoff && /^https?:\/\//.test(i.l)).sort((a, b) => String(b.d).localeCompare(String(a.d))).slice(0, 100);
+  const pub = d => new Date(String(d).slice(0, 10) + 'T06:00:00Z').toUTCString();
+  const rss = `<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+<title>Maktkartet – siste hendelser</title>
+<link>${xml(site)}/#nytt</link>
+<atom:link href="${xml(site)}/feed.xml" rel="self" type="application/rss+xml"/>
+<description>Politikernes aksjehandler, svingdøra, nye koblinger, store innsidehandler og faktasjekker, fra offentlige registre.</description>
+<language>nb</language>
+<lastBuildDate>${new Date(data.hentet || Date.now()).toUTCString()}</lastBuildDate>
+${list.map(i => `<item><title>${xml(i.t)}</title><link>${xml(i.l)}</link><guid isPermaLink="false">${xml(i.id)}</guid><pubDate>${pub(i.d)}</pubDate>${i.x ? `<description>${xml(i.x)}</description>` : ''}</item>`).join('\n')}
+</channel>
+</rss>
+`;
+  await fs.writeFile(path.join(out, 'feed.xml'), rss);
+  return { filer: files, rss: list.length };
+}
