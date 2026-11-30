@@ -72,7 +72,8 @@ function prepare(d) {
   byId = Object.fromEntries(reps.map(r => [r.id, r]));
   byH = Object.fromEntries(reps.map(r => [r.h, r]));
   const gov = Object.fromEntries((D.pep?.regjering || []).map(g => [g.id, { navn: g.navn, parti: pp(g.parti), rolle: g.tittel, trades: [] }]));
-  trades = [...D.trades.map(t => ({ ...t, r: byId[t.rep] })), ...(D.pep?.trades || []).map(t => ({ ...t, r: gov[t.pep] }))].filter(t => t.r).sort((a, b) => b.d.localeCompare(a.d));
+  const tidl = Object.fromEntries((D.tidligere || []).map(p => [p.id, { ...p, parti: pp(p.parti), tidligere: true, trades: [] }]));
+  trades = [...D.trades.map(t => ({ ...t, r: t.tid ? tidl[t.tid] : byId[t.rep] })), ...(D.pep?.trades || []).map(t => ({ ...t, r: gov[t.pep] }))].filter(t => t.r).sort((a, b) => b.d.localeCompare(a.d));
   const NONE = /^(nei|ingen|har ingen|jeg har ingen|-|x)\b/i;
   holdings = [
     ...reps.map(r => ({ navn: r.navn, h: r.h, rid: r.id, parti: r.parti, gruppe: 'Stortinget', rolle: r.vara ? 'Vararepresentant' : 'Stortingsrepresentant', tekst: r.reg?.['9'] || '' })),
@@ -709,7 +710,10 @@ function renderRep(r) {
   document.title = `${r.navn} – Maktkartet`;
   fillBio(r.id, 'bioBox');
 }
-const tradeTable = list => `<div class="tw"><table class="trades"><thead><tr><th>Dato</th><th>Handel</th><th>Selskap</th><th class="n hide-s">Antall</th><th class="n">Verdi, kr</th></tr></thead><tbody>${list.map(t => `<tr><td class="d">${sdate(t.d)}</td><td>${trade(t.k)}</td><td>${stockLink(t.sel)}</td><td class="n hide-s">${nf(t.ant)}</td><td class="n">${nf(t.ver)}</td></tr>`).join('')}</tbody></table></div>`;
+/** Handelsdatoen skrives helt ut, og handler fra forrige stortingsperiode merkes. */
+const tdate = t => `<time datetime="${esc(t.d)}">${date(t.d)}</time>${t.arkiv ? '<div class="meta">forrige periode</div>' : ''}`;
+const regNote = list => { const r = [...new Set(list.map(t => t.reg).filter(Boolean))].sort().reverse(); return r.length ? `<p class="meta">Datoen er når handelen ble gjort. Hentet fra Stortingets interesseregister per ${r.map(d => date(d, true)).join(' og ')}${list.some(t => t.arkiv) ? ' (det siste registeret i forrige stortingsperiode)' : ''}.</p>` : ''; };
+const tradeTable = list => `${regNote(list)}<div class="tw"><table class="trades"><thead><tr><th>Handelsdato</th><th>Handel</th><th>Selskap</th><th class="n hide-s">Antall</th><th class="n">Verdi, kr</th></tr></thead><tbody>${list.map(t => `<tr><td class="d">${tdate(t)}</td><td>${trade(t.k)}</td><td>${stockLink(t.sel)}</td><td class="n hide-s">${nf(t.ant)}</td><td class="n">${nf(t.ver)}</td></tr>`).join('')}</tbody></table></div>`;
 
 /* ---------- lettere å lese: «Kort fortalt» og forklaringer av fagord ---------- */
 /** Nye tillegg skal aldri kunne stoppe resten av siden: feil logges og delen hoppes over. */
@@ -1489,7 +1493,8 @@ function duSaveBox() {
 
 /* ---------- aksjehandler ---------- */
 function tradesView() {
-  const n = new Set(trades.map(t => t.rep || t.pep)).size, sum = trades.reduce((a, t) => a + t.ver, 0);
+  const per = $('tper')?.value || '', all = trades;
+  const n = new Set(all.map(t => t.rep || t.pep || t.tid)).size, sum = all.reduce((a, t) => a + t.ver, 0), nNow = new Set(all.filter(t => !t.arkiv).map(t => t.rep || t.pep)).size, cur = all.filter(t => !t.arkiv), old = all.filter(t => t.arkiv);
   const big = [...trades].sort((a, b) => b.ver - a.ver)[0];
   $('tk').innerHTML = `<div><b>${trades.length}</b><span>handler</span></div><div><b>${n}</b><span>personer</span></div><div><b>${nf(Math.round(sum / 1e5) / 10)} mill. kr</b><span>samlet verdi</span></div>${big ? `<div><b>${nf(big.ver)} kr</b><span>største: ${esc(big.r.navn)}, ${esc(big.sel)}</span></div>` : ''}`;
   const t = $('tt').value, pf = $('tpp').value;
@@ -1498,15 +1503,18 @@ function tradesView() {
   for (const x of trades) { const k = coKey(x.sel); const g = by.get(k) || { sel: x.sel, who: new Set(), n: 0, kr: 0 }; g.who.add(x.r.navn); g.n++; g.kr += x.ver || 0; by.set(k, g); }
   const topG = [...by.values()].sort((a, b) => b.who.size - a.who.size || b.n - a.n)[0], month = new Date(Date.now() - 31 * DAY).toISOString().slice(0, 10), recent = trades.filter(x => x.d >= month);
   $('tKort').innerHTML = safe(() => kort([
-    `${n} politikere har meldt ${trades.length} aksjehandler for til sammen ${kr(sum)} kr i ${D.sessions?.length ? 'denne stortingsperioden' : 'perioden vi har data for'}.`,
+    `${n} politikere har meldt ${all.length} aksjehandler for til sammen ${kr(sum)} kr${old.length ? ` siden ${date(old.map(t => t.d).sort()[0], true)}` : ''}: ${cur.length} i denne stortingsperioden${old.length ? ` og ${old.length} i forrige periode` : ''}.`,
     recent.length ? `${recent.length} av handlene er fra den siste måneden.` : 'Ingen nye handler den siste måneden.',
     topG && topG.who.size > 1 ? `Mest populær: ${stockLink(topG.sel)}, handlet av ${topG.who.size} politikere.` : '',
     (() => { const now = new Date(), y0 = now.getFullYear() - ((now.getFullYear() - 2025) % 4 + 4) % 4, y = new Date(`${y0}-10-01`) > now ? y0 - 4 : y0;
-      return `Hvorfor så få? Handler har bare måttet meldes siden 1. mars 2024, og registeret starter på nytt hver stortingsperiode (denne startet 1. oktober ${y}). Fond, opsjoner og krypto skal ikke meldes, og ${reps.length - n} av ${reps.length} representanter har ikke meldt noen handler.`; })(),
+      const lastOld = [...new Set(old.map(t => t.reg))].sort().at(-1);
+      return `Hvorfor så få? Handler har bare måttet meldes siden 1. mars 2024. Fond, opsjoner og krypto skal ikke meldes, og ${reps.length - nNow} av ${reps.length} representanter har ikke meldt noen handler i denne perioden, som startet 1. oktober ${y}.${lastOld ? ` Handler mellom ${date(lastOld, true)} og 1. oktober ${y} mangler, fordi det siste registeret fra forrige periode er fra ${date(lastOld, true)}.` : ''}`; })(),
     'Politikerne må selv melde handlene til Stortingets interesseregister innen ti arbeidsdager. Handlene er ikke ulovlige, men viser hvor politikerne har egne penger.',
   ]));
   $('tTop').innerHTML = sec('t-top', 'Mest handlet av politikere', `<ul class="feed">${[...by.values()].sort((a, b) => b.who.size - a.who.size || b.n - a.n).slice(0, 8).map(g => `<li><div class="grow"><b>${stockLink(g.sel)}</b><div class="meta">${[...g.who].join(', ')}</div></div><b class="n">${g.n} ${g.n === 1 ? 'handel' : 'handler'}</b></li>`).join('')}</ul>`);
-  $('tradeTable').tBodies[0].innerHTML = trades.filter(x => (!t || x.k === t) && (!pf || x.r.parti === pf)).map(x => `<tr${x.r.h ? ` data-go="rep-${x.r.h}"` : x.pep && govById[x.pep] ? ` data-go="statsrad-${hid(x.pep)}"` : ''}><td class="n">${sdate(x.d)}</td><td><div class="who">${avatar(x.r.h ? ['rep:' + x.rep] : ['gov:' + x.pep], x.r.navn, x.r.parti)}<div>${x.r.h ? `<a href="#rep-${x.r.h}">${esc(x.r.navn)}</a>` : x.pep && govById[x.pep] ? `<a href="#statsrad-${hid(x.pep)}">${esc(x.r.navn)}</a>` : esc(x.r.navn)}<div class="meta">${dot(x.r.parti)}${esc(x.r.parti)}${x.r.rolle ? ' · ' + esc(x.r.rolle) : ''}</div></div></div></td><td class="hide-s">${trade(x.k)}</td><td><span class="show-s">${trade(x.k)} </span>${stockLink(x.sel)}</td><td class="n hide-s">${nf(x.ant)}</td><td class="n">${nf(x.ver)}</td></tr>`).join('')
+  const shown = trades.filter(x => (!t || x.k === t) && (!pf || x.r.parti === pf) && (!per || (per === 'na' ? !x.arkiv : x.arkiv)));
+  $('tRegNote').innerHTML = regNote(shown);
+  $('tradeTable').tBodies[0].innerHTML = shown.map(x => `<tr${x.r.h ? ` data-go="rep-${x.r.h}"` : x.pep && govById[x.pep] ? ` data-go="statsrad-${hid(x.pep)}"` : ''}><td class="d">${tdate(x)}</td><td><div class="who">${avatar(x.tid ? [] : x.r.h ? ['rep:' + x.rep] : ['gov:' + x.pep], x.r.navn, x.r.parti)}<div>${x.r.h ? `<a href="#rep-${x.r.h}">${esc(x.r.navn)}</a>` : x.pep && govById[x.pep] ? `<a href="#statsrad-${hid(x.pep)}">${esc(x.r.navn)}</a>` : esc(x.r.navn)}<div class="meta">${dot(x.r.parti)}${esc(x.r.parti)}${x.r.rolle ? ' · ' + esc(x.r.rolle) : ''}</div></div></div></td><td class="hide-s">${trade(x.k)}</td><td><span class="show-s">${trade(x.k)} </span>${stockLink(x.sel)}</td><td class="n hide-s">${nf(x.ant)}</td><td class="n">${nf(x.ver)}</td></tr>`).join('')
     || '<tr><td colspan="6" class="empty">Ingen handler.</td></tr>';
 }
 
@@ -2073,7 +2081,7 @@ const FARGER = [['seksjon', 'Seksjonsfarger'], ['laks', 'Laks'], ['bla', 'Blå']
   $('leg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; off.has(b.dataset.p) ? off.delete(b.dataset.p) : off.add(b.dataset.p); legend(); repList(); });
   ['fy', 'ko', 'so'].forEach(id => $(id).addEventListener('input', repList));
   [...new Set(trades.map(x => x.r.parti))].sort().forEach(p => $('tpp').add(new Option(pname(p), p)));
-  $('tt').addEventListener('input', tradesView); $('tpp').addEventListener('input', tradesView);
+  $('tt').addEventListener('input', tradesView); $('tpp').addEventListener('input', tradesView); $('tper').addEventListener('input', tradesView);
   ['cf', 'cs'].forEach(id => $(id).addEventListener('input', cosView));
   $('liveForm').addEventListener('submit', e => { e.preventDefault(); liveSearch($('lq').value.trim()); });
   document.addEventListener('click', e => {

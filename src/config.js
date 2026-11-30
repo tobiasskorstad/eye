@@ -11,6 +11,10 @@ export const config = {
   stortingetWeb: env.STORTINGET_WEB || 'https://www.stortinget.no',
   registerPage: env.REGISTER_PAGE ||
     'https://www.stortinget.no/no/stortinget-og-demokratiet/representantene/okonomiske-interesser/',
+  // Siste register i tidligere stortingsperioder (handler fra 1. mars 2024). Av når REGISTER_PAGE er satt (tester).
+  registerArkiv: env.REGISTER_ARKIV ? JSON.parse(env.REGISTER_ARKIV) : env.REGISTER_PAGE ? [] : [
+    { url: 'https://www.stortinget.no/globalassets/pdf/verv-og-okonomiske-interesser/arkiv_2024-2025/pr-30-juni-2025.pdf', dato: '2025-06-30', periode: '2021–2025' },
+  ],
   trustProxy: env.TRUST_PROXY === '1',
   globalPerMinute: Number(env.GLOBAL_PER_MINUTE || 600),
   faktiskUrl: env.FAKTISK_URL || 'https://www.faktisk.no/tag/faktasjekk',

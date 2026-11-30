@@ -27,9 +27,10 @@ export async function buildExports({ data, out, site, lenker = {} }) {
   const write = async (fil, navn, om, head, rows) => { await fs.writeFile(path.join(out, 'data', fil), csv(head, rows)); files.push({ fil: 'data/' + fil, navn, om, rader: rows.length }); };
 
   // Politikernes aksjehandler
-  const tr = [...(data.trades || []).map(t => ({ ...t, p: byId[t.rep], rolle: byId[t.rep]?.vara ? 'Vararepresentant' : 'Stortingsrepresentant' })), ...(data.pep?.trades || []).map(t => ({ ...t, p: govById[t.pep], rolle: govById[t.pep]?.tittel }))].filter(t => t.p).sort((a, b) => String(b.d).localeCompare(String(a.d)));
-  await write('aksjehandler-politikere.csv', 'Politikernes aksjehandler', 'Alle aksjehandler stortingsrepresentanter og statsråder har meldt til interesseregisteret.', ['dato', 'navn', 'parti', 'rolle', 'handel', 'selskap', 'antall', 'verdi_kr'],
-    tr.map(t => [t.d, t.p.navn, parti(pp(t.p.parti)), t.rolle, t.k === 'K' ? 'kjøp' : t.k === 'S' ? 'salg' : '', t.sel, t.ant ?? '', t.ver ?? '']));
+  const tidl = Object.fromEntries((data.tidligere || []).map(p => [p.id, p]));
+  const tr = [...(data.trades || []).map(t => t.tid ? { ...t, p: tidl[t.tid], rolle: tidl[t.tid]?.rolle } : { ...t, p: byId[t.rep], rolle: byId[t.rep]?.vara ? 'Vararepresentant' : 'Stortingsrepresentant' }), ...(data.pep?.trades || []).map(t => ({ ...t, p: govById[t.pep], rolle: govById[t.pep]?.tittel }))].filter(t => t.p).sort((a, b) => String(b.d).localeCompare(String(a.d)));
+  await write('aksjehandler-politikere.csv', 'Politikernes aksjehandler', 'Alle aksjehandler stortingsrepresentanter og statsråder har meldt til interesseregisteret siden 1. mars 2024, også fra forrige stortingsperiode.', ['handelsdato', 'navn', 'parti', 'rolle', 'handel', 'selskap', 'antall', 'verdi_kr', 'register_per', 'periode'],
+    tr.map(t => [t.d, t.p.navn, parti(pp(t.p.parti)), t.rolle, t.k === 'K' ? 'kjøp' : t.k === 'S' ? 'salg' : '', t.sel, t.ant ?? '', t.ver ?? '', t.reg || '', t.arkiv ? 'forrige stortingsperiode' : 'denne stortingsperioden']));
   // Selskaper koblet til politikere
   const cr = [];
   for (const c of data.cos || []) for (const id of new Set([...(c.decl || []), ...Object.keys(c.roles || {})])) { const r = byId[id]; if (r) cr.push([c.navn, c.nr, c.kommune || '', r.navn, parti(r.parti), (c.roles?.[id] || []).join(', '), (c.decl || []).includes(id) ? 'ja' : 'nei']); }
@@ -61,7 +62,7 @@ export async function buildExports({ data, out, site, lenker = {} }) {
   // RSS: siste hendelser
   const abs = h => lenker[h] ? `${site}/${lenker[h]}` : `${site}/${h}`;
   const items = [];
-  for (const t of tr) items.push({ d: t.d, t: `${t.p.navn} (${pp(t.p.parti)}) ${t.k === 'K' ? 'kjøpte' : t.k === 'S' ? 'solgte' : 'handlet'} aksjer i ${t.sel}`, l: abs(t.rep ? '#rep-' + hid(t.rep) : '#statsrad-' + hid(t.pep)), x: `${t.ant ? t.ant.toLocaleString('nb-NO') + ' aksjer' : ''}${t.ver ? ' for ' + kr(t.ver) : ''}. Fra Stortingets interesseregister.`, id: `tr:${t.rep || t.pep}:${t.d}:${t.sel}:${t.ant}` });
+  for (const t of tr) if (!t.arkiv) items.push({ d: t.d, t: `${t.p.navn} (${pp(t.p.parti)}) ${t.k === 'K' ? 'kjøpte' : t.k === 'S' ? 'solgte' : 'handlet'} aksjer i ${t.sel}`, l: abs(t.rep ? '#rep-' + hid(t.rep) : '#statsrad-' + hid(t.pep)), x: `${t.ant ? t.ant.toLocaleString('nb-NO') + ' aksjer' : ''}${t.ver ? ' for ' + kr(t.ver) : ''}. Fra Stortingets interesseregister.`, id: `tr:${t.rep || t.pep}:${t.d}:${t.sel}:${t.ant}` });
   for (const v of S.karantene?.vedtak || []) if (v.til && !v.merknad) items.push({ d: v.d, t: `Svingdøra: ${v.navn} går til ${v.til}`, l: v.url || `${site}/#svingdora`, x: [v.fra && 'Fra ' + v.fra, v.karantene ? `${v.karantene} mnd. karantene` : '', v.saksforbud ? `${v.saksforbud} mnd. saksforbud` : ''].filter(Boolean).join('. '), id: `kar:${v.navn}:${v.d}` });
   for (const e of data.endringer || []) if (e.type === 'org' && /^#org-\d{9}$/.test(e.lenke || '')) items.push({ d: e.d, t: `Ny kobling: ${e.tekst}`, l: abs(e.lenke), x: 'Fra interesseregisteret og Brønnøysundregistrene.', id: 'e:' + e.id });
   for (const x of data.innside || []) if ((x.k === 'K' || x.k === 'S') && x.ver >= 1e7) items.push({ d: x.d, t: `Innsidehandel: ${x.navn || 'innsider'} ${x.k === 'K' ? 'kjøpte' : 'solgte'} aksjer i ${x.sel} for ${kr(x.ver)}`, l: x.u || `${site}/#innside`, x: x.rolle ? `Rolle: ${x.rolle}.` : '', id: 'i:' + (x.id || x.u) });
