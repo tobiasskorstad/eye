@@ -1414,7 +1414,16 @@ const tradeTable = list => `${regNote(list)}<div class="tw"><table class="trades
 /* ---------- lettere å lese: «Kort fortalt» og forklaringer av fagord ---------- */
 /** Nye tillegg skal aldri kunne stoppe resten av siden: feil logges og delen hoppes over. */
 const safe = (f, fb = '') => { try { return f(); } catch (e) { console.error('[Maktkartet]', e); return fb; } };
-const kort = (items, title = 'Kort fortalt') => { const L = items.filter(Boolean); return L.length ? `<section class="kort" aria-label="${esc(title)}"><h2>${esc(title)}</h2><ul>${L.map(x => `<li>${x}</li>`).join('')}</ul></section>` : ''; };
+const kort = (items, title = 'Kort fortalt') => { const L = items.filter(Boolean); return L.length ? `<section class="kort" aria-label="${esc(title)}"><div class="korth"><h2>${esc(title)}</h2><button type="button" class="linkbtn kortcopy" data-kortcopy>Kopier med kilde</button></div><ul>${L.map(x => `<li>${x}</li>`).join('')}</ul></section>` : ''; };
+/** «Kopier med kilde»: punktene i Kort fortalt som ren tekst, med sidens tittel, kildene som er nevnt på siden og lenke tilbake. */
+function kortCopy(btn) {
+  const sec = btn.closest('.kort'), view = btn.closest('.view'); if (!sec) return;
+  const h1 = view?.querySelector('h1')?.textContent.trim() || 'Maktkartet';
+  const pts = [...sec.querySelectorAll('li')].map(li => { const c = li.cloneNode(true); c.querySelectorAll('button,.tip').forEach(x => x.remove()); return '• ' + c.textContent.replace(/\s+/g, ' ').trim(); });
+  const src = view ? [...new Set([...view.querySelectorAll('.meta, .ksrc, .credit')].map(x => x.textContent).join(' ').match(/(?:Kilde|Kilder)r?:\s*[^.]+/g) || [])].slice(0, 3) : [];
+  const d = new Date().toLocaleDateString('nb-NO', { day: 'numeric', month: 'long', year: 'numeric' });
+  kCopy(`${h1}\n${pts.join('\n')}${src.length ? '\n' + src.join('\n') : ''}\n\nFra Maktkartet (offentlige registre), ${d}: ${shareUrl() || location.href}`, btn);
+}
 const andList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' og ' + a.at(-1);
 /** «A, B og C» – eller «A, B, C og 4 andre» når listen er lang. */
 const names = (a, max = 4) => a.length <= max ? andList(a) : `${a.slice(0, max - 1).join(', ')} og ${a.length - max + 1} andre`;
@@ -2919,6 +2928,7 @@ const FARGER = [['seksjon', 'Seksjonsfarger'], ['laks', 'Laks'], ['bla', 'Blå']
   });
   document.addEventListener('click', e => {
     const th = e.target.closest('th[data-sort]'); if (th && !e.target.closest('a,button,select,input')) { sortBy(th); return; }
+    { const kc = e.target.closest('[data-kortcopy]'); if (kc) { kortCopy(kc); return; } }
     if (e.target.closest('[data-glem]')) { store.set('eye-sist', null); if ($('homeRecent')) $('homeRecent').innerHTML = ''; }
     if (e.target.closest('#totop')) { scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); $('main').focus({ preventScroll: true }); }
   });
