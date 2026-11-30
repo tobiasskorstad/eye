@@ -15,6 +15,7 @@ import { fetchShort } from './short.js';
 import { fetchJudges } from './dommere.js';
 import { fetchFund } from './oljefondet.js';
 import { fetchStaten } from './staten.js';
+import { fetchListedLeaders, fetchLargeCompanies } from './naering.js';
 import { fetchMedier } from './medier.js';
 import { checkCopies } from './kopier.js';
 import { fetchStats } from './stats.js';
@@ -227,6 +228,15 @@ export async function buildData() {
     log('regnskap', Object.keys(regnskap).length, 'selskaper');
   } catch (e) { warnings.push('Regnskap feilet: ' + e.message + ' – viser forrige'); }
 
+  // 4a3. Makt i næringslivet: ledelse og styre i børsselskapene, og selskapene med minst 250 ansatte
+  let borsledelse = previous?.borsledelse || null, storeSelskaper = previous?.storeSelskaper || null;
+  try {
+    const list = Object.values(aksjer).filter(a => /^\d{9}$/.test(a.nr || '')).map(a => ({ nr: a.nr, navn: a.navn }));
+    if (list.length) borsledelse = { hentet: new Date().toISOString().slice(0, 10), kilde: 'Enhetsregisteret (Brønnøysundregistrene)', liste: await fetchListedLeaders(list, { log, warnings }) };
+    const store = await fetchLargeCompanies({ log, warnings });
+    if (store.length) storeSelskaper = { hentet: new Date().toISOString().slice(0, 10), kilde: 'Enhetsregisteret (Brønnøysundregistrene)', grense: 250, liste: store };
+  } catch (e) { warnings.push('Ledelse i børsselskaper feilet: ' + e.message); }
+
   // 4b. Bilder og kort omtale av politikere, statsråder, partiledere og innsidere
   let profiler = previous?.profiler || {};
   try {
@@ -325,7 +335,7 @@ export async function buildData() {
   const pub = {
     hentet: new Date().toISOString(), regDato, regUrl, sessions, parti, kom,
     reps: reps.map(({ fodselsdato, fornavn, etternavn, ...r }) => r),
-    trades, tidligere, forrige, aksjonaer, cos, pep, innside, flagging, aksjer, regnskap, profiler, partier, stemmer, lofter, faktasjekk, tall, dummies, partifin, fiskeri, short, dommere, oljefondet, staten, medier, kopier, bio, godtgjoring, warnings, byggetid: Math.round((Date.now() - t0) / 1000),
+    trades, tidligere, forrige, aksjonaer, cos, pep, innside, flagging, aksjer, borsledelse, storeSelskaper, regnskap, profiler, partier, stemmer, lofter, faktasjekk, tall, dummies, partifin, fiskeri, short, dommere, oljefondet, staten, medier, kopier, bio, godtgjoring, warnings, byggetid: Math.round((Date.now() - t0) / 1000),
   };
   pub.endringer = merge(previous?.endringer, diff(previous, pub));
   await writeJsonAtomic(files.internal(), internal);

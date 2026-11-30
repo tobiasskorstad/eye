@@ -1,10 +1,14 @@
 // Åpne data til nedlasting (CSV) og en RSS-strøm med siste hendelser. Lages ved hvert bygg av tools/pages.js.
-// Samme personvernregler som resten av nettstedet: ingen fødselsdatoer, ingen private givere, og store eiere
-// tas bare med når navnet ser ut som en organisasjon.
+// Samme personvernregler som resten av nettstedet: ingen fødselsdatoer og ingen private givere. Store eiere tas med
+// når navnet ser ut som en organisasjon eller en person (store private eiere har makt); fritekst som ikke er et navn, utelates.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
 export const ORG = /\b(as|asa|ab|ltd|limited|plc|inc|llc|lp|sa|se|nv|ag|gmbh|fund|fond|fondet|bank|capital|management|partners|holding|holdings|invest|investments|securities|group|trust|asset|advisors|kapitalforvaltning)\b|(fond|fondet|banken|pensjon|forsikring|kasse|stiftelse)\b/i;
+// Et personnavn: 2–4 ord med stor forbokstav, uten ord fra selskapsnavn. Store private eiere er personer med makt.
+const PERSONNAME = /^(?=.{5,60}$)\p{Lu}[\p{Ll}'’-]+(?:\s+(?:\p{Lu}\.|von|van|de|af|der|\p{Lu}[\p{Ll}'’-]+)){1,3}$/u;
+const NOTPERSON = /\b(ventures?|release|ocean|shipping|energy|nordic|norway|norge|press|group|have|today|transferred|marine|offshore|eiendom|gruppen|media|medier|avis|forlag)\b/i;
+export const isOwnerName = s => ORG.test(s) || (PERSONNAME.test(String(s || '').trim()) && !NOTPERSON.test(s));
 const hid = id => String(id).replace(/[^\wÅØÆåøæ]/g, '').replace(/Å/g, 'AA').replace(/Ø/g, 'OE').replace(/Æ/g, 'AE');
 const pp = p => ({ Ap: 'A', Frp: 'FrP', Høyre: 'H' })[p] || p;
 
@@ -48,7 +52,7 @@ export async function buildExports({ data, out, site, lenker = {} }) {
     (data.innside || []).map(x => [x.d, x.sel, x.tick || '', x.navn || '', x.rolle || '', { K: 'kjøp', S: 'salg', T: 'tildeling' }[x.k] || '', x.ant ?? '', x.kurs ?? '', x.ver ?? '', x.u || '']));
   // Flagging (bare organisasjoner)
   await write('store-eiere.csv', 'Store eiere (flaggemeldinger)', 'Flaggemeldinger siste 90 dager. Eiere som ikke ser ut som en organisasjon, er utelatt.', ['dato', 'selskap', 'eier', 'retning', 'andel_prosent', 'melding'],
-    (data.flagging || []).filter(f => f.eier && ORG.test(f.eier)).map(f => [f.d, f.sel, f.eier, f.retning || '', f.pst ?? '', f.u || '']));
+    (data.flagging || []).filter(f => f.eier && isOwnerName(f.eier)).map(f => [f.d, f.sel, f.eier, f.retning || '', f.pst ?? '', f.u || '']));
   // Statens selskaper og Folketrygdfondet
   const S = data.staten || {};
   if (S.eierskap?.selskaper?.length) await write('statens-selskaper.csv', 'Statens selskaper', 'Selskaper staten eier direkte, med andel, departement og ledelse.', ['selskap', 'orgnr', 'statens_andel_prosent', 'departement', 'kategori', 'styreleder_og_daglig_leder'],

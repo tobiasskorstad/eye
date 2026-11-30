@@ -3,10 +3,11 @@
 // selskap og dommer, med tittel, beskrivelse, forhåndsvisning for deling og en kort oppsummering. Sidene trenger ikke
 // JavaScript; «Se hele profilen» åpner den vanlige siden.
 //
-// Personvern: bare offentlige roller (folkevalgte, regjeringen, dommere) og selskaper får egne sider. Innsidere og
-// eiere fra børsmeldinger får ikke egne sider, og navn på private personer vises ikke.
+// Personvern: bare offentlige roller (folkevalgte, regjeringen, dommere) og selskaper får egne sider. Store eiere
+// som har flagget, vises på selskapssiden (organisasjoner og personer, ikke fritekst som ikke er et navn).
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { isOwnerName } from './eksport.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const slug = s => String(s || '').toLowerCase().normalize('NFKD').replace(/æ/g, 'ae').replace(/ø/g, 'o').replace(/å/g, 'a').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
@@ -165,7 +166,7 @@ ${body}
         ld: { '@context': 'https://schema.org', '@type': 'Corporation', name: a.navn, ...(a.tick ? { tickerSymbol: a.tick } : {}), ...(a.web ? { url: a.web } : {}), ...(a.stiftet ? { foundingDate: String(a.stiftet) } : {}) },
         body: (om ? `<p class="lede">${esc(cut(om, 600))}</p>` : '') + facts([['Marked', esc(a.marked)], ['Ticker', esc(a.tick)], ['Bransje', esc(a.bransje)], ['Stiftet', esc(a.stiftet)], ['Nettsted', a.web && /^https?:\/\//.test(a.web) ? `<a href="${esc(a.web)}" rel="noopener nofollow">${esc(a.web.replace(/^https?:\/\/(www\.)?/, ''))}</a>` : null], ['Shortet', sh?.pst ? `${String(sh.pst).replace('.', ',')} % av aksjene` : null], ['Innsidehandler siste 60 dager', ins.length || null]])
           + block('Politikere som har handlet aksjen', ul(pol.slice(0, 15).map(t => li(`${esc(t.who)} <b>${t.k === 'S' ? 'solgte' : 'kjøpte'}</b>`, date(t.d), t.ver ? kr(t.ver) : ''))))
-          + block('Store eiere (flaggemeldinger)', ul(fl.filter(f => ORG.test(f.eier || '')).slice(0, 10).map(f => li(esc(f.eier), date(f.d), f.pst != null ? String(f.pst).replace('.', ',') + ' %' : '')))),
+          + block('Store eiere (flaggemeldinger)', ul(fl.filter(f => ORG.test(f.eier || '') || isOwnerName(f.eier)).slice(0, 10).map(f => li(esc(f.eier), date(f.d), f.pst != null ? String(f.pst).replace('.', ',') + ' %' : '')))),
       });
     });
   }

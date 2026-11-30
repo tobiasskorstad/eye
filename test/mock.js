@@ -217,12 +217,13 @@ export function startMock(port = 0) {
 <item><title>Været blir fint i helgen</title><link>https://example.no/c</link><pubDate>${new Date().toUTCString()}</pubDate></item>
 <item><title>Gammel sak om Høyres landsmøte</title><link>https://example.no/d</link><pubDate>Mon, 01 Jan 2024 10:00:00 GMT</pubDate></item>
 </channel></rss>`, 'application/rss+xml');
+    if (p === '/br/enheter' && u.searchParams.get('fraAntallAnsatte')) return send(200, { _embedded: { enheter: [{ organisasjonsnummer: '923609016', navn: 'EQUINOR ASA', antallAnsatte: 21000 }, { organisasjonsnummer: '911111111', navn: 'STOR FAMILIEBEDRIFT AS', antallAnsatte: 900 }] }, page: { totalPages: 1 } });
     if (p === '/br/enheter') {
       const q = norm(u.searchParams.get('navn') || '');
       const hits = F.COS.filter(c => norm(c[1]).includes(q)).slice(0, Number(u.searchParams.get('size') || 20));
       return send(200, hits.length ? { _embedded: { enheter: hits.map(enhet) } } : { page: { totalElements: 0 } });
     }
-    if ((m = p.match(/^\/br\/enheter\/(\d{9})\/roller$/))) { const c = F.COS.find(x => x[0] === m[1]); return c ? send(200, roller(c)) : m[1] === '923609016' ? send(200, { rollegrupper: [{ roller: [{ type: { beskrivelse: 'Styrets leder' }, person: { navn: { fornavn: 'Jon Erik', etternavn: 'Reinhardsen' }, fodselsdato: '1956-01-01' } }, { type: { beskrivelse: 'Styremedlem' }, person: { navn: { fornavn: 'Ansatt', etternavn: 'Privat' }, fodselsdato: '1980-01-01' } }] }] }) : send(404, {}); }
+    if ((m = p.match(/^\/br\/enheter\/(\d{9})\/roller$/))) { const c = F.COS.find(x => x[0] === m[1]); return c ? send(200, roller(c)) : m[1] === '923609016' ? send(200, { rollegrupper: [{ roller: [{ type: { kode: 'LEDE', beskrivelse: 'Styrets leder' }, person: { navn: { fornavn: 'Jon Erik', etternavn: 'Reinhardsen' }, fodselsdato: '1956-01-01' } }, { type: { kode: 'MEDL', beskrivelse: 'Styremedlem' }, person: { navn: { fornavn: 'Ansatt', etternavn: 'Privat' }, fodselsdato: '1980-01-01' }, valgtAv: { kode: 'AREP', beskrivelse: 'Representant for de ansatte' } }, { type: { kode: 'MEDL', beskrivelse: 'Styremedlem' }, person: { navn: { fornavn: 'Kari', etternavn: 'Styremedlem' }, fodselsdato: '1970-05-05' } }, { type: { kode: 'VARA', beskrivelse: 'Varamedlem' }, person: { navn: { fornavn: 'Vara', etternavn: 'Medlem' }, fodselsdato: '1975-01-01' } }] }] }) : send(404, {}); }
     if ((m = p.match(/^\/br\/enheter\/(\d{9})$/))) { const c = F.COS.find(x => x[0] === m[1]); return c ? send(200, enhet(c)) : send(404, {}); }
     if (p.startsWith('/br/underenheter/')) return send(404, {});
     if ((m = p.match(/^\/ssb\/tables\/(\d+)\/data$/))) {

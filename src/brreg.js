@@ -29,6 +29,7 @@ export async function getPersonRoles(nr) {
     out.push({
       fornavn: r.person.navn?.fornavn || '', etternavn: r.person.navn?.etternavn || '',
       fodselsdato: r.person.fodselsdato || '', rolle: r.type?.beskrivelse || '',
+      kode: r.type?.kode || '', valgtAv: r.valgtAv?.kode || '',
     });
   }
   return out;

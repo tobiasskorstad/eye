@@ -88,3 +88,53 @@ test('aksjonær: alle med makt, og bare når vi vet hvem som er hvem', async () 
   const txt = JSON.stringify(res);
   assert.ok(!/1970|1990|1975|1984|0150|BERGEN|TROMSØ|FREMMED|ANNET AS/.test(txt), 'ingen fødselsår, postnummer eller navnebrødre');
 });
+
+test('aksjonær: ledere i børsselskaper og store private eiere fra registeret selv', async () => {
+  const { personerFra } = await import('../tools/aksjonaer.js');
+  const data = {
+    reps: [{ id: 'REPRIK', navn: 'Rik Representant', fodt: 1965 }],
+    aksjer: { LIST: { navn: 'Listed ASA', nr: '900000001', notert: true } },
+    borsledelse: { liste: { '900000001': [{ navn: 'Sjef Sjefsen', rolle: 'Daglig leder', fodt: 1972 }, { navn: 'Uten År', rolle: 'Styremedlem' }] } },
+  };
+  const P = personerFra(data, null);
+  assert.deepEqual(P.map(p => [p.id, p.gruppe, p.rolle]), [['REPRIK', 'Stortinget', 'Stortingsrepresentant'], ['leder-sjef-sjefsen', 'Ledere og styre i børsselskaper', 'Daglig leder, Listed ASA']]);
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ar-'));
+  const rows = y => [
+    // direkte: 6 % av børsselskapet
+    `900000001;LISTED ASA;Ordinære;RIK PER;1960;0150 OSLO;60;1000`,
+    `955555555;HYTTE AS;Ordinære;RIK PER;1960;0150 OSLO;50;100`,
+    // gjennom holdingselskap: 10 % av børsselskapet, eid 80 % av Kari
+    `900000001;LISTED ASA;Ordinære;HOLDING AS;900000002;0250 OSLO;100;1000`,
+    `900000002;HOLDING AS;Ordinære;RIKERE KARI;1955;0250 OSLO;80;100`,
+    // stort unotert selskap: 100 % eid av MELLOM AS, som er 70 % eid av Ola
+    `900000003;STOR FAMILIEBEDRIFT AS;Ordinære;MELLOM AS;900000004;0300 OSLO;1000;1000`,
+    `900000004;MELLOM AS;Ordinære;FAMILIE OLA;1950;0300 OSLO;70;100`,
+    // barn og småsparere tas ikke med
+    `900000001;LISTED ASA;Ordinære;BARN LILLE;2015;0150 OSLO;100;1000`,
+    `900000001;LISTED ASA;Ordinære;SPARER SMÅ;1980;5000 BERGEN;10;1000`,
+    // kjent person som også er stor eier: én person, to roller
+    `900000001;LISTED ASA;Ordinære;REPRESENTANT RIK;1965;7000 TRONDHEIM;70;1000`,
+    // lederen
+    `900000001;LISTED ASA;Ordinære;SJEFSEN SJEF;1972;1300 SANDVIKA;2;1000`,
+    ...(y === 2024 ? [`966666666;SOLGT AS;Ordinære;RIK PER;1960;0150 OSLO;10;100`] : []),
+  ];
+  const f = [file(dir, 2024, rows(2024)), file(dir, 2025, rows(2025))];
+  const res = await extract(f, P, { listed: new Set(['900000001']), large: new Map([['900000003', { navn: 'STOR FAMILIEBEDRIFT AS', ans: 900 }]]) });
+  const R = res.personer;
+  assert.deepEqual(Object.keys(R).sort(), ['REPRIK', 'eier-kari-rikere', 'eier-ola-familie', 'eier-per-rik', 'leder-sjef-sjefsen']);
+  assert.equal(R['eier-per-rik'].navn, 'Per Rik');
+  assert.equal(R['eier-per-rik'].gruppe, 'Store private eiere');
+  assert.equal(R['eier-per-rik'].rolle, 'Eier 6,0 % av Listed ASA');
+  assert.deepEqual(R['eier-per-rik'].aar[2025].map(h => h.selskap), ['LISTED ASA', 'HYTTE AS']);
+  assert.deepEqual(R['eier-per-rik'].aar[2024].map(h => h.selskap), ['LISTED ASA', 'HYTTE AS', 'SOLGT AS'], 'alle år, så endringene synes');
+  assert.ok(R['eier-per-rik'].via?.['955555555'] == null, 'Hytte AS er bare 50 %, ikke kontroll');
+  assert.equal(R['eier-kari-rikere'].rolle, 'Eier 10 % av Listed ASA gjennom Holding AS');
+  assert.deepEqual(R['eier-kari-rikere'].via['900000002'].aar[2025].map(h => h.selskap), ['LISTED ASA']);
+  assert.equal(R['eier-ola-familie'].rolle, 'Kontrollerer Stor Familiebedrift AS (900 ansatte) gjennom Mellom AS');
+  assert.deepEqual(R.REPRIK.andre, [{ gruppe: 'Store private eiere', rolle: 'Eier 7,0 % av Listed ASA' }]);
+  assert.equal(R['leder-sjef-sjefsen'].gruppe, 'Ledere og styre i børsselskaper');
+  assert.equal(res.grupper['Store private eiere'], 3);
+  const txt = JSON.stringify(res);
+  assert.ok(!/BARN|SPARER|Sparer|Barn|1960|1955|1950|0150|0250|0300|BERGEN/.test(txt), 'ingen barn, småsparere, fødselsår eller postnummer');
+});

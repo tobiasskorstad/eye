@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { buildStatic } from '../tools/seo.js';
 
-test('statiske sider: profiler, sitemap, ingen private personer', async () => {
+test('statiske sider: profiler, sitemap, store eiere, ingen innsidesider', async () => {
   const out = await fs.mkdtemp(path.join(os.tmpdir(), 'seo-'));
   const data = {
     hentet: '2026-11-28T10:00:00Z', regDato: '2026-11-13', parti: { H: 'Høyre' }, kom: {},
@@ -26,7 +26,7 @@ test('statiske sider: profiler, sitemap, ingen private personer', async () => {
   assert.match(rep, /<link rel="canonical" href="https:\/\/eks.no\/eye\/stortinget\/ase-odegard\/">/);
   assert.match(rep, /og:image/); assert.match(rep, /Styreleder i Test AS/); assert.ok(!rep.includes('1970'), 'ingen fødselsår');
   const st = await fs.readFile(path.join(out, 'aksjer/equinor-asa/index.html'), 'utf8');
-  assert.ok(st.includes('Folketrygdfondet')); assert.ok(!st.includes('Kari Privat'), 'private eiere vises ikke'); assert.ok(!st.includes('Per Privat Innsider'), 'innsidere vises ikke');
+  assert.ok(st.includes('Folketrygdfondet')); assert.ok(st.includes('Kari Privat'), 'store private eiere (minst 5 %) vises'); assert.ok(!st.includes('Per Privat Innsider'), 'innsidere vises ikke');
   const sm = await fs.readFile(path.join(out, 'sitemap.xml'), 'utf8');
   assert.match(sm, /<loc>https:\/\/eks\.no\/eye\/dommere\/kari-dommer-7\/<\/loc>/);
   assert.ok((await fs.readFile(path.join(out, 'rettelser/index.html'), 'utf8')).includes('Rettet noe'));
