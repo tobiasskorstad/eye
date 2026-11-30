@@ -96,7 +96,7 @@ test('oljefondet: diagramdata, utelukkelser og beholdning', () => {
 import { leaders, summarizeFtf, matchPeople } from '../src/staten.js';
 test('staten: ledere, Folketrygdfondet, svingdøra', () => {
   const roles = [{ fornavn: 'Kari', etternavn: 'Leder', fodselsdato: '1970-01-01', rolle: 'Styrets leder' }, { fornavn: 'Ola', etternavn: 'Ansatt', fodselsdato: '1980-01-01', rolle: 'Styremedlem' }, { fornavn: 'Per', etternavn: 'Politiker', fodselsdato: '1960-01-01', rolle: 'Styremedlem' }];
-  assert.deepEqual(leaders(roles, new Map([['1960-01-01|POLITIKER', 'PERP']])), [{ navn: 'Kari Leder', rolle: 'Styrets leder' }, { navn: 'Per Politiker', rolle: 'Styremedlem', rep: 'PERP' }]);
+  assert.deepEqual(leaders(roles, new Map([['1960-01-01|POLITIKER', 'PERP']])), [{ navn: 'Kari Leder', rolle: 'Styrets leder', fodt: 1970 }, { navn: 'Per Politiker', rolle: 'Styremedlem', rep: 'PERP', fodt: 1960 }]);
   assert.deepEqual(summarizeFtf([{ name: 'A', ownershipPercent: 0.05, marketValue: 10.4, percentOfFund: 0.01 }])[0], { navn: 'A', land: '', sektor: '', fond: 'SPN', eier: 5, stemmer: null, verdi: 10, andel: 1 });
   assert.equal(matchPeople([{ navn: 'Tom Kalsås' }], [{ navn: 'Tom  Kalsås', ref: 'ss:Tom Kalsås' }])[0].ref, 'ss:Tom Kalsås');
 });

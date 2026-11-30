@@ -24,6 +24,21 @@ export async function fetchRepresentatives() {
   return data?.dagensrepresentanter_liste || [];
 }
 
+/** Representantene i en tidligere periode (f.eks. "2021-2025"), uten dem som sitter nå. Bare fødselsåret tas med. */
+export async function fetchPeriodReps(periode, currentIds = new Set()) {
+  const d = await getJson(api(`representanter?stortingsperiodeid=${encodeURIComponent(periode)}`));
+  return formerReps(d?.representanter_liste || [], currentIds);
+}
+export function formerReps(list, currentIds = new Set()) {
+  const out = new Map();
+  for (const r of list) {
+    if (!r?.id || currentIds.has(r.id) || out.has(r.id)) continue;
+    const born = parseMsDate(r.foedselsdato);
+    out.set(r.id, { id: r.id, navn: `${r.fornavn} ${r.etternavn}`.replace(/\s+/g, ' ').trim(), parti: r.parti?.id || '', fylke: r.fylke?.navn || '', ...(born ? { fodt: Number(isoDateOslo(born).slice(0, 4)) } : {}) });
+  }
+  return [...out.values()].sort((a, b) => a.navn.localeCompare(b.navn, 'nb'));
+}
+
 /** Sesjonene i inneværende stortingsperiode, f.eks. ["2025-2026","2026-2027"]. */
 export async function fetchPeriodSessions() {
   const [ses, per] = await Promise.all([getJson(api('sesjoner')), getJson(api('stortingsperioder'))]);

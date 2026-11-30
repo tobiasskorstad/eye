@@ -27,7 +27,8 @@
   <div class="bar">
     <a class="brand" href="#oversikt" aria-label="Maktkartet, til forsiden"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#ff7a1a"/><path d="M7 22.5 13 12l6 7 6-10" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7" cy="22.5" r="2.4" fill="#fff"/><circle cx="13" cy="12" r="2.4" fill="#fff"/><circle cx="19" cy="19" r="2.4" fill="#fff"/><circle cx="25" cy="9" r="2.4" fill="#fff"/></svg>Maktkartet</a>
     <div class="search" role="search">
-      <input id="gq" type="search" role="combobox" aria-autocomplete="list" autocomplete="off" placeholder="Søk etter politiker, selskap, dommer eller avis" aria-label="Søk" aria-controls="gres" aria-expanded="false">
+      <input id="gq" type="search" role="combobox" aria-autocomplete="list" autocomplete="off" placeholder="Søk etter politiker, selskap, dommer eller avis" aria-label="Søk" aria-controls="gres" aria-expanded="false" aria-keyshortcuts="/ Control+K">
+      <kbd class="kb" aria-hidden="true">/</kbd>
       <div id="gres" class="gres" hidden></div>
     </div>
     <div class="dateline" id="dateline"></div>
@@ -50,6 +51,7 @@
 </header>
 
 <main id="main" tabindex="-1">
+  <button type="button" id="totop" class="totop" hidden>↑ Til toppen</button>
   <section id="v-home" class="view">
     <div class="front">
       <div>
@@ -57,6 +59,7 @@
         <h1>Hvem har makt, og hva eier de?</h1>
         <p class="lede" id="homeLede"></p>
         <div class="try" id="homeTry"></div>
+        <div class="try" id="homeRecent"></div>
         <div class="spot" id="homeSpot"></div>
       </div>
       <aside class="latest" aria-labelledby="latestH">
@@ -93,7 +96,9 @@
     <h1>Stortinget</h1>
     <p class="lede" id="repsLede">Laster …</p>
     <div id="stKort"></div>
-    <div class="chamber"><svg id="sal" viewBox="0 0 400 210" role="group" aria-label="Stortingssalen. Klikk et sete for å åpne representanten."></svg></div>
+    <div class="chamber"><svg id="sal" viewBox="0 0 400 210" role="group" aria-label="Stortingssalen. Hold over eller trykk på et sete for å se representanten."></svg></div>
+    <div class="peek inline" id="salPeek" hidden></div>
+    <p class="meta salhint"><span class="hov">Hold musa over et sete for å se hvem som sitter der, og klikk for å åpne profilen.</span><span class="tch">Trykk på et sete for å se hvem som sitter der.</span></p>
     <div class="legend" id="leg"></div>
     <div class="row">
       <select id="fy" aria-label="Fylke"><option value="">Alle fylker</option></select>
@@ -154,7 +159,8 @@
     <h2>Dine rettigheter</h2>
     <p>Under «Min side» kan du laste ned alle data om deg, trekke samtykke og slette kontoen. Sletting fjerner alt med en gang. Du kan også klage til Datatilsynet.</p>
     <h2>Om personene som omtales på Maktkartet</h2>
-    <p>Maktkartet viser opplysninger om personer med offentlige roller: stortingsrepresentanter, statsråder, statssekretærer, dommere og ledere og styremedlemmer i børsselskaper. Opplysningene er allerede offentliggjort av Stortinget, regjeringen, domstolene, Brønnøysundregistrene og Oslo Børs, og vi lenker alltid til kilden.</p>
+    <p>Maktkartet viser opplysninger om personer med offentlige roller: stortingsrepresentanter (også fra forrige periode), statsråder, statssekretærer og politiske rådgivere, dommere, ledere i statens selskaper og ledere og styremedlemmer i børsselskaper. Opplysningene er allerede offentliggjort av Stortinget, regjeringen, domstolene, Brønnøysundregistrene, Skatteetaten og Oslo Børs, og vi lenker alltid til kilden.</p>
+    <p>Fra Aksjonærregisteret hos Skatteetaten tar vi bare med aksjene til disse personene. Fødselsår brukes til å finne riktig person og vises ikke, og vi lagrer ingen andre aksjeeiere.</p>
     <p>Grunnlaget er allmennhetens interesse i å kunne se hvordan makt og penger henger sammen (personvernforordningen artikkel 6 nr. 1 f). Vi viser ikke fødselsdatoer, adresser, familiemedlemmer eller navn på private givere til partier, og vi lager ikke egne sider om privatpersoner.</p>
     <p>Er du omtalt og mener noe er feil eller ikke burde vært med, kan du be om retting eller protestere mot behandlingen. Se <a href="#ansvar">Ansvar og retting</a>.</p>
     <p class="meta">Behandlingsansvarlig er eieren av Maktkartet. Kontakt: se <a href="#ansvar">Ansvar og retting</a>.</p>
@@ -317,6 +323,8 @@
   </section>
 
   <section id="v-eiendom" class="view" hidden></section>
+  <section id="v-aksjonaerer" class="view" hidden></section>
+  <section id="v-makt" class="view" hidden></section>
   <section id="v-cos" class="view" hidden>
     <h1>Selskaper</h1>
     <p class="lede">Søk i hele Enhetsregisteret og se hvem som sitter i styret, og om noen er stortingsrepresentanter.</p>
