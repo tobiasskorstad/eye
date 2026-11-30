@@ -422,7 +422,7 @@ function kLayout(N, E, W, H) {
     const t = 1 - s / it, step = 0.08 + 0.9 * t;
     for (let i = 0; i < P.length; i++) { const a = P[i]; for (let j = i + 1; j < P.length; j++) { const b = P[j]; let dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy; if (d2 < 0.01) { dx = 0.1; dy = 0.1; d2 = 0.02; } if (d2 > 9 * k * k) continue; const f = k * k / d2 * 0.9; a.vx += dx * f * 0.05; a.vy += dy * f * 0.05; b.vx -= dx * f * 0.05; b.vy -= dy * f * 0.05; } }
     for (const [a, b] of L) { const dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy) || 0.01, want = k * (a.n.t === 'stat' || b.n.t === 'stat' || a.n.t === 'fond' || b.n.t === 'fond' ? 1.6 : 0.85), f = (d - want) / d * 0.06; a.vx += dx * f; a.vy += dy * f; b.vx -= dx * f; b.vy -= dy * f; }
-    for (const p of P) { p.vx += (W / 2 - p.x) * 0.004; p.vy += (H / 2 - p.y) * 0.006; const v = Math.hypot(p.vx, p.vy), m = Math.min(v, k * step) / (v || 1); p.x += p.vx * m; p.y += p.vy * m; p.vx *= 0.55; p.vy *= 0.55; p.x = Math.max(40, Math.min(W - 150, p.x)); p.y = Math.max(30, Math.min(H - 30, p.y)); }
+    for (const p of P) { p.vx += (W / 2 - p.x) * 0.004; p.vy += (H / 2 - p.y) * 0.006; const v = Math.hypot(p.vx, p.vy), m = Math.min(v, k * step) / (v || 1); p.x += p.vx * m; p.y += p.vy * m; p.vx *= 0.55; p.vy *= 0.55; p.x = Math.max(30, Math.min(W - 30, p.x)); p.y = Math.max(30, Math.min(H - 30, p.y)); }
   }
   return at;
 }
@@ -433,7 +433,7 @@ function kSvg(N, E, at, W, H, { on = null, lab = () => true, link = false } = {}
   const near = on ? new Set([on, ...(G.adj.get(on) || []).map(e => e.a.key === on ? e.b.key : e.a.key)]) : null;
   const lines = E.map(e => { const a = at.get(e.a.key), b = at.get(e.b.key); if (!a || !b) return ''; const [, c, dash] = KE[e.k]; const fade = near && !(near.has(e.a.key) && near.has(e.b.key) && (e.a.key === on || e.b.key === on)); return `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="${c}" stroke-opacity="${c === 'currentColor' ? .35 : .55}" stroke-width="${(0.8 + e.w * 0.6).toFixed(1)}"${dash ? ' stroke-dasharray="4 3"' : ''}${fade ? ' class="fade"' : ''}/>`; }).join('');
   const nodesSvg = [...N].sort((a, b) => a.deg - b.deg).map(n => { const p = at.get(n.key); if (!p) return ''; const r = kR(n), big = r >= 9 || n.t === 'stat' || n.t === 'fond', show = lab(n) || (near && near.has(n.key)); const cls = `nd${big ? ' big' : ''}${on === n.key ? ' on' : ''}${near && !near.has(n.key) ? ' fade' : ''}`;
-    const inner = `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r.toFixed(1)}" fill="${kColor(n)}"/>${show ? `<text x="${(p.x + r + 4).toFixed(1)}" y="${(p.y + 4).toFixed(1)}">${esc(cut(n.navn, 30))}</text>` : ''}<title>${esc(n.navn)} – ${esc(KT[n.t][0].replace(/ \(.*/, ''))}, ${n.deg} ${n.deg === 1 ? 'kobling' : 'koblinger'}</title>`;
+    const inner = `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r.toFixed(1)}" fill="${kColor(n)}"/>${show ? (p.x > W - 170 ? `<text x="${(p.x - r - 4).toFixed(1)}" y="${(p.y + 4).toFixed(1)}" text-anchor="end">` : `<text x="${(p.x + r + 4).toFixed(1)}" y="${(p.y + 4).toFixed(1)}">`) + esc(cut(n.navn, 28)) + '</text>' : ''}<title>${esc(n.navn)} – ${esc(KT[n.t][0].replace(/ \(.*/, ''))}, ${n.deg} ${n.deg === 1 ? 'kobling' : 'koblinger'}</title>`;
     return link ? `<g class="${cls}">${inner}</g>` : `<g class="${cls}" data-k="${esc(n.key)}" tabindex="0" role="button" aria-label="${esc(n.navn)}">${inner}</g>`; }).join('');
   return `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Kart over koblinger" style="color:var(--ink2)">${lines}${nodesSvg}</svg>`;
 }
@@ -469,7 +469,7 @@ function kartView0(focus) {
       <div class="kart-tools"><input id="kartQ" type="search" placeholder="Finn en person eller et selskap i kartet" aria-label="Finn i kartet" autocomplete="off">
         <details class="kfilt"${matchMedia('(max-width:720px)').matches ? '' : ' open'}><summary>Vis og skjul</summary><fieldset><legend>Vis</legend>${Object.entries(KT).map(([t, [l, c]]) => `<label><input type="checkbox" data-kt="${t}" checked><i style="background:${c}"></i>${esc(l)}</label>`).join('')}</fieldset></details>
         <button type="button" class="ghost" id="kartAll">Vis de sterkeste sammenhengene</button></div>
-      <div class="kart-svg" id="kartSvg"><div class="kart-zoom"><button type="button" data-z="1.25" aria-label="Zoom inn">+</button><button type="button" data-z="0.8" aria-label="Zoom ut">−</button><button type="button" data-z="0" aria-label="Tilbakestill" style="font-size:13px">⤢</button></div><span class="hint">Trykk på en prikk for å se koblingene. Dra for å flytte, rull for å zoome.</span></div>
+      <div class="kart-svg" id="kartSvg"><div class="kart-zoom"><button type="button" data-z="1.25" aria-label="Zoom inn">+</button><button type="button" data-z="0.8" aria-label="Zoom ut">−</button><button type="button" data-z="0" aria-label="Tilbakestill" style="font-size:13px">⤢</button></div><span class="hint">Trykk på en prikk for å se koblingene. Dra for å flytte${matchMedia('(pointer:coarse)').matches ? ', bruk + og − for å zoome' : ', rull for å zoome'}.</span></div>
       <aside class="kart-side" id="kartSide" aria-live="polite"></aside>
     </div>
     <div class="kart-leg">${Object.entries(KE).map(([, [l, c, d]]) => `<span><i${d ? ' class="dash"' : ''} style="border-color:${c === 'currentColor' ? 'var(--ink2)' : c}"></i>${esc(l)}</span>`).join('')}</div>
@@ -491,7 +491,7 @@ function kartRender() {
   const bw = box.clientWidth || 840, bh = box.clientHeight || 560;
   const W = KS.W = Math.round(Math.max(520, bw * 1.2)), H = KS.H = Math.round(Math.max(480, bh * 1.2));
   const at = kLayout(N, E, W, H); KS.at = at; KS.sub = { N, E };
-  const labelMin = KS.focus ? 0 : [...N].map(n => n.deg).sort((a, b) => b - a)[Math.min(N.length - 1, 26)] || 0;
+  const labelMin = KS.focus ? 0 : [...N].map(n => n.deg).sort((a, b) => b - a)[Math.min(N.length - 1, bw < 600 ? 12 : 26)] || 0;
   box.querySelector('svg')?.remove();
   box.insertAdjacentHTML('afterbegin', kSvg(N, E, at, W, H, { on: KS.focus, lab: n => KS.focus ? true : n.deg >= labelMin || n.t === 'stat' || n.t === 'fond' }));
   KS.vb = [0, 0, W, H];
@@ -793,7 +793,7 @@ function renderMinister(g) {
   $('v-minister').innerHTML = `<a class="back" href="#regjeringen">← Hele regjeringen</a>
   ${profileHead({ keys: govKeys(g), navn: g.navn, parti: g.parti, kicker: `${dot(g.parti)}${esc(g.tittel)}`, sub: `${g.dep ? esc(g.dep) + ' · ' : ''}${P?.partier[g.parti] ? `<a href="#parti-${g.parti}">${esc(pname(g.parti))}</a>` : esc(pname(g.parti))}${r ? ` · <a href="#rep-${r.h}">Også på Stortinget</a>` : ''}` })}
   ${safe(() => kort([
-    `${esc(g.navn)} er ${esc(g.tittel.toLowerCase())}${g.dep && g.dep !== g.tittel ? ` (${esc(g.dep)})` : ''} for ${esc(pname(g.parti))}.${r ? ' Sitter også på Stortinget.' : ''}`,
+    `${esc(g.navn)} er ${esc(g.tittel.toLowerCase())} for ${esc(pname(g.parti))}.${r ? ' Sitter også på Stortinget.' : ''}`,
     g.trades.length ? `Har meldt ${g.trades.length} ${g.trades.length === 1 ? 'aksjehandel' : 'aksjehandler'} for til sammen ${kr(g.trades.reduce((a, t) => a + (t.ver || 0), 0))} kr.` : 'Har ikke meldt noen aksjehandler.',
     !reg ? 'Står ikke i interesseregisteret ennå.' : reg.ingen ? 'Har ingen registreringspliktige interesser.' : `Har ${paras.length} ${paras.length === 1 ? 'oppføring' : 'oppføringer'} i interesseregisteret${reg['9'] ? ', blant annet aksjer eller eierandeler' : ''}.`,
   ]))}
