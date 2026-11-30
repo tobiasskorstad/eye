@@ -190,10 +190,12 @@ function route() {
   else if ((m = h.match(/^eier-([a-z0-9-]+)$/)) && owners.has(m[1])) { renderOwner(owners.get(m[1])); show('owner', 'ei', 'storeeiere'); }
   else if ((m = h.match(/^dommer-(\d+)$/))) { renderJudge(m[1]); show('judge', 'do', 'dommere'); }
   else if ((m = h.match(/^makt-([A-Za-z0-9-]+)$/)) && AR()?.personer?.[m[1]]) { renderMakt(m[1]); show('makt', 'pe', 'aksjonaerer'); }
-  else if ((m = h.match(/^kart-([\wÅØÆåøæ-]+)$/))) { kartView(m[1]); show('kart', 'ka', 'kart'); document.title = 'Kartet – Maktkartet'; }
+  else if ((m = h.match(/^kart-([\wÅØÆåøæ~-]+)$/))) { kartView(m[1]); show('kart', 'ka', 'kart'); document.title = 'Kartet – Maktkartet'; }
   else { const [v, s] = HASHVIEW[h] || HASHVIEW.oversikt; if (v === 'konto') kontoView(); if (v === 'judges') judgesView(); if (v.startsWith('fund')) fundView(v); if (v === 'ansvar') ansvarView(); if (v === 'state') stateView(); if (v === 'ftf') ftfView(); if (v === 'door') doorView(); if (v === 'media') mediaView(); if (v === 'kart') kartView(); if (v === 'nytt') nyttView(); if (v === 'eiendom') safe(eiendomView); if (v === 'aksjonaerer') safe(aksjonaerView); if (v === 'home' && $('homeRecent')) $('homeRecent').innerHTML = safe(recentHtml); show(v, s, HASHVIEW[h] ? h : 'oversikt'); document.title = 'Maktkartet – makt og penger i Norge'; }
   // Tilbake og fram i nettleseren: tilbake til samme sted på siden. Nye sider starter øverst.
-  const y = history.state?.y || 0;
+  // Inne i kartet (ny prikk eller ny vei) blir du stående der du er
+  const y = history.state?.y ?? (/^#kart/.test(location.hash) && /^#kart/.test(route.last || '') ? scrollY : 0);
+  route.last = location.hash;
   scrollTo(0, y);
   if (y) setTimeout(() => { if (Math.abs(scrollY - y) > 4 && history.state?.y === y) scrollTo(0, y); }, 350);
   setTimeout(() => { safe(sortableTables); safe(rememberVisit); }, 600);
@@ -366,71 +368,130 @@ function orgNet(c, personer, pols) {
   return { navn: c.navn, nodes, key: 'c-' + String(c.nr).replace(/\D/g, ''), href: '#org-' + String(c.nr).replace(/\D/g, '') };
 }
 
-/* ---------- kartet: alle koblinger mellom personer, selskaper, staten, fond, dommere og partier ---------- */
+/* ---------- kartet: alle koblinger mellom personer, selskaper, staten, fond, dommere, partier og medier ---------- */
 // Bygges i nettleseren av dataene som allerede vises på sidene. En kobling betyr ikke at noe er galt.
-const KT = { pol: ['Politikere', '#1d5fbf'], sel: ['Selskaper', '#5b6472'], stat: ['Staten', '#0a7a3d'], fond: ['Folketrygdfondet', '#0e5f8a'], eier: ['Store eiere', '#8a96a3'], dom: ['Dommere', '#6f4a24'], parti: ['Partier (bidrag)', '#6d3fa8'], pers: ['Svingdøra', '#b4232a'], makt: ['Andre med makt', '#8a5a00'] };
-const KE = { rolle: ['Rolle i selskapet', 'currentColor'], oppgitt: ['Oppgitt i interesseregisteret', 'currentColor', 1], aksje: ['Har handlet aksjen', '#d4570f'], stat: ['Staten eier', '#0a7a3d'], ftf: ['Folketrygdfondet eier', '#0e5f8a'], flagg: ['Stor eier (flagget)', '#8a96a3'], dommer: ['Dommer eier aksjer eller har verv', '#6f4a24'], bidrag: ['Ga penger til parti', '#6d3fa8'], svingdor: ['Gikk til ny jobb', '#b4232a', 1], eide: ['Eide aksjer 31.12 (Aksjonærregisteret)', '#8a5a00'] };
-const ORGNAME = /\b(AS|ASA|AB|ApS|A\/S|Oyj|LLC|LLP|L\.?P\.?|Ltd|Limited|plc|Inc|Corp|N\.V\.|S\.A\.|SA|SE|GmbH|AG|Fund|Funds|Fond|Fondet|Bank|Banken|Capital|Partners|Management|Holding|Holdings|Invest|Investment|Investments|Group|Trust|Securities|Asset|Kapital|Pensjon|Pension|Forsikring|Stiftelse|Stiftelsen|Kommune|Fylkeskommune|Staten)\b/i;
+// Form: ● person, ■ selskap eller organisasjon, ◆ staten og offentlige organer, ◎ parti eller komité.
+const KT = {
+  pol: ['Politikere', '#1d5fbf', 'p', 'Politiker'], makt: ['Andre med makt', '#8a5a00', 'p', 'Person med makt'], dom: ['Dommere', '#6f4a24', 'p', 'Dommer'],
+  ins: ['Innsidere på børs', '#c2410c', 'p', 'Innsider på børs'], pers: ['Svingdøra', '#b4232a', 'p', 'Svingdøra'],
+  sel: ['Selskaper', '#5b6472', 'o', 'Selskap'], eier: ['Store eiere og fond', '#7d8896', 'o', 'Eier'], medie: ['Medier', '#0e7490', 'o', 'Medium'],
+  stat: ['Staten', '#0a7a3d', 'd', 'Staten'], dep: ['Departementer', '#2f855a', 'd', 'Departement'], fond: ['Folketrygdfondet', '#0e5f8a', 'd', 'Fond'],
+  parti: ['Partier', '#6d3fa8', 'g', 'Parti'], kom: ['Komiteer på Stortinget', '#64748b', 'g', 'Komité'],
+};
+// [navn, farge, stiplet, kilde]. Rekkefølgen er rekkefølgen i sidepanelet.
+const KE = {
+  rolle: ['Rolle i selskapet', 'currentColor', 0, 'Enhetsregisteret (Brønnøysund)'],
+  leder: ['Leder i statens selskap', '#0a7a3d', 0, 'Enhetsregisteret (Brønnøysund)'],
+  aksje: ['Har handlet aksjen', '#d4570f', 0, 'Stortingets interesseregister'],
+  eide: ['Eide aksjer 31.12', '#8a5a00', 0, 'Aksjonærregisteret (Skatteetaten)'],
+  oppgitt: ['Oppgitt i interesseregisteret', 'currentColor', 1, 'Stortingets interesseregister'],
+  innside: ['Innsidehandel', '#c2410c', 1, 'Innsidemeldinger på Oslo Børs (Newsweb)'],
+  stat: ['Staten eier', '#0a7a3d', 0, 'Statens eierskap (regjeringen)'],
+  forvalter: ['Departementet forvalter eierskapet', '#2f855a', 1, 'Statens eierskap (regjeringen)'],
+  statsrad: ['Statsråd i departementet', '#2f855a', 0, 'Regjeringen (Stortingets data)'],
+  ftf: ['Folketrygdfondet eier', '#0e5f8a', 0, 'Folketrygdfondet'],
+  flagg: ['Stor eier (flagget)', '#7d8896', 0, 'Flaggemeldinger på Oslo Børs (Newsweb)'],
+  short: ['Shortposisjon', '#9f1239', 1, 'Finanstilsynets shortregister'],
+  dommer: ['Dommer eier aksjer eller har verv', '#6f4a24', 0, 'Sidegjøremålsregisteret (domstolene)'],
+  bidrag: ['Ga penger til parti', '#6d3fa8', 0, 'Partifinansiering.no (SSB)'],
+  parti: ['Representerer partiet', '#6d3fa8', 1, 'Stortinget'],
+  komite: ['Sitter i komiteen', '#64748b', 1, 'Stortinget'],
+  medie: ['Eier mediet', '#0e7490', 0, 'Medietilsynet, Konkurransetilsynet og Wikidata'],
+  stotte: ['Pressestøtte', '#0a7a3d', 1, 'Medietilsynet (produksjonstilskudd)'],
+  svingdor: ['Gikk til ny jobb', '#b4232a', 1, 'Karantenenemnda'],
+};
+// Koblinger som sier noe om struktur, ikke om penger eller interesser: teller ikke når vi leter etter knutepunkter,
+// og koster mer når vi finner veien mellom to noder (ellers henger alle sammen gjennom partiet sitt)
+const KSTRUCT = new Set(['forvalter', 'statsrad', 'parti', 'komite', 'leder', 'medie', 'stotte']);
+const KWEAK = new Set(['parti', 'komite']);
+const ORGNAME = /\b(AS|ASA|AB|ApS|A\/S|Oyj|LLC|LLP|L\.?P\.?|Ltd|Limited|plc|Inc|Corp|N\.V\.|S\.A\.|SA|SE|GmbH|AG|Fund|Funds|Fond|Fondet|Bank|Banken|Capital|Partners|Partnership|Management|Holding|Holdings|Invest|Investment|Investments|Group|Trust|Securities|Asset|Kapital|Pensjon|Pension|Forsikring|Stiftelse|Stiftelsen|Kommune|Fylkeskommune|Staten)\b/i;
+// Eiere av medier som er organisasjoner (ikke privatpersoner)
+const MEDIEORG = /stiftelse|media\b|medier\b|mediehus|forlag|forbund|forening|organisasjon|kirke|misjon|presse|konsern|kommune|\bparti(et)?\b|\w{3,}lag(et)?\b/i;
 let G = null;
 function kartGraph(withJudges = !!JUD) {
   if (G && G.jud === withJudges) return G;
   const nodes = new Map(), edges = new Map(), alias = new Map();
   const node = (key, t, navn, extra = {}) => { let n = nodes.get(key); if (!n) { n = { key, t, navn, deg: 0, kinds: new Set(), ...extra }; nodes.set(key, n); } else for (const [k, v] of Object.entries(extra)) if (n[k] == null) n[k] = v; return n; };
-  const edge = (a, b, k, label, w = 1) => { if (!a || !b || a === b) return; const id = a.key + '|' + b.key + '|' + k; const e = edges.get(id); if (e) { e.w += w; return; } edges.set(id, { a, b, k, label, w }); };
+  const edge = (a, b, k, label, w = 1, x = {}) => {
+    if (!a || !b || a === b) return null;
+    const id = a.key + '|' + b.key + '|' + k, e = edges.get(id);
+    if (e) { e.w += w; if (x.d && (!e.d || x.d > e.d)) e.d = x.d; return e; }
+    const ne = { a, b, k, label, w, ...x }; edges.set(id, ne); return ne;
+  };
   // Selskaper: samme selskap kan komme med org.nr. fra én kilde og bare navn fra en annen
   const reg = (navn, nr) => { nr = String(nr || '').replace(/\D/g, ''); if (/^\d{9}$/.test(nr)) { const k = coKey(navn); if (k.length >= 3 && !alias.has(k)) alias.set(k, 'c-' + nr); } };
   for (const c of cos) reg(c.navn, c.nr);
   for (const a of Object.values(D.aksjer || {})) reg(a.navn, a.nr);
   for (const s of ST().eierskap?.selskaper || []) reg(s.navn, s.nr);
+  for (const e of D.fiskeri?.havbruk?.eiere || []) reg(e.navn, e.nr);
   const coNode = (navn, nr) => {
     nr = String(nr || '').replace(/\D/g, '');
     const st = stockByName(navn), anr = st ? D.aksjer?.[st.tick || st.navn]?.nr : null;
     let key = /^\d{9}$/.test(nr) ? 'c-' + nr : alias.get(coKey(navn)) || (anr ? 'c-' + anr : null) || (st ? 's-' + st.k : 'n-' + slug(coKey(navn) || navn));
     const n9 = key.startsWith('c-') ? key.slice(2) : null, local = n9 && byNr[n9];
-    const pretty = st?.navn || local?.navn || navn;
-    return node(key, 'sel', pretty, { href: st ? '#aksje-' + st.k : n9 ? '#org-' + n9 : null, nr: n9, tick: st?.tick || null });
+    const pretty = st?.navn || local?.navn || (/[a-zæøå]/.test(navn) ? navn : title(navn));
+    return node(key, 'sel', pretty, { href: st ? '#aksje-' + st.k : n9 ? '#org-' + n9 : null, nr: n9, tick: st?.tick || null, sk: st?.k || null });
   };
   const polNode = id => {
     const r = byId[id], g = govById[id]; if (!r && !g) return null;
-    return node('p-' + hid(id), 'pol', (r || g).navn, { parti: (r || g).parti, href: r ? '#rep-' + r.h : '#statsrad-' + hid(id), rolle: g ? g.tittel : r.vara ? 'Vararepresentant' : 'Stortingsrepresentant' });
+    return node('p-' + hid(id), 'pol', (r || g).navn, { parti: (r || g).parti, href: r ? '#rep-' + r.h : '#statsrad-' + hid(id), rolle: g ? g.tittel : r.vara ? 'Vararepresentant' : 'Stortingsrepresentant', id });
   };
+  const partyNode = p => node('q-' + p, 'parti', pname(p), { href: '#parti-' + p, parti: p });
+  const depName = s => String(s || '').split(',')[0].trim();
+  const depNode = s => node('x-dep-' + slug(depName(s)), 'dep', depName(s), {});
+  const ownerNode = navn => node('o-' + slug(navn), 'eier', /[a-zæøå]/.test(navn) ? navn : title(navn), { href: owners.has(slug(navn)) ? '#eier-' + slug(navn) : null });
+  const sum = l => l.reduce((a, x) => a + (x.ver || 0), 0);
+
   // 1 politikere og selskapene de har roller i eller har oppgitt
-  for (const c of cos) for (const id of c.ids) { const p = polNode(id); if (!p) continue; const ro = c.roles?.[id]; edge(p, coNode(c.navn, c.nr), ro ? 'rolle' : 'oppgitt', ro ? ro.join(', ') : 'oppgitt i interesseregisteret', ro ? 2 : 1); }
-  // 2 aksjehandler
+  for (const c of cos) for (const id of c.ids) { const p = polNode(id); if (!p) continue; const ro = c.roles?.[id]; edge(p, coNode(c.navn, c.nr), ro ? 'rolle' : 'oppgitt', ro ? ro.join(', ').toLowerCase() : 'oppgitt i interesseregisteret', ro ? 2 : 1); }
+  // 2 aksjehandler (også fra forrige periode)
   const tg = new Map();
-  for (const t of trades) { const id = t.rep || t.pep; const k = id + '|' + coKey(t.sel); const g = tg.get(k) || { id, sel: t.sel, n: 0 }; g.n++; tg.set(k, g); }
-  for (const g of tg.values()) { const p = polNode(g.id); if (p) edge(p, coNode(g.sel), 'aksje', `${g.n} ${g.n === 1 ? 'aksjehandel' : 'aksjehandler'}`, Math.min(3, g.n)); }
-  // 3 staten og ledelsen i statens selskaper
-  const staten = node('x-staten', 'stat', 'Staten', { href: '#staten' });
-  for (const s of ST().eierskap?.selskaper || []) {
-    const c = coNode(s.navn, s.nr); edge(staten, c, 'stat', `eier ${pctx(s.andel)}`, s.andel >= 50 ? 3 : 2);
-    for (const l of s.ledere || []) if (l.rep && byId[l.rep]) edge(polNode(l.rep), c, 'rolle', l.rolle.toLowerCase(), 2);
+  for (const t of trades) { const id = t.rep || t.pep || t.tid; const k = id + '|' + coKey(t.sel); const g = tg.get(k) || { t, sel: t.sel, l: [] }; g.l.push(t); tg.set(k, g); }
+  for (const g of tg.values()) {
+    const t = g.t, p = polNode(t.rep || t.pep) || (t.tid && t.r ? node('t-' + t.tid, 'pol', t.r.navn, { parti: t.r.parti, rolle: t.r.rolle || 'Tidligere politiker', href: null }) : null); if (!p) continue;
+    const kj = g.l.filter(x => x.k === 'K').length, so = g.l.filter(x => x.k === 'S').length, last = g.l.map(x => x.d).sort().at(-1), v = sum(g.l);
+    edge(p, coNode(g.sel), 'aksje', `${g.l.length} ${g.l.length === 1 ? 'handel' : 'handler'}${kj && so ? ` (${kj} kjøp, ${so} salg)` : kj ? ' (kjøp)' : so ? ' (salg)' : ''}${v ? `, ${kr(v)} kr` : ''}, sist ${sdate(last)}`, Math.min(3, g.l.length), { d: last, n: g.l.length });
   }
-  // 4 Folketrygdfondet (norske selskaper)
+  // 3 staten, departementene som forvalter eierskapet, og ledelsen i statens selskaper
+  const staten = node('x-staten', 'stat', 'Staten', { href: '#staten' }), ftfNode = () => node('x-ftf', 'fond', 'Folketrygdfondet', { href: '#folketrygdfondet' });
+  for (const s of ST().eierskap?.selskaper || []) {
+    // Folketrygdfondet er både et statlig selskap og en stor eier: én prikk
+    const c = /^folketrygdfondet\b/i.test(s.navn) ? ftfNode() : coNode(s.navn, s.nr); edge(staten, c, 'stat', pctx(s.andel), s.andel >= 50 ? 3 : 2);
+    if (s.dep) edge(depNode(s.dep), c, 'forvalter', `statens ${pctx(s.andel)}`, 1);
+    for (const l of s.ledere || []) {
+      if (l.rep && byId[l.rep]) { edge(polNode(l.rep), c, 'rolle', l.rolle.toLowerCase(), 2); continue; }
+      const id = 'leder-' + slug(l.navn), ar = AR()?.personer?.[id];
+      edge(node('m-' + id, 'makt', l.navn, { href: ar ? '#makt-' + id : null, rolle: `${l.rolle}, ${s.navn}` }), c, 'leder', l.rolle.toLowerCase(), 2);
+    }
+  }
+  // 4 statsrådene og departementene deres
+  for (const g of govs) if (g.dep) edge(polNode(g.id), depNode(g.dep), 'statsrad', g.tittel + (/,/.test(g.dep) ? ` (${g.dep.split(',').slice(1).join(',').trim()})` : ''), 2);
+  // 5 Folketrygdfondet (norske selskaper)
   const ftf = (ST().ftf?.aksjer || []).filter(x => x.land === 'Norge');
-  if (ftf.length) { const f = node('x-ftf', 'fond', 'Folketrygdfondet', { href: '#folketrygdfondet' }); for (const x of ftf) edge(f, coNode(x.navn), 'ftf', `eier ${pctx(x.eier)}`, x.eier >= 5 ? 2 : 1); }
-  // 5 store eiere som har flagget (bare organisasjoner, ikke privatpersoner)
-  const fl = new Map(); for (const x of D.flagging || []) if (x.eier && ORGNAME.test(x.eier) && x.pst != null) fl.set(x.eier + '|' + coKey(x.sel), x);
-  for (const x of fl.values()) edge(node('o-' + slug(x.eier), 'eier', x.eier, { href: owners.has(slug(x.eier)) ? '#eier-' + slug(x.eier) : null }), coNode(x.sel), 'flagg', `eier ${pct(x.pst)}`);
-  // 6 bidrag til partier: de største giverne og alle som er koblet til noe annet her
+  if (ftf.length) { const f = ftfNode(); for (const x of ftf) edge(f, coNode(x.navn), 'ftf', pctx(x.eier), x.eier >= 5 ? 2 : 1); }
+  // 6 store eiere som har flagget, og shortposisjoner (bare organisasjoner, ikke privatpersoner)
+  const fl = new Map(); for (const x of D.flagging || []) if (x.eier && ORGNAME.test(x.eier) && x.pst != null) { const k = x.eier + '|' + coKey(x.sel), o = fl.get(k); if (!o || x.d > o.d) fl.set(k, x); }
+  for (const x of fl.values()) edge(ownerNode(x.eier), coNode(x.sel), 'flagg', `${x.retning === 'ned' ? 'gikk ned til ' : ''}${pct(x.pst)} (${sdate(x.d)})`, x.pst >= 10 ? 2 : 1, { d: x.d });
+  for (const s of D.short?.liste || []) for (const [h, p, d] of s.eiere || []) if (h && ORGNAME.test(h)) edge(ownerNode(h), coNode(s.navn), 'short', `${pct(p)} av aksjene (${sdate(d)})`, p >= 2 ? 2 : 1, { d });
+  // 7 bidrag til partier: de største giverne og alle som er koblet til noe annet her
   const PFd = PF();
   if (PFd) for (const [i, g] of PFd.givere.entries()) {
     const known = alias.has(coKey(g.navn)) || stockByName(g.navn);
-    if (i >= 20 && !known) continue;
+    if (i >= 30 && !known) continue;
     const c = coNode(g.navn);
-    for (const [p, sum] of Object.entries(g.partier)) if (sum > 0) edge(c, node('q-' + p, 'parti', pname(p), { href: '#parti-' + p, parti: p }), 'bidrag', `${kr(sum)} kr`, sum >= 1e6 ? 3 : sum >= 2e5 ? 2 : 1);
+    for (const [p, s] of Object.entries(g.partier)) if (s > 0) edge(c, partyNode(p), 'bidrag', `${kr(s)} kr (${Object.keys(g.aar || {}).sort()[0] || ''}–${Object.keys(g.aar || {}).sort().at(-1) || ''})`, s >= 1e6 ? 3 : s >= 2e5 ? 2 : 1);
   }
-  // 7 svingdøra: politikere som har fått ny jobb, koblet til arbeidsgiveren når den kan finnes
+  // 8 svingdøra: politikere og politisk ansatte som har fått ny jobb, koblet til arbeidsgiveren når den kan finnes
   for (const v of ST().karantene?.vedtak || []) {
     if (!v.til || v.merknad) continue;
     const [t, id] = String(v.ref || '').split(/:(.*)/), p = (t === 'rep' || t === 'gov') ? polNode(id) : null;
-    const m = String(v.til).match(/(?:\bi|\bhos|\bfor)\s+([^,;]+?)\s*$/i), firm = m ? m[1] : v.til;
+    const m = String(v.til).match(/(?:\bi|\bhos|\bfor)\s+([^,;]+?)\s*$/i), firm = v.arbeidsgiver || (m ? m[1] : v.til);
     const known = alias.get(coKey(firm)) || stockByName(firm);
     if (!p && !known) continue;
     const who = p || node('v-' + slug(v.navn), 'pers', v.navn, { href: '#svingdora', rolle: v.fra || 'Tidligere i statsforvaltningen' });
-    edge(who, known ? coNode(firm) : node('n-' + slug(firm), 'sel', firm, { href: null }), 'svingdor', `${v.til} (${sdate(v.d)})`, 2);
+    edge(who, known ? coNode(firm) : node('n-' + slug(firm), 'sel', firm, { href: null }), 'svingdor', `${v.til} (${sdate(v.d)})`, 2, { d: v.d });
   }
-  // 8 dommere: bare koblinger til selskaper som allerede er i kartet, så kartet handler om makt og ikke om fondssparing
+  // 9 dommere: bare koblinger til selskaper som allerede er i kartet, så kartet handler om makt og ikke om fondssparing
   if (withJudges) for (const j of JUD.liste || []) {
     const hits = [...(j.inv || []).filter(aktiv).map(x => [x, 'eier aksjer']), ...(j.selskap || []).filter(aktiv).map(x => [x, String(x.verv || 'verv').toLowerCase()])];
     for (const [x, lab] of hits) {
@@ -440,39 +501,84 @@ function kartGraph(withJudges = !!JUD) {
       edge(node('d-' + j.id, 'dom', j.navn, { href: '#dommer-' + j.id, rolle: [j.tittel, j.domstol].filter(Boolean).join(', ') }), c, 'dommer', lab);
     }
   }
-  // 9 aksjer per 31.12 (Aksjonærregisteret): bare selskaper som allerede er i kartet, av samme grunn som dommerne
+  // 10 aksjer per 31.12 (Aksjonærregisteret): bare selskaper som allerede er i kartet, av samme grunn som dommerne
   for (const x of arAll()) {
     const who = () => polNode(x.id) || (x.id.startsWith('dommer-') ? node('d-' + x.id.slice(7), 'dom', x.navn, { href: x.href, rolle: x.rolle }) : node('m-' + x.id, 'makt', x.navn, { href: x.href, rolle: x.rolle }));
-    for (const h of x.a.rows) { if (!(h.aksjer > 0)) continue; const c = nodes.get('c-' + h.nr); if (c) edge(who(), c, 'eide', `${nf(h.aksjer)} aksjer${arPct(h) >= 0.01 ? ' (' + arPctTxt(arPct(h)) + ')' : ''} per 31.12.${x.a.y}`, arPct(h) >= 10 ? 3 : arPct(h) >= 1 ? 2 : 1); }
+    for (const h of x.a.rows) { if (!(h.aksjer > 0)) continue; const c = nodes.get('c-' + h.nr); if (c) edge(who(), c, 'eide', `${nf(h.aksjer)} aksjer${arPct(h) >= 0.01 ? ' (' + arPctTxt(arPct(h)) + ')' : ''} per 31.12.${x.a.y}`, arPct(h) >= 10 ? 3 : arPct(h) >= 1 ? 2 : 1, { d: `${x.a.y}-12-31` }); }
   }
+  // 11 innsidere på Oslo Børs: toppledere og styremedlemmer som har handlet aksjer i eget selskap (ikke nærstående)
+  for (const x of insiders.values()) {
+    if (ORGNAME.test(x.navn)) continue;
+    const by = new Map(); for (const i of x.list) { const k = stockByName(i.sel)?.k || coKey(i.sel); if (!by.has(k)) by.set(k, []); by.get(k).push(i); }
+    for (const l of by.values()) {
+      const last = [...l].sort((a, b) => b.d.localeCompare(a.d))[0], rolle = last.rolle || '';
+      if (/close|nærstående|related|associate|spouse|ektefelle/i.test(rolle)) continue;
+      const pid = Array.isArray(x.pol) ? x.pol.find(q => q.ref && byId[q.ref] && q.navn === x.navn)?.ref : null;
+      const p = (pid && polNode(pid)) || node('i-' + x.s, 'ins', x.navn, { href: '#person-' + x.s, rolle });
+      const kj = l.filter(i => i.k === 'K').length, so = l.filter(i => i.k === 'S').length, v = sum(l);
+      edge(p, coNode(last.sel), 'innside', `${rolle ? rolle + ': ' : ''}${l.length} ${l.length === 1 ? 'handel' : 'handler'}${kj && !so ? ' (kjøp)' : so && !kj ? ' (salg)' : ''}${v ? `, ${kr(v)} kr` : ''}, sist ${sdate(last.d)}`, Math.min(3, l.length), { d: last.d });
+    }
+  }
+  // 12 alle stortingsrepresentanter og statsråder, med parti og komité
+  for (const r of reps) {
+    const p = polNode(r.id); edge(p, partyNode(r.parti), 'parti', `${r.vara ? 'vararepresentant' : 'representant'} for ${pname(r.parti)}, ${r.fylke}`, 0.5, { c: col(r.parti) });
+    for (const k of r.kom || []) edge(p, node('k-' + k, 'kom', D.kom?.[k] || k, {}), 'komite', 'medlem', 0.5);
+  }
+  for (const g of govs) if (g.parti) edge(polNode(g.id), partyNode(g.parti), 'parti', `statsråd for ${pname(g.parti)}`, 0.5, { c: col(g.parti) });
+  // 13 mediene: hvem som eier mediehusene og avisene (bare organisasjoner), og pressestøtten fra staten
+  const M = D.medier || {}, avisNavn = new Set((M.aviser || []).map(a => a.navn));
+  // Bare eksakt samme selskap, ellers blir f.eks. Schibsted Media til Schibsted ASA
+  const medNode = navn => alias.get(coKey(navn)) ? coNode(navn) : node('me-' + slug(navn), 'medie', navn, { href: '#mediene' });
+  for (const k of M.konsern || []) {
+    const kn = medNode(k.navn); if (k.om) kn.om ||= k.om;
+    for (const part of String(k.eier || '').split(/,\s*(?![^()]*\))/)) {
+      const navn = part.replace(/\s*\([^)]*\)/g, '').replace(/\s*\d+(?:[,.]\d+)?\s*%.*$/, '').trim(), p = part.match(/(\d+(?:[,.]\d+)?)\s*%/)?.[1];
+      if (!navn) continue;
+      const o = /^staten$/i.test(navn) ? staten : ORGNAME.test(navn) || MEDIEORG.test(navn) ? ownerNode(navn) : null;
+      if (o) edge(o, kn, 'medie', p ? `${p.replace('.', ',')} %` : 'eier', p && +p.replace(',', '.') < 50 ? 1 : 2);
+    }
+  }
+  for (const a of M.aviser || []) for (const e of a.eier || []) if (ORGNAME.test(e) || MEDIEORG.test(e) || avisNavn.has(e)) edge(medNode(e), node('me-' + slug(a.navn), 'medie', a.navn, { href: '#mediene' }), 'medie', 'eier', 1);
+  const PS = M.pressestotte;
+  if (PS?.mottakere?.length) { const mt = node('x-medietilsynet', 'stat', 'Medietilsynet (pressestøtte)', { href: '#mediene' }); edge(staten, mt, 'forvalter', 'statlig tilsyn som fordeler pressestøtten', 1); for (const m of PS.mottakere) if (m.belop > 0) edge(mt, medNode(m.navn), 'stotte', `${kr(m.belop)} kr i ${PS.aar}`, m.belop >= 2e7 ? 3 : m.belop >= 5e6 ? 2 : 1, { d: PS.dato }); }
+
   const E = [...edges.values()];
   for (const e of E) { e.a.deg++; e.b.deg++; e.a.kinds.add(e.k); e.b.kinds.add(e.k); }
   const adj = new Map([...nodes.keys()].map(k => [k, []]));
   for (const e of E) { adj.get(e.a.key).push(e); adj.get(e.b.key).push(e); }
+  // Antall «ekte» koblinger (uten parti og komité), til størrelse og rangering
+  for (const n of nodes.values()) { n.sdeg = adj.get(n.key).filter(e => !KWEAK.has(e.k)).length; n.sk2 = new Set([...n.kinds].filter(k => !KSTRUCT.has(k))).size; }
   return (G = { nodes, edges: E, adj, jud: withJudges });
 }
 /** Hvor mye som møtes i et selskap: antall ulike slags koblinger teller mest. */
-const kScore = n => n.kinds.size * 10 + Math.min(n.deg, 30);
+const kScore = n => n.sk2 * 10 + Math.min(n.sdeg, 30);
 function strongest(g, n = 12) {
-  return [...g.nodes.values()].filter(x => x.t === 'sel' && x.kinds.size >= 2).sort((a, b) => kScore(b) - kScore(a) || b.deg - a.deg).slice(0, n);
+  return [...g.nodes.values()].filter(x => x.t === 'sel' && x.sk2 >= 2).sort((a, b) => kScore(b) - kScore(a) || b.deg - a.deg).slice(0, n);
 }
+const pl = (n, en, fl) => `${nf(n)} ${n === 1 ? en : fl}`;
 /** Kort beskrivelse av hva som møtes i en node, f.eks. «Staten 67 % · 3 politikere har handlet». */
 function kTags(g, x) {
   const L = g.adj.get(x.key) || [], cnt = k => L.filter(e => e.k === k).length, by = k => L.find(e => e.k === k);
-  const out = [], pl = (n, en, fl) => `${n} ${n === 1 ? en : fl}`;
-  if (x.t === 'pol' || x.t === 'pers' || x.t === 'makt') return [x.t === 'makt' && x.rolle && cut(x.rolle, 40), cnt('rolle') && `rolle i ${pl(cnt('rolle'), 'selskap', 'selskaper')}`, cnt('oppgitt') && `oppgitt ${pl(cnt('oppgitt'), 'selskap', 'selskaper')} i registeret`, cnt('aksje') && `har handlet ${pl(cnt('aksje'), 'aksje', 'aksjer')}`, cnt('eide') && `eide aksjer i ${pl(cnt('eide'), 'selskap', 'selskaper')} her`, cnt('svingdor') && 'gått gjennom svingdøra'].filter(Boolean);
-  if (x.t === 'dom') return [`koblet til ${pl(L.length, 'selskap', 'selskaper')} i kartet`];
-  if (x.t === 'parti') return [`bidrag fra ${pl(cnt('bidrag'), 'giver', 'givere')} i kartet`];
-  if (x.t === 'stat' || x.t === 'fond' || x.t === 'eier') return [`eier i ${pl(L.length, 'selskap', 'selskaper')} i kartet`];
-  if (by('stat')) out.push('Staten ' + by('stat').label.replace(/^eier /, ''));
-  if (by('ftf')) out.push('Folketrygdfondet ' + by('ftf').label.replace(/^eier /, ''));
-  if (cnt('rolle')) out.push(`${cnt('rolle')} ${cnt('rolle') === 1 ? 'politiker' : 'politikere'} med rolle`);
-  if (cnt('oppgitt')) out.push(`oppgitt av ${cnt('oppgitt')} ${cnt('oppgitt') === 1 ? 'politiker' : 'politikere'}`);
+  if (x.t === 'pol' || x.t === 'pers' || x.t === 'makt' || x.t === 'ins') return [x.t !== 'pol' && x.rolle && cut(x.rolle, 40), by('statsrad') && cut(by('statsrad').label, 40), cnt('rolle') && `rolle i ${pl(cnt('rolle'), 'selskap', 'selskaper')}`, cnt('leder') && `leder i ${pl(cnt('leder'), 'statlig selskap', 'statlige selskaper')}`, cnt('oppgitt') && `oppgitt ${pl(cnt('oppgitt'), 'selskap', 'selskaper')}`, cnt('aksje') && `handlet ${pl(cnt('aksje'), 'aksje', 'aksjer')}`, cnt('innside') && `innsidehandel i ${pl(cnt('innside'), 'selskap', 'selskaper')}`, cnt('eide') && `eide aksjer i ${pl(cnt('eide'), 'selskap', 'selskaper')} her`, cnt('svingdor') && 'gått gjennom svingdøra', cnt('komite') && `${pl(cnt('komite'), 'komité', 'komiteer')}`].filter(Boolean);
+  if (x.t === 'dom') return [x.rolle && cut(x.rolle, 40), `koblet til ${pl(L.length, 'selskap', 'selskaper')} i kartet`].filter(Boolean);
+  if (x.t === 'parti') return [cnt('parti') && pl(cnt('parti'), 'representant eller statsråd', 'representanter og statsråder'), cnt('bidrag') && `bidrag fra ${pl(cnt('bidrag'), 'giver', 'givere')}`].filter(Boolean);
+  if (x.t === 'kom') return [pl(cnt('komite'), 'medlem', 'medlemmer')];
+  if (x.t === 'dep') return [by('statsrad') && `statsråd: ${by('statsrad').a.navn}`, cnt('forvalter') && `forvalter ${pl(cnt('forvalter'), 'selskap', 'selskaper')}`].filter(Boolean);
+  const ownsMed = L.filter(e => e.k === 'medie' && e.a === x).length, medOwners = L.filter(e => e.k === 'medie' && e.b === x).map(e => e.a.navn);
+  if (x.t === 'medie') return [ownsMed && `eier ${pl(ownsMed, 'medium', 'medier')}`, medOwners.length && `eid av ${names(medOwners, 3)}`, by('stotte') && `pressestøtte ${by('stotte').label}`].filter(Boolean);
+  if (x.t === 'stat' || x.t === 'fond' || x.t === 'eier') { const own = L.filter(e => e.a === x && ['stat', 'ftf', 'flagg'].includes(e.k)).length; return [own && `eier i ${pl(own, 'selskap', 'selskaper')}`, cnt('stotte') && `pressestøtte til ${pl(cnt('stotte'), 'medium', 'medier')}`, cnt('short') && pl(cnt('short'), 'shortposisjon', 'shortposisjoner'), ownsMed && `eier ${pl(ownsMed, 'mediehus eller avis', 'mediehus og aviser')}`].filter(Boolean); }
+  const out = [];
+  if (by('stat')) out.push('Staten ' + by('stat').label);
+  if (by('ftf')) out.push('Folketrygdfondet ' + by('ftf').label);
+  if (cnt('rolle')) out.push(`${pl(cnt('rolle'), 'politiker', 'politikere')} med rolle`);
+  if (cnt('oppgitt')) out.push(`oppgitt av ${pl(cnt('oppgitt'), 'politiker', 'politikere')}`);
   if (cnt('aksje')) out.push(`${cnt('aksje')} ${cnt('aksje') === 1 ? 'politiker har' : 'politikere har'} handlet aksjen`);
+  if (cnt('eide')) out.push(`${pl(cnt('eide'), 'person med makt', 'personer med makt')} eide aksjer 31.12`);
+  if (cnt('innside')) out.push(`${pl(cnt('innside'), 'innsider', 'innsidere')} har handlet`);
   if (cnt('flagg')) out.push(`${cnt('flagg')} ${cnt('flagg') === 1 ? 'stor eier har' : 'store eiere har'} flagget`);
-  if (cnt('eide')) out.push(`${cnt('eide')} med makt ${cnt('eide') === 1 ? 'eide aksjer' : 'eide aksjer'} 31.12`);
-  if (cnt('dommer')) out.push(`${cnt('dommer')} ${cnt('dommer') === 1 ? 'dommer' : 'dommere'}`);
-  if (cnt('bidrag')) out.push(`ga penger til ${cnt('bidrag')} ${cnt('bidrag') === 1 ? 'parti' : 'partier'}`);
+  if (cnt('short')) out.push(`${pl(cnt('short'), 'shortposisjon', 'shortposisjoner')}`);
+  if (cnt('dommer')) out.push(pl(cnt('dommer'), 'dommer', 'dommere'));
+  if (cnt('bidrag')) out.push(`ga penger til ${pl(cnt('bidrag'), 'parti', 'partier')}`);
   if (cnt('svingdor')) out.push('svingdøra');
   return out;
 }
@@ -481,126 +587,312 @@ function kLayout(N, E, W, H) {
   const seed = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 10000) / 10000; };
   const P = N.map((n, i) => { const a = seed(n.key) * Math.PI * 2, r = 0.25 + 0.7 * seed(n.key + 'r'); return { n, x: W / 2 + Math.cos(a) * r * W / 2.4, y: H / 2 + Math.sin(a) * r * H / 2.4, vx: 0, vy: 0, i }; });
   const at = new Map(P.map(p => [p.n.key, p])), L = E.map(e => [at.get(e.a.key), at.get(e.b.key), e]).filter(x => x[0] && x[1]);
-  const area = W * H, k = Math.min(110, Math.sqrt(area / Math.max(1, N.length)) * 0.75), it = N.length > 220 ? 220 : 320;
+  const area = W * H, k = Math.min(N.length < 15 ? 170 : 110, Math.sqrt(area / Math.max(1, N.length)) * 0.75), it = N.length > 300 ? 160 : N.length > 220 ? 220 : 320;
+  const hub = t => t === 'stat' || t === 'fond' || t === 'dep' || t === 'parti' || t === 'kom';
   for (let s = 0; s < it; s++) {
     const t = 1 - s / it, step = 0.08 + 0.9 * t;
     for (let i = 0; i < P.length; i++) { const a = P[i]; for (let j = i + 1; j < P.length; j++) { const b = P[j]; let dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy; if (d2 < 0.01) { dx = 0.1; dy = 0.1; d2 = 0.02; } if (d2 > 9 * k * k) continue; const f = k * k / d2 * 0.9; a.vx += dx * f * 0.05; a.vy += dy * f * 0.05; b.vx -= dx * f * 0.05; b.vy -= dy * f * 0.05; } }
-    for (const [a, b] of L) { const dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy) || 0.01, want = k * (a.n.t === 'stat' || b.n.t === 'stat' || a.n.t === 'fond' || b.n.t === 'fond' ? 1.6 : 0.85), f = (d - want) / d * 0.06; a.vx += dx * f; a.vy += dy * f; b.vx -= dx * f; b.vy -= dy * f; }
+    for (const [a, b, e] of L) { const dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy) || 0.01, want = k * (hub(a.n.t) || hub(b.n.t) ? 1.6 : 0.85), f = (d - want) / d * (KWEAK.has(e.k) ? 0.02 : 0.06); a.vx += dx * f; a.vy += dy * f; b.vx -= dx * f; b.vy -= dy * f; }
     for (const p of P) { p.vx += (W / 2 - p.x) * 0.004; p.vy += (H / 2 - p.y) * 0.006; const v = Math.hypot(p.vx, p.vy), m = Math.min(v, k * step) / (v || 1); p.x += p.vx * m; p.y += p.vy * m; p.vx *= 0.55; p.vy *= 0.55; p.x = Math.max(30, Math.min(W - 30, p.x)); p.y = Math.max(30, Math.min(H - 30, p.y)); }
   }
   return at;
 }
 const kColor = n => n.t === 'pol' || n.t === 'parti' ? col(n.parti) : KT[n.t][1];
-const kR = n => n.t === 'stat' || n.t === 'fond' ? 15 : Math.min(15, 4 + Math.sqrt(n.deg) * 2.1);
-/** Tegner et utvalg av kartet som SVG. on = valgt node, lab = hvilke noder som får navn. */
-function kSvg(N, E, at, W, H, { on = null, lab = () => true, link = false } = {}) {
-  const near = on ? new Set([on, ...(G.adj.get(on) || []).map(e => e.a.key === on ? e.b.key : e.a.key)]) : null;
-  const lines = E.map(e => { const a = at.get(e.a.key), b = at.get(e.b.key); if (!a || !b) return ''; const [, c, dash] = KE[e.k]; const fade = near && !(near.has(e.a.key) && near.has(e.b.key) && (e.a.key === on || e.b.key === on)); return `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="${c}" stroke-opacity="${c === 'currentColor' ? .35 : .55}" stroke-width="${(0.8 + e.w * 0.6).toFixed(1)}"${dash ? ' stroke-dasharray="4 3"' : ''}${fade ? ' class="fade"' : ''}/>`; }).join('');
-  const nodesSvg = [...N].sort((a, b) => a.deg - b.deg).map(n => { const p = at.get(n.key); if (!p) return ''; const r = kR(n), big = r >= 9 || n.t === 'stat' || n.t === 'fond', show = lab(n) || (near && near.has(n.key)); const cls = `nd${big ? ' big' : ''}${on === n.key ? ' on' : ''}${near && !near.has(n.key) ? ' fade' : ''}`;
-    const inner = `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r.toFixed(1)}" fill="${kColor(n)}"/>${show ? (p.x > W - 170 ? `<text x="${(p.x - r - 4).toFixed(1)}" y="${(p.y + 4).toFixed(1)}" text-anchor="end">` : `<text x="${(p.x + r + 4).toFixed(1)}" y="${(p.y + 4).toFixed(1)}">`) + esc(cut(n.navn, 28)) + '</text>' : ''}<title>${esc(n.navn)} – ${esc(KT[n.t][0].replace(/ \(.*/, ''))}, ${n.deg} ${n.deg === 1 ? 'kobling' : 'koblinger'}</title>`;
-    return link ? `<g class="${cls}">${inner}</g>` : `<g class="${cls}" data-k="${esc(n.key)}" tabindex="0" role="button" aria-label="${esc(n.navn)}">${inner}</g>`; }).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Kart over koblinger" style="color:var(--ink2)">${lines}${nodesSvg}</svg>`;
+const kR = n => n.t === 'stat' || n.t === 'fond' ? 15 : n.t === 'dep' ? 11 : n.t === 'parti' || n.t === 'kom' ? Math.min(14, 5 + Math.sqrt(n.deg) * 1.2) : Math.min(15, 4 + Math.sqrt(n.sdeg ?? n.deg) * 2.1);
+/** Formen sier hva det er: ● person, ■ selskap/organisasjon, ◆ staten, ◎ parti/komité. */
+function kShape(n, x, y, r) {
+  const f = kColor(n), s = KT[n.t][2], X = x.toFixed(1), Y = y.toFixed(1);
+  if (s === 'o') { const a = r * 0.88; return `<rect x="${(x - a).toFixed(1)}" y="${(y - a).toFixed(1)}" width="${(2 * a).toFixed(1)}" height="${(2 * a).toFixed(1)}" rx="${(a * 0.28).toFixed(1)}" fill="${f}"/>`; }
+  if (s === 'd') { const a = r * 1.2; return `<path d="M${X} ${(y - a).toFixed(1)}L${(x + a).toFixed(1)} ${Y}L${X} ${(y + a).toFixed(1)}L${(x - a).toFixed(1)} ${Y}Z" fill="${f}"/>`; }
+  if (s === 'g') return `<circle cx="${X}" cy="${Y}" r="${r.toFixed(1)}" fill="${f}"/><circle class="hole" cx="${X}" cy="${Y}" r="${(r * 0.42).toFixed(1)}"/>`;
+  return `<circle cx="${X}" cy="${Y}" r="${r.toFixed(1)}" fill="${f}"/>`;
 }
-/** Utvalget som vises: rundt én node, eller de sterkeste sammenhengene når ingen er valgt. */
-function kSubset(g, focus, types) {
-  const ok = n => types.has(n.t);
-  let keep = new Set();
+/** Kort etikett midt på en strek: prosent, antall handler, beløp eller rolle. */
+function kShort(e) {
+  const p = String(e.label).match(/(\d+(?:,\d+)?\s?%)/)?.[1];
+  if (['stat', 'ftf', 'flagg', 'short', 'eide', 'medie', 'forvalter'].includes(e.k)) return p || (e.k === 'medie' ? 'eier' : '');
+  if (e.k === 'aksje' || e.k === 'innside') return String(e.label).match(/\d+ handl\w*/)?.[0] || '';
+  if (e.k === 'bidrag' || e.k === 'stotte') return String(e.label).split(' kr')[0] + ' kr';
+  if (e.k === 'rolle' || e.k === 'leder' || e.k === 'dommer') return cut(e.label, 22);
+  if (e.k === 'statsrad') return 'statsråd'; if (e.k === 'svingdor') return 'ny jobb'; if (e.k === 'oppgitt') return 'oppgitt';
+  return '';
+}
+/** Tegner et utvalg av kartet som SVG. on = valgt node, lab = hvilke noder som får navn, path = noder på en vei. */
+function kSvg(N, E, at, W, H, { on = null, lab = () => true, link = false, path = null, elab = false } = {}) {
+  const near = on ? new Set([on, ...(G.adj.get(on) || []).map(e => e.a.key === on ? e.b.key : e.a.key)]) : null;
+  const pe = path ? new Set(path.edges) : null;
+  const lines = E.map((e, i) => { const a = at.get(e.a.key), b = at.get(e.b.key); if (!a || !b) return ''; const [, c0, dash] = KE[e.k], c = e.c || c0; const fade = near && !(e.a.key === on || e.b.key === on) || pe && !pe.has(e); const x1 = a.x.toFixed(1), y1 = a.y.toFixed(1), x2 = b.x.toFixed(1), y2 = b.y.toFixed(1);
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-opacity="${c === 'currentColor' ? .35 : KWEAK.has(e.k) ? .3 : .6}" stroke-width="${(0.7 + Math.min(e.w, 4) * 0.6 + (pe?.has(e) ? 2 : 0)).toFixed(1)}"${dash ? ' stroke-dasharray="4 3"' : ''} data-a="${esc(e.a.key)}" data-b="${esc(e.b.key)}"${fade ? ' class="fade"' : ''}/>${link ? '' : `<line class="hit" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" data-e="${i}"/>`}`; }).join('');
+  // Etiketter på strekene rundt valgt node (eller langs veien), når det ikke blir for mange
+  // Mange streker: bare de 30 sterkeste får etikett
+  const show = E.filter(e => elab && (pe ? pe.has(e) : on && (e.a.key === on || e.b.key === on))).sort((a, b) => b.w - a.w).slice(0, 30);
+  const elabs = show.length ? show.map(e => { const a = at.get(e.a.key), b = at.get(e.b.key), t = kShort(e); if (!a || !b || !t) return ''; return `<text class="el" x="${((a.x + b.x) / 2).toFixed(1)}" y="${((a.y + b.y) / 2 - 3).toFixed(1)}" text-anchor="middle">${esc(t)}</text>`; }).join('') : '';
+  const pn = path ? new Set(path.nodes.map(n => n.key)) : null;
+  const nodesSvg = [...N].sort((a, b) => a.deg - b.deg).map(n => { const p = at.get(n.key); if (!p) return ''; const r = kR(n), big = r >= 9 || n.t === 'stat' || n.t === 'fond' || n.t === 'dep', show = lab(n) || (near && near.has(n.key)) || pn?.has(n.key); const cls = `nd${big ? ' big' : ''}${on === n.key || pn?.has(n.key) ? ' on' : ''}${near && !near.has(n.key) ? ' fade' : ''}`;
+    const tx = p.x > W - 170 ? `<text x="${(p.x - r - 5).toFixed(1)}" y="${(p.y + 4).toFixed(1)}" text-anchor="end">` : `<text x="${(p.x + r + 5).toFixed(1)}" y="${(p.y + 4).toFixed(1)}">`;
+    const inner = `${kShape(n, p.x, p.y, r)}${show ? tx + esc(cut(n.t === 'dep' ? depShort(n.navn) : n.navn, 34)) + '</text>' : ''}`;
+    return link ? `<g class="${cls}">${inner}</g>` : `<g class="${cls}" data-k="${esc(n.key)}" tabindex="0" role="button" aria-label="${esc(n.navn)}, ${esc(KT[n.t][3])}, ${n.deg} ${n.deg === 1 ? 'kobling' : 'koblinger'}">${inner}</g>`; }).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Kart over koblinger" style="color:var(--ink2)">${lines}${elabs}${nodesSvg}</svg>`;
+}
+const KHUB = t => t === 'stat' || t === 'fond' || t === 'parti' || t === 'dep' || t === 'kom';
+/** Utvalget som vises: rundt én node (ett eller to steg), eller de sterkeste sammenhengene når ingen er valgt. */
+function kSubset(g, focus, types, { kinds = null, depth = 1, n = 40, cap = 170 } = {}) {
+  const okN = x => types.has(x.t), okE = e => !kinds || kinds.has(e.k);
+  const nb = key => (g.adj.get(key) || []).filter(okE).map(e => e.a.key === key ? e.b : e.a).filter(okN);
+  const keep = new Set();
   if (focus && g.nodes.has(focus)) {
     keep.add(focus);
-    const one = (g.adj.get(focus) || []).map(e => e.a.key === focus ? e.b : e.a).filter(ok);
-    one.forEach(n => keep.add(n.key));
-    // Ett steg til fra selskaper og personer med få koblinger, så sammenhengen synes – men ikke via store knutepunkter
-    if (keep.size < 40) for (const n of one) if (n.t !== 'stat' && n.t !== 'fond' && n.t !== 'parti' && n.deg <= 25) for (const e of g.adj.get(n.key)) { const m = e.a.key === n.key ? e.b : e.a; if (ok(m) && keep.size < 90) keep.add(m.key); }
+    const one = nb(focus); one.forEach(m => keep.add(m.key));
+    // Ett steg til fra selskaper og personer, men ikke via store knutepunkter (staten, partier, departementer)
+    const lim = depth > 1 ? 240 : 90;
+    if (depth > 1 || keep.size < 40) for (const m of one) { if (KHUB(m.t) || (depth < 2 && m.deg > 25)) continue; for (const x of nb(m.key)) { if (keep.size >= lim) break; if (depth < 2 && KHUB(x.t) && !keep.has(x.key)) continue; keep.add(x.key); } }
   } else {
-    for (const c of strongest(g, 40)) { if (!ok(c)) continue; keep.add(c.key); for (const e of g.adj.get(c.key)) { const m = e.a.key === c.key ? e.b : e.a; if (ok(m)) keep.add(m.key); } if (keep.size > 170) break; }
+    for (const c of strongest(g, n)) { if (!okN(c)) continue; keep.add(c.key); for (const m of nb(c.key)) if (m.t !== 'ins' || n > 40) keep.add(m.key); if (keep.size > cap) break; }
   }
-  const N = [...keep].map(k => g.nodes.get(k)).filter(n => n && ok(n));
-  const E = g.edges.filter(e => keep.has(e.a.key) && keep.has(e.b.key) && ok(e.a) && ok(e.b));
+  const N = [...keep].map(k => g.nodes.get(k)).filter(x => x && okN(x));
+  const E = g.edges.filter(e => okE(e) && keep.has(e.a.key) && keep.has(e.b.key) && okN(e.a) && okN(e.b) && (!KWEAK.has(e.k) || focus));
   return { N, E };
 }
-const KS = { types: new Set(Object.keys(KT)), focus: null, vb: null, W: 1000, H: 640, at: null, sub: null, q: '' };
+/** Korteste vei mellom to noder. Store knutepunkter og parti/komité koster mer, så veien går gjennom konkrete forbindelser. */
+function kPath(g, from, to, ban = new Set()) {
+  if (!g.nodes.has(from) || !g.nodes.has(to)) return null;
+  const dist = new Map([[from, 0]]), prev = new Map(), done = new Set(), Q = [[0, from]];
+  while (Q.length) {
+    let bi = 0; for (let i = 1; i < Q.length; i++) if (Q[i][0] < Q[bi][0]) bi = i;
+    const [d, k] = Q.splice(bi, 1)[0]; if (done.has(k)) continue; done.add(k); if (k === to) break;
+    if (d > 40) break;
+    for (const e of g.adj.get(k) || []) {
+      if (!KS.kinds.has(e.k)) continue;
+      const m = e.a.key === k ? e.b : e.a; if (done.has(m.key) || ban.has(m.key) || !KS.types.has(m.t)) continue;
+      const c = 1 + (m.key === to ? 0 : Math.log2(1 + m.deg) * 0.4) + (KWEAK.has(e.k) ? 2 : 0) + (KSTRUCT.has(e.k) ? 0.3 : 0), nd = d + c;
+      if (nd < (dist.get(m.key) ?? Infinity)) { dist.set(m.key, nd); prev.set(m.key, [k, e]); Q.push([nd, m.key]); }
+    }
+  }
+  if (!prev.has(to)) return null;
+  const keys = [to], es = []; let k = to;
+  while (k !== from) { const [p, e] = prev.get(k); es.unshift(e); keys.unshift(p); k = p; }
+  return { nodes: keys.map(x => g.nodes.get(x)), edges: es, cost: dist.get(to) };
+}
+/** Opptil tre ulike veier: neste vei får ikke gå gjennom de samme mellomleddene. */
+function kPaths(g, a, b) {
+  const out = [], ban = new Set();
+  for (let i = 0; i < 3; i++) { const p = kPath(g, a, b, ban); if (!p) break; out.push(p); p.nodes.slice(1, -1).forEach(n => ban.add(n.key)); if (p.nodes.length <= 2) break; }
+  return out;
+}
+const KS = { types: new Set(Object.keys(KT).filter(t => t !== 'kom')), kinds: new Set(Object.keys(KE)), focus: null, path: null, depth: 1, more: false, vb: null, W: 1000, H: 640, at: null, sub: null, q: '' };
 function kartView(focus) {
   try { kartView0(focus); } catch (e) { console.error('[Maktkartet]', e); $('v-kart').innerHTML = '<h1>Kartet</h1><p class="empty">Kartet kunne ikke tegnes. Prøv å laste siden på nytt.</p>'; }
 }
+/** Finn en node fra et navn skrevet i et søkefelt (eksakt treff først, så det med flest koblinger). */
+function kFind(q) {
+  const g = kartGraph(), s = String(q || '').trim().toLowerCase(); if (!s) return null;
+  const all = [...g.nodes.values()];
+  return all.find(n => n.navn.toLowerCase() === s) || all.filter(n => n.navn.toLowerCase().includes(s)).sort((a, b) => b.deg - a.deg)[0] || null;
+}
 function kartView0(focus) {
-  const v = $('v-kart');
-  if (focus !== undefined) KS.focus = [...kartGraph().nodes.keys()].find(k => k === focus) || null; else if (location.hash === '#kart') KS.focus = null;
-  if (!JUD && !judP) loadJudges().then(() => { G = null; if (/^#kart/.test(location.hash)) kartRender(); });
+  const v = $('v-kart'), g0 = kartGraph();
+  KS.path = null;
+  if (focus && focus.includes('~')) { const [a, b] = focus.split('~'); if (g0.nodes.has(a) && g0.nodes.has(b)) { KS.path = [a, b]; KS.focus = null; } }
+  else if (focus !== undefined) KS.focus = g0.nodes.has(focus) ? focus : null; else if (location.hash === '#kart') KS.focus = null;
+  if (!JUD && !judP) loadJudges().then(() => { G = null; if (/^#kart/.test(location.hash)) { kartFilters(); kartRender(); } });
   if (!$('kartSvg')) {
     v.innerHTML = `<div class="kicker">Kartet</div><h1>Hvordan henger makten sammen?</h1>
-    <p class="lede">Kartet kobler sammen alt Maktkartet vet: politikere og selskapene de har roller i, aksjene de har handlet, hva staten og Folketrygdfondet eier, hvem som har flagget store eierposter, dommernes aksjer og verv, ${AR() ? 'aksjene folk med makt eide ved nyttår, ' : ''}hvem som gir penger til partiene, og hvem som har gått gjennom svingdøra.</p>
+    <p class="lede">Kartet kobler sammen alt Maktkartet vet: politikere og selskapene de har roller i, aksjene de har handlet, hva staten, departementene og Folketrygdfondet eier og hvem som leder statens selskaper, store eiere og shortposisjoner, innsidere på børsen, dommernes aksjer og verv, ${AR() ? 'aksjene folk med makt eide ved nyttår, ' : ''}hvem som gir penger til partiene, hvem som eier mediene og hvem som har gått gjennom svingdøra.</p>
     <div class="kart">
-      <div class="kart-tools"><input id="kartQ" type="search" placeholder="Finn en person eller et selskap i kartet" aria-label="Finn i kartet" autocomplete="off">
-        <details class="kfilt"${matchMedia('(max-width:720px)').matches ? '' : ' open'}><summary>Vis og skjul</summary><fieldset><legend>Vis</legend>${Object.entries(KT).map(([t, [l, c]]) => `<label><input type="checkbox" data-kt="${t}" checked><i style="background:${c}"></i>${esc(l)}</label>`).join('')}</fieldset></details>
-        <button type="button" class="ghost" id="kartAll">Vis de sterkeste sammenhengene</button></div>
-      <div class="kart-svg" id="kartSvg"><div class="kart-zoom"><button type="button" data-z="1.25" aria-label="Zoom inn">+</button><button type="button" data-z="0.8" aria-label="Zoom ut">−</button><button type="button" data-z="0" aria-label="Tilbakestill" style="font-size:13px">⤢</button></div><span class="hint">Trykk på en prikk for å se koblingene. Dra for å flytte${matchMedia('(pointer:coarse)').matches ? ', bruk + og − for å zoome' : ', rull for å zoome'}.</span></div>
+      <div class="kart-tools">
+        <input id="kartQ" type="search" placeholder="Finn en person eller et selskap i kartet" aria-label="Finn i kartet" autocomplete="off" list="kartNames">
+        <form class="kvei" id="kartVei"><span>Hvordan henger</span><input id="kvA" type="search" list="kartNames" placeholder="Erna Solberg" aria-label="Fra" autocomplete="off"><span>og</span><input id="kvB" type="search" list="kartNames" placeholder="Equinor" aria-label="Til" autocomplete="off"><span>sammen?</span><button type="submit" class="btn">Finn veien</button></form>
+        <datalist id="kartNames"></datalist>
+        <details class="kfilt"><summary>Vis og skjul</summary><div id="kartFilt"></div></details>
+        <div class="kbtns"><button type="button" class="ghost" id="kartAll">Oversikten</button><button type="button" class="ghost" id="kartMore" aria-pressed="false">Vis mer</button><button type="button" class="ghost" id="kartCsv">Last ned alle koblinger (CSV)</button></div>
+      </div>
+      <div class="kart-svg" id="kartSvg"><div class="kart-zoom"><button type="button" data-z="1.25" aria-label="Zoom inn">+</button><button type="button" data-z="0.8" aria-label="Zoom ut">−</button><button type="button" data-z="0" aria-label="Tilbakestill" style="font-size:13px">⤢</button></div><span class="hint">${matchMedia('(hover: none)').matches ? 'Trykk på en prikk for å se koblingene. Dra for å flytte, bruk + og − for å zoome.' : 'Hold over en prikk eller strek for detaljer, klikk for alle koblingene. Dra for å flytte, rull for å zoome.'}</span></div>
       <aside class="kart-side" id="kartSide" aria-live="polite"></aside>
     </div>
-    <div class="kart-leg">${Object.entries(KE).map(([, [l, c, d]]) => `<span><i${d ? ' class="dash"' : ''} style="border-color:${c === 'currentColor' ? 'var(--ink2)' : c}"></i>${esc(l)}</span>`).join('')}</div>
-    <section class="block" id="k-sterk"><div class="bh"><h2>Der flest tråder møtes</h2></div><p class="meta">Selskapene med flest ulike slags koblinger: eid av staten eller Folketrygdfondet, handlet av politikere, med politikere eller dommere i styret, store eiere som har flagget, eller penger til partiene.</p><ul class="feed sterk" id="kartSterk"></ul></section>
+    <div class="kart-leg"><span><b class="sh p"></b>person</span><span><b class="sh o"></b>selskap eller organisasjon</span><span><b class="sh d"></b>staten og offentlige organer</span><span><b class="sh g"></b>parti eller komité</span><span>Tykkere strek: sterkere kobling</span><span><i class="dash"></i>stiplet: oppgitt, indirekte eller medlemskap</span></div>
+    <section class="block" id="k-sterk"><div class="bh"><h2>Der flest tråder møtes</h2></div><p class="meta">Selskapene med flest ulike slags koblinger: eid av staten eller Folketrygdfondet, handlet av politikere, med politikere eller dommere i styret, store eiere som har flagget, innsidere, shortposisjoner eller penger til partiene.</p><ul class="feed sterk" id="kartSterk"></ul></section>
+    <section class="block" id="k-pers"><div class="bh"><h2>Personene med flest koblinger</h2></div><p class="meta">Politikere, dommere, ledere og innsidere med flest koblinger til selskaper og institusjoner. Parti og komité er ikke regnet med.</p><ol class="feed sterk" id="kartPers"></ol></section>
     <section class="block"><div class="bh"><h2>Slik leser du kartet</h2></div><ul class="blist">
-      <li><b>Prikkene</b> er personer, selskaper og institusjoner. Politikere har partiets farge. Jo flere koblinger, jo større prikk.</li>
-      <li><b>Strekene</b> er koblinger fra offentlige registre: roller i Brønnøysund, interesseregisteret, aksjehandler, statens og Folketrygdfondets eierskap, flaggemeldinger, Sidegjøremålsregisteret, ${AR() ? 'Aksjonærregisteret, ' : ''}partifinansiering.no og Karantenenemnda.</li>
-      <li><b>Dommere</b> vises bare når de er koblet til et selskap som også har andre koblinger i kartet. Private personer som eier aksjer, vises ikke.</li>
-      <li><b>En kobling betyr ikke at noe er galt.</b> Det er helt lovlig å eie aksjer eller sitte i styrer. Kartet viser bare hva som står i registrene, så du kan se sammenhengene selv.</li></ul></section>`;
+      <li><b>Prikkene</b> er personer (●), selskaper og organisasjoner (■), staten og offentlige organer (◆) og partier og komiteer (◎). Politikere har partiets farge. Jo flere koblinger, jo større prikk.</li>
+      <li><b>Strekene</b> er koblinger fra offentlige registre: Enhetsregisteret, Stortingets interesseregister, statens eierskap, Folketrygdfondet, flagge- og innsidemeldinger på Oslo Børs, Finanstilsynets shortregister, Sidegjøremålsregisteret, ${AR() ? 'Aksjonærregisteret, ' : ''}partifinansiering.no, Medietilsynet og Karantenenemnda. Hold over en strek for å se hva den betyr og hvor den kommer fra.</li>
+      <li><b>Finn veien</b> mellom to navn: kartet leter etter den korteste kjeden av konkrete koblinger, og viser opptil tre ulike veier. Felles parti eller komité teller bare når det ikke finnes noe annet.</li>
+      <li><b>Dommere og aksjer per 31.12</b> vises bare når de er koblet til et selskap som også har andre koblinger i kartet. Private personer som eier aksjer eller aviser, vises ikke.</li>
+      <li><b>En kobling betyr ikke at noe er galt.</b> Det er helt lovlig å eie aksjer, sitte i styrer eller gi penger til partier. Kartet viser bare hva som står i registrene, så du kan se sammenhengene selv.</li></ul></section>`;
     kartWire();
   }
   if ($('kartQ').value !== KS.q) $('kartQ').value = KS.q;
+  kartFilters();
   kartRender();
+}
+/** Filtrene: hver type prikk og strek, med antall. */
+function kartFilters() {
+  const g = kartGraph(), box = $('kartFilt'); if (!box) return;
+  const nt = {}, ek = {}; for (const n of g.nodes.values()) nt[n.t] = (nt[n.t] || 0) + 1; for (const e of g.edges) ek[e.k] = (ek[e.k] || 0) + 1;
+  box.innerHTML = `<fieldset><legend>Prikker</legend>${Object.entries(KT).filter(([t]) => nt[t]).map(([t, [l, c, s]]) => `<label><input type="checkbox" data-kt="${t}"${KS.types.has(t) ? ' checked' : ''}><b class="sh ${s}" style="--c:${c}"></b>${esc(l)} <span class="meta">${nf(nt[t])}</span></label>`).join('')}</fieldset>
+  <fieldset><legend>Streker</legend>${Object.entries(KE).filter(([k]) => ek[k]).map(([k, [l, c, d]]) => `<label><input type="checkbox" data-ke="${k}"${KS.kinds.has(k) ? ' checked' : ''}><i${d ? ' class="dash"' : ''} style="border-color:${c === 'currentColor' ? 'var(--ink2)' : c}"></i>${esc(l)} <span class="meta">${nf(ek[k])}</span></label>`).join('')}</fieldset>
+  <p class="kfa"><button type="button" class="linkbtn" data-kall="1">Vis alt</button> · <button type="button" class="linkbtn" data-kall="0">Bare penger og eierskap</button></p>`;
+  const dl = $('kartNames'); if (dl && dl.dataset.n !== String(g.nodes.size)) { dl.dataset.n = g.nodes.size; dl.innerHTML = [...g.nodes.values()].sort((a, b) => b.deg - a.deg).slice(0, 1500).map(n => `<option value="${esc(n.navn)}">${esc(KT[n.t][3])}</option>`).join(''); }
 }
 function kartRender() {
   const g = kartGraph(), box = $('kartSvg'); if (!box) return;
-  const { N, E } = kSubset(g, KS.focus, KS.types);
-  // Tegneflaten følger boksen, så navnene blir lesbare også på mobil
   const bw = box.clientWidth || 840, bh = box.clientHeight || 560;
-  const W = KS.W = Math.round(Math.max(520, bw * 1.2)), H = KS.H = Math.round(Math.max(480, bh * 1.2));
-  const at = kLayout(N, E, W, H); KS.at = at; KS.sub = { N, E };
-  const labelMin = KS.focus ? 0 : [...N].map(n => n.deg).sort((a, b) => b - a)[Math.min(N.length - 1, bw < 600 ? 12 : 26)] || 0;
+  $('kartMore').setAttribute('aria-pressed', String(KS.more)); $('kartMore').textContent = KS.focus ? (KS.depth > 1 ? 'Vis ett steg' : 'Vis to steg') : KS.more ? 'Vis mindre' : 'Vis mer'; $('kartMore').hidden = !!KS.path;
   box.querySelector('svg')?.remove();
-  box.insertAdjacentHTML('afterbegin', kSvg(N, E, at, W, H, { on: KS.focus, lab: n => KS.focus ? true : n.deg >= labelMin || n.t === 'stat' || n.t === 'fond' }));
-  KS.vb = [0, 0, W, H];
+  if (KS.path) {
+    const [a, b] = KS.path, P = kPaths(g, a, b); KS.paths = P;
+    if (P.length) {
+      // Veiene vises side om side: hver vei er en rad, felles start og mål
+      const W = KS.W = Math.round(Math.max(560, bw * 1.1)), rows = P.length, H = KS.H = Math.round(Math.max(360, bh));
+      const at = new Map(), N = new Map(), E = [];
+      P.forEach((p, r) => { const y = H * (r + 1) / (rows + 1), m = p.nodes.length; p.nodes.forEach((n, i) => { if (!at.has(n.key)) at.set(n.key, { x: 70 + (W - 140) * i / Math.max(1, m - 1), y: i === 0 || i === m - 1 ? H / 2 : y + (i % 2 ? -18 : 18) }); N.set(n.key, n); }); E.push(...p.edges); });
+      KS.at = at; KS.sub = { N: [...N.values()], E };
+      box.insertAdjacentHTML('afterbegin', kSvg([...N.values()], E, at, W, H, { path: { nodes: [...N.values()], edges: E }, elab: true }));
+    } else { KS.sub = { N: [], E: [] }; box.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 600 300"><text x="300" y="150" text-anchor="middle" class="el" style="font-size:16px">Fant ingen vei mellom dem med filtrene som er valgt.</text></svg>`); KS.W = 600; KS.H = 300; }
+  } else {
+    const { N, E } = kSubset(g, KS.focus, KS.types, { kinds: KS.kinds, depth: KS.depth, n: KS.more ? 120 : 40, cap: KS.more ? 420 : 170 });
+    // Tegneflaten følger boksen, så navnene blir lesbare også på mobil
+    const W = KS.W = Math.round(Math.max(520, bw * (N.length > 200 ? 1.8 : 1.2))), H = KS.H = Math.round(Math.max(480, bh * (N.length > 200 ? 1.8 : 1.2)));
+    const at = kLayout(N, E, W, H); KS.at = at; KS.sub = { N, E };
+    const labelMin = KS.focus ? 0 : [...N].map(n => n.deg).sort((a, b) => b - a)[Math.min(N.length - 1, bw < 600 ? 12 : KS.more ? 45 : 26)] || 0;
+    box.insertAdjacentHTML('afterbegin', kSvg(N, E, at, W, H, { on: KS.focus, elab: true, lab: n => (KS.focus && KS.depth < 2) ? true : n.deg >= labelMin || n.t === 'stat' || n.t === 'fond' || n.key === KS.focus }));
+  }
+  KS.vb = [0, 0, KS.W, KS.H];
   kartSide();
   $('kartSterk').innerHTML = strongest(g, 12).map(x => `<li><button type="button" class="linkbtn plain" data-kf="${esc(x.key)}">${esc(x.navn)}</button> <span class="meta">${x.deg} koblinger${x.href ? ` · <a href="${hashLink(x.href)}">til siden</a>` : ''}</span><div class="tags">${kTags(g, x).map(t => `<span>${esc(t)}</span>`).join('')}</div></li>`).join('');
+  $('kartPers').innerHTML = kPeople(g, 12).map(x => `<li><button type="button" class="linkbtn plain" data-kf="${esc(x.key)}">${esc(x.navn)}</button> <span class="meta">${esc(KT[x.t][3])} · ${x.sdeg} koblinger${x.href ? ` · <a href="${hashLink(x.href)}">til siden</a>` : ''}</span><div class="tags">${kTags(g, x).slice(0, 4).map(t => `<span>${esc(t)}</span>`).join('')}</div></li>`).join('');
 }
+const kPeople = (g, n) => [...g.nodes.values()].filter(x => KT[x.t][2] === 'p' && x.sdeg > 1).sort((a, b) => b.sdeg - a.sdeg || b.sk2 - a.sk2).slice(0, n);
+/** Fakta om en node fra resten av dataene: regnskap, eierskap, børs, havbruk, parti, komité. */
+function kFacts(g, n) {
+  const f = [], add = (k, v) => v != null && v !== '' && f.push([k, v]);
+  if (n.t === 'sel') {
+    const c = n.nr && byNr[n.nr], s = (ST().eierskap?.selskaper || []).find(x => x.nr === n.nr), st = n.sk ? stocks.get(n.sk) : null, R = n.nr && D.regnskap?.[n.nr];
+    if (n.nr) add('Org.nr.', org(n.nr));
+    if (st?.tick || n.tick) add('Børs', `${esc(st?.tick || n.tick)}${st?.marked ? ' · ' + esc(MKT?.[st.marked] || st.marked) : ''}`);
+    if (c?.nar || st?.bransje?.length) add('Bransje', esc(c?.nar || st.bransje.join(', ')));
+    if (c?.kommune) add('Kommune', esc(c.kommune));
+    if (R?.inn != null) add(`Driftsinntekter ${R.aar}`, money2(R.inn, R.valuta));
+    if (R?.res != null) add(`Resultat ${R.aar}`, money2(R.res, R.valuta));
+    if (c?.ans > 0) add('Ansatte', nf(c.ans));
+    if (s) add('Staten eier', `${pctx(s.andel)}${s.dep ? ', forvaltet av ' + esc(depShort(s.dep)) : ''}`);
+    const hb = (D.fiskeri?.havbruk?.eiere || []).find(x => x.nr === n.nr); if (hb) add('Havbruk', `${nf(hb.n)} tillatelser${hb.mtb ? `, ${nf(hb.mtb)} tonn` : ''}`);
+    const fa = (D.fiskeri?.fartoy?.eiere || []).find(x => x.nr === n.nr); if (fa) add('Fiskefartøy', nf(fa.fartoy?.length || 0));
+    const sh = (D.short?.liste || []).find(x => coKey(x.navn) === coKey(n.navn)); if (sh) add('Shortet', `${pct(sh.pst)} av aksjene (${sdate(sh.d)})`);
+  } else if (n.t === 'pol' && n.id) {
+    const r = byId[n.id], gv = govById[n.id];
+    if (gv) add('Regjeringen', esc(gv.tittel + (gv.dep ? ', ' + gv.dep : '')));
+    if (r) { add('Fylke', esc(r.fylke)); if (r.kom?.length) add('Komité', esc(r.kom.map(k => D.kom?.[k] || k).join(', '))); add('Spørsmål', nf(r.q)); add('Aksjehandler', nf(r.trades.length)); }
+    const a = safe(() => arFor(n.id), null); if (a) add('Aksjer 31.12', `${a.rows.filter(h => h.aksjer > 0).length} selskaper (${a.y})`);
+  } else if (n.t === 'parti' && n.parti) {
+    add('Mandater', nf(reps.filter(r => r.parti === n.parti).length));
+    if (P?.partier?.[n.parti]?.leder) add('Leder', esc(P.partier[n.parti].leder));
+    const s = (PF()?.givere || []).reduce((a, x) => a + (x.partier?.[n.parti] || 0), 0); if (s) add('Største bidrag', `${kr(s)} kr fra givere i kartet`);
+  } else if (n.t === 'dep') {
+    const st = govs.filter(x => depName0(x.dep) === n.navn); if (st.length) add('Statsråd', esc(st.map(x => x.navn).join(', ')));
+    const L = (g.adj.get(n.key) || []).filter(e => e.k === 'forvalter'); if (L.length) add('Selskaper', nf(L.length));
+  } else if (n.t === 'medie' && n.om) add('Om', esc(n.om));
+  else if (n.rolle) add('Rolle', esc(n.rolle));
+  return f.length ? `<dl class="kfacts">${f.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>` : '';
+}
+const depName0 = s => String(s || '').split(',')[0].trim();
+const depShort = s => depName0(s).replace(/departementet$/, 'dep.');
 function kartSide() {
   const g = kartGraph(), side = $('kartSide'), q = KS.q.trim().toLowerCase();
+  const li = (m, sub) => `<li><i class="sh ${KT[m.t][2]}" style="--c:${kColor(m)}"></i><div class="grow"><button type="button" data-kf="${esc(m.key)}">${esc(m.navn)}</button><div class="meta">${sub}</div></div></li>`;
   if (q) {
-    const hits = [...g.nodes.values()].filter(n => n.navn.toLowerCase().includes(q)).sort((a, b) => b.deg - a.deg).slice(0, 14);
-    side.innerHTML = `<div class="kicker">Søk</div><h2>${hits.length ? 'Treff i kartet' : 'Ingen treff'}</h2>${hits.length ? `<ul>${hits.map(n => `<li><i style="background:${kColor(n)}"></i><div class="grow"><button type="button" data-kf="${esc(n.key)}">${esc(n.navn)}</button><div class="meta">${esc(KT[n.t][0].replace(/ \(.*/, ''))} · ${n.deg} ${n.deg === 1 ? 'kobling' : 'koblinger'}</div></div></li>`).join('')}</ul>` : '<p class="meta">Kartet viser bare personer og selskaper som har minst én kobling. Prøv søket øverst på siden for å finne alle selskaper.</p>'}`;
+    const hits = [...g.nodes.values()].filter(n => n.navn.toLowerCase().includes(q)).sort((a, b) => b.deg - a.deg).slice(0, 16);
+    side.innerHTML = `<div class="kicker">Søk</div><h2>${hits.length ? 'Treff i kartet' : 'Ingen treff'}</h2>${hits.length ? `<ul>${hits.map(n => li(n, `${esc(KT[n.t][3])} · ${pl(n.deg, 'kobling', 'koblinger')}`)).join('')}</ul>` : '<p class="meta">Kartet viser bare personer og selskaper som har minst én kobling. Prøv søket øverst på siden for å finne alle selskaper.</p>'}`;
+    return;
+  }
+  if (KS.path) {
+    const [a, b] = KS.path.map(k => g.nodes.get(k)), P = KS.paths || [];
+    side.innerHTML = `<div class="kicker">Veien mellom</div><h2>${esc(a.navn)} og ${esc(b.navn)}</h2>
+    ${P.length ? `<p class="meta">${P.length === 1 ? 'Én vei' : `${P.length} ulike veier`} gjennom registrene. Den korteste har ${pl(P[0].edges.length, 'ledd', 'ledd')}.</p>${P.map((p, i) => `<h3>Vei ${i + 1}</h3><ol class="kchain">${p.nodes.map((n, j) => `<li><i class="sh ${KT[n.t][2]}" style="--c:${kColor(n)}"></i><div><button type="button" data-kf="${esc(n.key)}">${esc(n.navn)}</button> <span class="meta">${esc(KT[n.t][3])}</span>${j < p.edges.length ? `<div class="kvia">${esc(KE[p.edges[j].k][0])}: ${esc(p.edges[j].label)}</div>` : ''}</div></li>`).join('')}</ol>`).join('')}` : '<p>Fant ingen vei mellom dem. Prøv å slå på flere typer prikker og streker under «Vis og skjul».</p>'}
+    <p class="meta">En vei betyr ikke at personene kjenner hverandre eller at noe er galt, bare at registrene kobler dem sammen.</p>
+    <p><button type="button" class="ghost" id="kartBack">← Tilbake til oversikten</button></p>`;
     return;
   }
   const n = KS.focus && g.nodes.get(KS.focus);
   if (!n) {
-    const s = strongest(g, 8);
-    side.innerHTML = `<div class="kicker">Oversikt</div><h2>${nf(g.nodes.size)} personer og selskaper, ${nf(g.edges.length)} koblinger</h2><p class="meta">Kartet viser nå de selskapene der flest ulike tråder møtes. Trykk på en prikk eller et navn for å se alle koblingene.</p><ul>${s.map(x => `<li><i style="background:${kColor(x)}"></i><div class="grow"><button type="button" data-kf="${esc(x.key)}">${esc(x.navn)}</button><div class="meta">${esc(kTags(g, x).slice(0, 3).join(' · '))}</div></div></li>`).join('')}</ul>${JUD ? '' : '<p class="meta">Henter dommerne …</p>'}`;
+    const s = strongest(g, 6), cnt = {}; for (const x of g.nodes.values()) cnt[x.t] = (cnt[x.t] || 0) + 1;
+    const since = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10), fresh = g.edges.filter(e => e.d && e.d >= since && e.d <= new Date().toISOString().slice(0, 10) && !KSTRUCT.has(e.k)).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 8);
+    side.innerHTML = `<div class="kicker">Oversikt</div><h2>${nf(g.nodes.size)} personer, selskaper og institusjoner, ${nf(g.edges.length)} koblinger</h2>
+    <p class="meta">${Object.entries(KT).filter(([t]) => cnt[t]).map(([t, [l]]) => `${nf(cnt[t])} ${esc(l.toLowerCase())}`).join(' · ')}</p>
+    <p class="meta">Kartet viser nå ${KS.more ? 'de 120' : 'de 40'} selskapene der flest ulike tråder møtes. Trykk på en prikk eller et navn for å se alle koblingene, eller finn veien mellom to navn.</p>
+    <h3>Der flest tråder møtes</h3><ul>${s.map(x => li(x, esc(kTags(g, x).slice(0, 3).join(' · ')))).join('')}</ul>
+    ${fresh.length ? `<h3>Nye koblinger siste 30 dager</h3><ul>${fresh.map(e => li(e.b.t === 'sel' ? e.a : e.b, `${esc(KE[e.k][0])}: ${esc(e.b.t === 'sel' ? e.b.navn : e.a.navn)}, ${esc(e.label)}`)).join('')}</ul>` : ''}
+    ${JUD ? '' : '<p class="meta">Henter dommerne …</p>'}`;
     return;
   }
-  const L = [...(g.adj.get(n.key) || [])].sort((a, b) => b.w - a.w);
-  const other = e => e.a.key === n.key ? e.b : e.a;
-  side.innerHTML = `<div class="kicker">${({ pol: 'Politiker', sel: 'Selskap', stat: 'Eier', fond: 'Fond', eier: 'Stor eier', dom: 'Dommer', parti: 'Parti', pers: 'Svingdøra' })[n.t]}</div>
-  <h2>${esc(n.navn)}</h2><p class="meta">${esc([n.rolle, n.parti && n.t === 'pol' ? pname(n.parti) : '', n.tick].filter(Boolean).join(' · '))}</p>
-  ${n.href ? `<p><a class="btn" href="${hashLink(n.href)}" style="min-height:36px;font-size:14.5px">Åpne siden →</a></p>` : ''}
-  <p class="meta">${L.length} ${L.length === 1 ? 'kobling' : 'koblinger'}${kTags(g, n).length ? ': ' + esc(kTags(g, n).join(', ')) : ''}.</p>
-  <ul>${L.slice(0, 60).map(e => { const m = other(e); return `<li><i style="background:${kColor(m)}"></i><div class="grow"><button type="button" data-kf="${esc(m.key)}">${esc(m.navn)}</button><div class="meta">${esc(KE[e.k][0])}: ${esc(e.label)}</div></div></li>`; }).join('')}</ul>${L.length > 60 ? `<p class="meta">Og ${L.length - 60} til.</p>` : ''}
+  const L = [...(g.adj.get(n.key) || [])].filter(e => KS.kinds.has(e.k));
+  const other = e => e.a.key === n.key ? e.b : e.a, groups = Object.keys(KE).map(k => [k, L.filter(e => e.k === k).sort((a, b) => b.w - a.w || (b.d || '').localeCompare(a.d || '') || other(a).navn.localeCompare(other(b).navn, 'nb'))]).filter(([, l]) => l.length);
+  const tags = kTags(g, n);
+  side.innerHTML = `<div class="kicker">${esc(KT[n.t][3])}</div>
+  <h2>${esc(n.navn)}</h2><p class="meta">${esc([n.t !== 'sel' && n.t !== 'dep' ? n.rolle : '', n.parti && n.t === 'pol' ? pname(n.parti) : '', n.tick].filter(Boolean).join(' · '))}</p>
+  ${kFacts(g, n)}
+  <p class="kbtn2">${n.href ? `<a class="btn" href="${hashLink(n.href)}">Åpne siden →</a>` : ''}<button type="button" class="ghost" data-kvei="${esc(n.key)}">Finn veien til …</button></p>
+  <p class="meta">${pl(L.length, 'kobling', 'koblinger')}${tags.length ? ': ' + esc(tags.join(', ')) : ''}.</p>
+  ${groups.map(([k, l]) => `<h3><i${KE[k][2] ? ' class="dash"' : ''} style="border-color:${KE[k][1] === 'currentColor' ? 'var(--ink2)' : KE[k][1]}"></i>${esc(KE[k][0])} <span class="meta">${l.length}</span></h3><ul>${l.slice(0, 40).map(e => li(other(e), esc(e.label))).join('')}</ul>${l.length > 40 ? `<p class="meta">Og ${l.length - 40} til.</p>` : ''}<p class="ksrc">Kilde: ${esc(KE[k][3])}</p>`).join('')}
   <p><button type="button" class="ghost" id="kartBack">← Tilbake til oversikten</button></p>`;
+}
+/** Alle koblingene som CSV (åpner i Excel og Google Sheets). */
+function kartCsv() {
+  const g = kartGraph(), c = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const rows = [['fra', 'fra_type', 'til', 'til_type', 'kobling', 'detaljer', 'dato', 'kilde'], ...g.edges.map(e => [e.a.navn, KT[e.a.t][3], e.b.navn, KT[e.b.t][3], KE[e.k][0], e.label, e.d || '', KE[e.k][3]])];
+  const blob = new Blob(['﻿' + rows.map(r => r.map(c).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `maktkartet-koblinger-${new Date().toISOString().slice(0, 10)}.csv`; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+/** Hold over en prikk: naboene lyser opp og et kort viser hva det er. Hold over en strek: hva koblingen betyr. */
+function kHover(el) {
+  const svg = $('kartSvg')?.querySelector('svg'); if (!svg) return;
+  for (const x of svg.querySelectorAll('.nb')) x.classList.remove('nb'); svg.classList.remove('hov');
+  if (!el) { peekHide(60); return; }
+  const g = kartGraph();
+  if (el.dataset.k) {
+    const n = g.nodes.get(el.dataset.k); if (!n) return;
+    const near = new Set([n.key, ...(g.adj.get(n.key) || []).map(e => e.a.key === n.key ? e.b.key : e.a.key)]);
+    svg.classList.add('hov'); for (const x of svg.querySelectorAll('.nd[data-k]')) if (near.has(x.dataset.k)) x.classList.add('nb');
+    for (const x of svg.querySelectorAll('line[data-a]')) if (x.dataset.a === n.key || x.dataset.b === n.key) x.classList.add('nb');
+    const tags = kTags(g, n);
+    peekHtml(`<div class="pk-h"><i class="sh ${KT[n.t][2]}" style="--c:${kColor(n)}"></i><div><b>${esc(n.navn)}</b><div class="meta">${esc([KT[n.t][3], n.t === 'pol' && n.parti ? pname(n.parti) : '', n.t !== 'pol' && n.t !== 'sel' ? n.rolle : ''].filter(Boolean).join(' · '))}</div></div></div>${tags.length ? `<p class="pk-x">${esc(tags.slice(0, 5).join(' · '))}</p>` : ''}<div class="pk-n"><span><b>${nf(n.deg)}</b> ${n.deg === 1 ? 'kobling' : 'koblinger'}</span></div><div class="pk-hint">Klikk for alle koblingene</div>`, el.querySelector('circle,rect,path') || el, 'link');
+  } else if (el.dataset.e != null) {
+    const e = KS.sub?.E?.[+el.dataset.e]; if (!e) return;
+    svg.classList.add('hov'); for (const x of svg.querySelectorAll('.nd[data-k]')) if (x.dataset.k === e.a.key || x.dataset.k === e.b.key) x.classList.add('nb');
+    for (const x of svg.querySelectorAll('line[data-a]')) if (x.dataset.a === e.a.key && x.dataset.b === e.b.key) x.classList.add('nb');
+    peekHtml(`<div class="pk-e"><b>${esc(e.a.navn)}</b> → <b>${esc(e.b.navn)}</b></div><p class="pk-x"><i class="kli${KE[e.k][2] ? ' dash' : ''}" style="border-color:${e.c || (KE[e.k][1] === 'currentColor' ? 'var(--ink2)' : KE[e.k][1])}"></i>${esc(KE[e.k][0])}: ${esc(e.label)}</p><div class="pk-hint">Kilde: ${esc(KE[e.k][3])}</div>`, el, 'link');
+  }
 }
 function kartWire() {
   const box = $('kartSvg'), setVB = () => box.querySelector('svg')?.setAttribute('viewBox', KS.vb.map(x => x.toFixed(1)).join(' '));
-  const go = k => { KS.q = ''; $('kartQ').value = ''; if (location.hash !== '#kart-' + k) location.hash = 'kart-' + k; else kartView(k); };
+  const go = k => { KS.q = ''; $('kartQ').value = ''; KS.depth = 1; if (location.hash !== '#kart-' + k) location.hash = 'kart-' + k; else kartView(k); };
   $('v-kart').addEventListener('click', e => {
-    const f = e.target.closest('[data-kf]'); if (f) { go(f.dataset.kf); return; }
-    const nd = e.target.closest('.nd[data-k]'); if (nd && !box.dataset.moved) { go(nd.dataset.k); return; }
-    if (e.target.id === 'kartBack' || e.target.id === 'kartAll') { KS.q = ''; $('kartQ').value = ''; location.hash = 'kart'; return; }
+    const f = e.target.closest('[data-kf]'); if (f) { e.preventDefault(); go(f.dataset.kf); return; }
+    const nd = e.target.closest('.nd[data-k]'); if (nd && !box.dataset.moved) { kHover(null); go(nd.dataset.k); return; }
+    if (e.target.id === 'kartBack' || e.target.id === 'kartAll') { KS.q = ''; $('kartQ').value = ''; KS.more = false; location.hash = 'kart'; return; }
+    if (e.target.id === 'kartMore') { if (KS.focus) KS.depth = KS.depth > 1 ? 1 : 2; else KS.more = !KS.more; kartRender(); return; }
+    if (e.target.id === 'kartCsv') { kartCsv(); return; }
+    const kv = e.target.closest('[data-kvei]'); if (kv) { const n = kartGraph().nodes.get(kv.dataset.kvei); $('kvA').value = n?.navn || ''; $('kvB').value = ''; $('kvB').focus(); $('kartVei').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+    const ka = e.target.closest('[data-kall]'); if (ka) { if (ka.dataset.kall === '1') { KS.types = new Set(Object.keys(KT)); KS.kinds = new Set(Object.keys(KE)); } else { KS.types = new Set(Object.keys(KT).filter(t => !['kom', 'parti'].includes(t))); KS.kinds = new Set(Object.keys(KE).filter(k => !KWEAK.has(k) && k !== 'svingdor')); } kartFilters(); kartRender(); return; }
     const z = e.target.closest('[data-z]'); if (z) { const s = +z.dataset.z; if (!s) KS.vb = [0, 0, KS.W, KS.H]; else { const [x, y, w, h] = KS.vb, nw = w / s, nh = h / s; KS.vb = [x + (w - nw) / 2, y + (h - nh) / 2, nw, nh]; } setVB(); }
   });
   $('v-kart').addEventListener('keydown', e => { const nd = e.target.closest?.('.nd[data-k]'); if (nd && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); go(nd.dataset.k); } });
+  $('v-kart').addEventListener('focusin', e => { const nd = e.target.closest?.('.nd[data-k]'); if (nd) kHover(nd); });
+  $('v-kart').addEventListener('focusout', e => { if (e.target.closest?.('.nd[data-k]')) kHover(null); });
   $('kartQ').addEventListener('input', () => { KS.q = $('kartQ').value; kartSide(); });
   $('kartQ').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('kartSide').querySelector('[data-kf]')?.click(); } });
-  $('v-kart').addEventListener('change', e => { const t = e.target.dataset.kt; if (!t) return; e.target.checked ? KS.types.add(t) : KS.types.delete(t); kartRender(); });
+  $('kartVei').addEventListener('submit', e => {
+    e.preventDefault(); const a = kFind($('kvA').value), b = kFind($('kvB').value);
+    if (!a || !b) { $('kartSide').innerHTML = `<div class="kicker">Finn veien</div><h2>Fant ikke ${!a ? `«${esc($('kvA').value)}»` : `«${esc($('kvB').value)}»`} i kartet</h2><p class="meta">Skriv et navn slik det står i kartet. Forslagene dukker opp mens du skriver.</p>`; return; }
+    KS.q = ''; $('kartQ').value = ''; location.hash = `kart-${a.key}~${b.key}`;
+  });
+  $('v-kart').addEventListener('change', e => { const t = e.target.dataset.kt, k = e.target.dataset.ke; if (t) e.target.checked ? KS.types.add(t) : KS.types.delete(t); else if (k) e.target.checked ? KS.kinds.add(k) : KS.kinds.delete(k); else return; kartRender(); });
+  // Hold over (mus): prikker og streker
+  box.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; const el = e.target.closest('.nd[data-k],line.hit'); if (el) kHover(el); });
+  box.addEventListener('pointerout', e => { if (e.pointerType === 'touch') return; const el = e.target.closest('.nd[data-k],line.hit'); if (el && !el.contains(e.relatedTarget)) kHover(null); });
   // Flytt og zoom
   let drag = null;
   box.addEventListener('pointerdown', e => { if (e.target.closest('.kart-zoom')) return; drag = { x: e.clientX, y: e.clientY, vb: [...KS.vb] }; box.dataset.moved = ''; });
-  addEventListener('pointermove', e => { if (!drag) return; const r = box.getBoundingClientRect(), sx = drag.vb[2] / r.width, sy = drag.vb[3] / r.height, dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) box.dataset.moved = '1'; KS.vb = [drag.vb[0] - dx * sx, drag.vb[1] - dy * sy, drag.vb[2], drag.vb[3]]; setVB(); });
+  addEventListener('pointermove', e => { if (!drag) return; const r = box.getBoundingClientRect(), sx = drag.vb[2] / r.width, sy = drag.vb[3] / r.height, dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) { box.dataset.moved = '1'; kHover(null); } KS.vb = [drag.vb[0] - dx * sx, drag.vb[1] - dy * sy, drag.vb[2], drag.vb[3]]; setVB(); });
   for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => { drag = null; setTimeout(() => { box.dataset.moved = ''; }, 0); });
   box.addEventListener('wheel', e => { e.preventDefault(); const r = box.getBoundingClientRect(), s = e.deltaY < 0 ? 1.15 : 1 / 1.15, [x, y, w, h] = KS.vb, px = x + (e.clientX - r.left) / r.width * w, py = y + (e.clientY - r.top) / r.height * h; KS.vb = [px - (px - x) / s, py - (py - y) / s, w / s, h / s]; setVB(); }, { passive: false });
 }
@@ -609,11 +901,11 @@ function homeMap() {
   const g = kartGraph(), box = $('homeMap'); if (!box) return;
   const top = strongest(g, 6).slice(1);
   if (!top.length) { box.innerHTML = '<p class="meta">Kartet bygges når dataene er hentet.</p>'; return; }
-  const { N, E } = kSubset(g, null, new Set(['pol', 'sel', 'stat', 'fond', 'parti']));
+  const { N, E } = kSubset(g, null, new Set(['pol', 'sel', 'stat', 'fond', 'parti', 'dep']), { kinds: new Set(Object.keys(KE).filter(k => !KWEAK.has(k))) });
   const sN = N.slice(0, 70), keep = new Set(sN.map(n => n.key)), sE = E.filter(e => keep.has(e.a.key) && keep.has(e.b.key));
   const at = kLayout(sN, sE, 640, 400), min = [...sN].map(n => n.deg).sort((a, b) => b - a)[Math.min(sN.length - 1, 8)] || 0;
   box.innerHTML = `<a href="#kart" aria-label="Åpne kartet">${kSvg(sN, sE, at, 640, 400, { link: true, lab: n => n.deg >= min || n.t === 'stat' })}</a>
-  <div><p class="meta" style="margin:0 0 6px">Flere selskaper der mange tråder møtes: staten, fond, politikere, dommere og partipenger.</p><ol>${top.map(x => `<li><a href="#kart-${esc(x.key)}">${esc(x.navn)}</a><div class="meta">${esc(kTags(g, x).slice(0, 3).join(' · '))}</div></li>`).join('')}</ol></div>`;
+  <div><p class="meta" style="margin:0 0 6px">Flere selskaper der mange tråder møtes: staten, fond, politikere, dommere, innsidere og partipenger.</p><ol>${top.map(x => `<li><a href="#kart-${esc(x.key)}">${esc(x.navn)}</a><div class="meta">${esc(kTags(g, x).slice(0, 3).join(' · '))}</div></li>`).join('')}</ol></div>`;
 }
 
 /* ---------- ansvar og retting ---------- */
@@ -686,8 +978,8 @@ function peekCard(href, tap = false) {
 }
 let peekT = 0, peekOn = null, lastPtr = 'mouse';
 /** Flytende kort ved siden av et element (mus og tastatur). Holder seg innenfor vinduet. */
-function peekFloat(href, el, mode = 'link') {
-  const html = peekCard(href); if (!html) return;
+function peekFloat(href, el, mode = 'link') { const html = peekCard(href); if (html) peekHtml(html, el, mode); }
+function peekHtml(html, el, mode = 'link') {
   clearTimeout(peekT);
   let box = $('peek'); if (!box) { box = document.createElement('div'); box.id = 'peek'; box.className = 'peek'; box.setAttribute('aria-hidden', 'true'); document.body.append(box); }
   box.innerHTML = html; box.hidden = false; peekOn = el;
