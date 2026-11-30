@@ -35,3 +35,13 @@ test('arkiv: gamle handler gir ikke varsler om «nytt»', () => {
   const out = diff({ reps: [rep], trades: [] }, { reps: [rep], trades: [{ rep: 'MARNIL', d: '2023-12-29', k: 'K', sel: 'Frontline', ant: 31, arkiv: 1 }] });
   assert.equal(out.length, 0);
 });
+
+test('forrige periode: representanter som ikke sitter nå, bare fødselsår', async () => {
+  const { formerReps } = await import('../src/stortinget.js');
+  const L = formerReps([
+    { id: 'AAA', fornavn: 'Ola', etternavn: 'Nordmann', foedselsdato: '/Date(31532400000+0100)/', parti: { id: 'H' }, fylke: { navn: 'Oslo' } },
+    { id: 'BBB', fornavn: 'Kari', etternavn: 'Sitter', foedselsdato: '/Date(0)/' },
+    { id: 'AAA', fornavn: 'Ola', etternavn: 'Nordmann' },
+  ], new Set(['BBB']));
+  assert.deepEqual(L, [{ id: 'AAA', navn: 'Ola Nordmann', parti: 'H', fylke: 'Oslo', fodt: 1971 }]);
+});

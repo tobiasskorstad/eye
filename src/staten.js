@@ -16,14 +16,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const readJson = async f => { try { return JSON.parse(await fs.readFile(f, 'utf8')); } catch { return null; } };
 
 /** Styreleder og daglig leder er offentlige roller i statens selskaper. Andre styremedlemmer (bl.a. ansattevalgte)
- *  tas bare med hvis de er stortingsrepresentanter. Fødselsdato brukes bare til å kjenne igjen representanter. */
+ *  tas bare med hvis de er stortingsrepresentanter. Av fødselsdatoen beholdes bare året, til kobling mot Aksjonærregisteret. */
 export function leaders(roles, repIdx = new Map()) {
   const out = [], seen = new Set();
   for (const r of roles || []) {
     const navn = `${r.fornavn} ${r.etternavn}`.replace(/\s+/g, ' ').trim(), rep = repIdx.get(`${r.fodselsdato}|${normName(r.etternavn)}`) || null;
     if (!/^(Styrets leder|Daglig leder|Administrerende direktør)/i.test(r.rolle) && !rep) continue;
     const k = navn + '|' + r.rolle; if (seen.has(k)) continue; seen.add(k);
-    out.push({ navn, rolle: r.rolle, ...(rep ? { rep } : {}) });
+    const fodt = Number(String(r.fodselsdato || '').slice(0, 4)) || 0;
+    out.push({ navn, rolle: r.rolle, ...(rep ? { rep } : {}), ...(fodt > 1900 ? { fodt } : {}) });
   }
   return out;
 }
@@ -56,9 +57,9 @@ export async function fetchStaten({ warnings = [], repIdx = new Map(), people = 
   let n = 0;
   for (const s of eier?.selskaper || []) {
     const c = cache.roller[s.nr];
-    if (c && now - c.t < 7 * DAY) continue;
+    if (c && c.v === 2 && now - c.t < 7 * DAY) continue;
     if (n++ >= 80) break;
-    try { cache.roller[s.nr] = { t: now, l: leaders(await getPersonRoles(s.nr), repIdx) }; }
+    try { cache.roller[s.nr] = { v: 2, t: now, l: leaders(await getPersonRoles(s.nr), repIdx) }; }
     catch (e) { warnings.push(`Roller for ${s.navn} feilet: ${e.message}`); }
     if (config.delayMs) await sleep(config.delayMs);
   }

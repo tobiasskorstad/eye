@@ -22,7 +22,10 @@ const head = csp => `<meta http-equiv="Content-Security-Policy" content="${csp}"
 
 const data = JSON.parse(await fs.readFile(dataFile, 'utf8'));
 if (!Array.isArray(data.reps) || data.reps.length < 150) throw new Error('data ser ufullstendige ut – publiserer ikke');
-if (/"f(o|oe)dselsdato"/i.test(JSON.stringify(data)) || data.reps.some(r => r.fodt && !/^\d{4}$/.test(String(r.fodt)))) throw new Error('fødselsdatoer i offentlige data – publiserer ikke');
+// Bare fødselsår (til kobling mot Aksjonærregisteret), aldri full fødselsdato
+const births = [...data.reps.map(r => r.fodt), ...(data.pep?.regjering || []).map(g => g.fodt), ...(data.forrige?.reps || []).map(r => r.fodt),
+  ...(data.staten?.eierskap?.selskaper || []).flatMap(s => (s.ledere || []).map(l => l.fodt))];
+if (/"f(o|oe)dselsdato"/i.test(JSON.stringify(data)) || births.some(v => v && !/^\d{4}$/.test(String(v)))) throw new Error('fødselsdatoer i offentlige data – publiserer ikke');
 if (Object.values(data.profiler || {}).some(p => /\b(født|born)\b[^.]{0,40}\d{4}/i.test(p.wiki?.tekst || ''))) throw new Error('fødselsdato i Wikipedia-omtale – publiserer ikke');
 
 await fs.rm(out, { recursive: true, force: true });

@@ -5,6 +5,7 @@
 import { config } from './config.js';
 import { getJson, getText, getBuffer, allowHosts } from './http.js';
 import { pdfToText, norm, publicEntry, parseTrades } from './register.js';
+import { parseMsDate, isoDateOslo } from './stortinget.js';
 
 const REGJ_PAGE = 'https://www.regjeringen.no/no/om-regjeringa/verv-og-okonomiske-interesser/id3025637/';
 allowHosts([REGJ_PAGE]);
@@ -14,6 +15,7 @@ export async function fetchGovernment() {
   return (d?.regjeringsmedlemmer_liste || []).map(x => ({
     id: x.id, navn: `${x.fornavn} ${x.etternavn}`.trim(), fornavn: x.fornavn, etternavn: x.etternavn,
     tittel: x.tittel || x.verv || 'Statsråd', dep: x.departement || '', parti: x.parti?.id || '',
+    fodt: x.foedselsdato ? Number(isoDateOslo(parseMsDate(x.foedselsdato)).slice(0, 4)) || 0 : 0, // bare året, til kobling mot Aksjonærregisteret
   }));
 }
 
@@ -74,7 +76,7 @@ export async function fetchStatssekRegister() {
 export function buildPep(gov, entries, statssek, kilder) {
   const trades = [], regjering = [];
   for (const { g, e } of governmentEntries(gov, entries)) {
-    regjering.push({ id: g.id, navn: g.navn, tittel: g.tittel, dep: g.dep, parti: g.parti, reg: e ? publicEntry(e) : null });
+    regjering.push({ id: g.id, navn: g.navn, tittel: g.tittel, dep: g.dep, parti: g.parti, ...(g.fodt ? { fodt: g.fodt } : {}), reg: e ? publicEntry(e) : null });
     if (e) for (const t of parseTrades(e)) trades.push({ pep: g.id, ...t });
   }
   return { regjering, statssek: statssek || [], trades, kilder, forskrift: 'https://www.regjeringen.no/no/dokumenter/forskrift-om-stillinger-og-funksjoner-som-medforer-status-som-politisk-eksponert-person/id3173733/' };

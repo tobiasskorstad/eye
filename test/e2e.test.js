@@ -107,7 +107,7 @@ test('profiler: offisielle bilder, kontrollert Wikipedia-omtale uten fødselsdat
   assert.equal(pub.oljefondet.budsjett.bruk, 608.4);
   // statens eierskap, Folketrygdfondet, Karantenenemnda
   const eq = pub.staten.eierskap.selskaper.find(s => s.nr === '923609016');
-  assert.equal(eq.andel, 67); assert.deepEqual(eq.ledere, [{ navn: 'Jon Erik Reinhardsen', rolle: 'Styrets leder' }], 'bare styreleder/daglig leder, ikke ansattevalgte');
+  assert.equal(eq.andel, 67); assert.deepEqual(eq.ledere, [{ navn: 'Jon Erik Reinhardsen', rolle: 'Styrets leder', fodt: 1956 }], 'bare styreleder/daglig leder, ikke ansattevalgte');
   assert.equal(pub.staten.ftf.aksjer[0].navn, 'Equinor'); assert.equal(pub.staten.ftf.aksjer[0].eier, 3.56);
   assert.ok(pub.staten.karantene.vedtak.length > 300);
   assert.ok(!JSON.stringify(pub.staten).includes('1956-01-01'), 'ingen fødselsdatoer');

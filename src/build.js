@@ -148,6 +148,19 @@ export async function buildData() {
     log('arkivert register', a.trades.length, 'handler,', a.tidligere.length, 'tidligere politikere');
   } catch (e) { warnings.push('Arkivert register feilet: ' + e.message); }
 
+  // 3b3. Representantene i forrige periode: navn og fødselsår, så aksjene deres per 31.12 kan kobles (Aksjonærregisteret)
+  let forrige = previous?.forrige || null;
+  const perNavn = config.registerArkiv?.[0]?.periode || '';
+  if (perNavn) {
+    try {
+      const list = await st.fetchPeriodReps(perNavn.replace('–', '-'), new Set(reps.map(r => r.id)));
+      if (list.length > 30) forrige = { periode: perNavn, reps: list };
+      log('forrige periode', list.length, 'representanter som ikke sitter nå');
+    } catch (e) { warnings.push('Representantene i forrige periode feilet: ' + e.message); }
+  }
+  // Statsråder som mangler fødselsår i regjeringslisten: bruk Stortingets opplysninger fra forrige periode
+  for (const g of pep?.regjering || []) if (!g.fodt) { const r = forrige?.reps?.find(x => x.id === g.id); if (r?.fodt) g.fodt = r.fodt; }
+
   // 3c. Innsidehandel på Oslo Børs (alle styremedlemmer og toppledere i børsselskaper)
   let innside = previous?.innside || [];
   try {
@@ -304,7 +317,7 @@ export async function buildData() {
   const bio = {};
   for (const [id, b] of Object.entries({ ...bios, ...govBios })) { const c = st.compactBio(b); if (c) bio[id] = c; }
   const godtgjoring = await readJson(path.join(config.contentDir, 'godtgjoring.json'));
-  // Aksjonærregisteret: bare politikernes aksjer, laget lokalt med tools/aksjonaer.js (rådataene er aldri i repoet)
+  // Aksjonærregisteret: bare aksjene til personer med offentlig makt, laget lokalt med tools/aksjonaer.js (rådataene er aldri i repoet)
   const aksjonaer = await readJson(path.join(config.contentDir, 'aksjonaerer.json'));
 
   // 7. Lagre: offentlig fil uten fødselsdatoer; intern fil for live-matching
@@ -312,7 +325,7 @@ export async function buildData() {
   const pub = {
     hentet: new Date().toISOString(), regDato, regUrl, sessions, parti, kom,
     reps: reps.map(({ fodselsdato, fornavn, etternavn, ...r }) => r),
-    trades, tidligere, aksjonaer, cos, pep, innside, flagging, aksjer, regnskap, profiler, partier, stemmer, lofter, faktasjekk, tall, dummies, partifin, fiskeri, short, dommere, oljefondet, staten, medier, kopier, bio, godtgjoring, warnings, byggetid: Math.round((Date.now() - t0) / 1000),
+    trades, tidligere, forrige, aksjonaer, cos, pep, innside, flagging, aksjer, regnskap, profiler, partier, stemmer, lofter, faktasjekk, tall, dummies, partifin, fiskeri, short, dommere, oljefondet, staten, medier, kopier, bio, godtgjoring, warnings, byggetid: Math.round((Date.now() - t0) / 1000),
   };
   pub.endringer = merge(previous?.endringer, diff(previous, pub));
   await writeJsonAtomic(files.internal(), internal);

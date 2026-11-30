@@ -45,6 +45,11 @@ test('publisering: stopper fødselsdatoer og ufullstendige data', () => {
   assert.equal(run({ reps: reps.slice(0, 10) }), false);
   assert.equal(run({ reps: [...reps.slice(1), { ...reps[0], fodselsdato: '1980-01-01' }] }), false);
   assert.equal(run({ reps: [...reps.slice(1), { ...reps[0], fodt: '01.01.1980' }] }), false);
+  // fødselsår er greit for statsråder, tidligere representanter og ledere i statens selskaper, full dato er det ikke
+  assert.equal(run({ reps, pep: { regjering: [{ id: 'G', navn: 'Gro Gro', tittel: 'Statsråd', parti: 'A', fodt: 1960 }] }, forrige: { reps: [{ id: 'F', fodt: 1970 }] }, staten: { eierskap: { selskaper: [{ navn: 'S AS', nr: '911111111', ledere: [{ navn: 'L', rolle: 'Daglig leder', fodt: 1965 }] }] } } }), true);
+  assert.equal(run({ reps, pep: { regjering: [{ id: 'G', fodt: '1960-03-02' }] } }), false);
+  assert.equal(run({ reps, forrige: { reps: [{ id: 'F', fodt: '02.03.1970' }] } }), false);
+  assert.equal(run({ reps, staten: { eierskap: { selskaper: [{ ledere: [{ navn: 'L', fodt: '1965-01-01' }] }] } } }), false);
 });
 
 test('server henter bare fra kjente kilder (SSRF-vern)', async () => {
