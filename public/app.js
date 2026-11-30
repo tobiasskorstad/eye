@@ -404,6 +404,8 @@ const KE = {
 // og koster mer når vi finner veien mellom to noder (ellers henger alle sammen gjennom partiet sitt)
 const KSTRUCT = new Set(['forvalter', 'statsrad', 'parti', 'komite', 'leder', 'medie', 'stotte']);
 const KWEAK = new Set(['parti', 'komite']);
+// Markedskoblinger (innsidere, shortsalg, flaggede eiere) teller mindre enn politiske og statlige koblinger
+const KMARKET = new Set(['innside', 'short', 'flagg']);
 const ORGNAME = /\b(AS|ASA|AB|ApS|A\/S|Oyj|LLC|LLP|L\.?P\.?|Ltd|Limited|plc|Inc|Corp|N\.V\.|S\.A\.|SA|SE|GmbH|AG|Fund|Funds|Fond|Fondet|Bank|Banken|Capital|Partners|Partnership|Management|Holding|Holdings|Invest|Investment|Investments|Group|Trust|Securities|Asset|Kapital|Pensjon|Pension|Forsikring|Stiftelse|Stiftelsen|Kommune|Fylkeskommune|Staten)\b/i;
 // Eiere av medier som er organisasjoner (ikke privatpersoner)
 const MEDIEORG = /stiftelse|media\b|medier\b|mediehus|forlag|forbund|forening|organisasjon|kirke|misjon|presse|konsern|kommune|\bparti(et)?\b|\w{3,}lag(et)?\b/i;
@@ -514,7 +516,8 @@ function kartGraph(withJudges = !!JUD) {
       const last = [...l].sort((a, b) => b.d.localeCompare(a.d))[0], rolle = last.rolle || '';
       if (/close|nærstående|related|associate|spouse|ektefelle/i.test(rolle)) continue;
       const pid = Array.isArray(x.pol) ? x.pol.find(q => q.ref && byId[q.ref] && q.navn === x.navn)?.ref : null;
-      const p = (pid && polNode(pid)) || node('i-' + x.s, 'ins', x.navn, { href: '#person-' + x.s, rolle });
+      // Samme person kan være leder i et statlig selskap (f.eks. konsernsjefen i Equinor): én prikk
+      const p = (pid && polNode(pid)) || nodes.get('m-leder-' + x.s) || node('i-' + x.s, 'ins', x.navn, { href: '#person-' + x.s, rolle });
       const kj = l.filter(i => i.k === 'K').length, so = l.filter(i => i.k === 'S').length, v = sum(l);
       edge(p, coNode(last.sel), 'innside', `${rolle ? rolle + ': ' : ''}${l.length} ${l.length === 1 ? 'handel' : 'handler'}${kj && !so ? ' (kjøp)' : so && !kj ? ' (salg)' : ''}${v ? `, ${kr(v)} kr` : ''}, sist ${sdate(last.d)}`, Math.min(3, l.length), { d: last.d });
     }
@@ -547,13 +550,13 @@ function kartGraph(withJudges = !!JUD) {
   const adj = new Map([...nodes.keys()].map(k => [k, []]));
   for (const e of E) { adj.get(e.a.key).push(e); adj.get(e.b.key).push(e); }
   // Antall «ekte» koblinger (uten parti og komité), til størrelse og rangering
-  for (const n of nodes.values()) { n.sdeg = adj.get(n.key).filter(e => !KWEAK.has(e.k)).length; n.sk2 = new Set([...n.kinds].filter(k => !KSTRUCT.has(k))).size; }
+  for (const n of nodes.values()) { n.sdeg = adj.get(n.key).filter(e => !KWEAK.has(e.k)).length; n.sk2 = [...n.kinds].filter(k => !KSTRUCT.has(k) && !KMARKET.has(k)).length; n.sk3 = [...n.kinds].filter(k => KMARKET.has(k)).length; }
   return (G = { nodes, edges: E, adj, jud: withJudges });
 }
 /** Hvor mye som møtes i et selskap: antall ulike slags koblinger teller mest. */
-const kScore = n => n.sk2 * 10 + Math.min(n.sdeg, 30);
+const kScore = n => n.sk2 * 10 + n.sk3 * 4 + Math.min(n.sdeg, 30);
 function strongest(g, n = 12) {
-  return [...g.nodes.values()].filter(x => x.t === 'sel' && x.sk2 >= 2).sort((a, b) => kScore(b) - kScore(a) || b.deg - a.deg).slice(0, n);
+  return [...g.nodes.values()].filter(x => x.t === 'sel' && x.sk2 >= 1 && x.sk2 + x.sk3 >= 2).sort((a, b) => kScore(b) - kScore(a) || b.deg - a.deg).slice(0, n);
 }
 const pl = (n, en, fl) => `${nf(n)} ${n === 1 ? en : fl}`;
 /** Kort beskrivelse av hva som møtes i en node, f.eks. «Staten 67 % · 3 politikere har handlet». */
@@ -647,10 +650,11 @@ function kSubset(g, focus, types, { kinds = null, depth = 1, n = 40, cap = 170 }
     const lim = depth > 1 ? 240 : 90;
     if (depth > 1 || keep.size < 40) for (const m of one) { if (KHUB(m.t) || (depth < 2 && m.deg > 25)) continue; for (const x of nb(m.key)) { if (keep.size >= lim) break; if (depth < 2 && KHUB(x.t) && !keep.has(x.key)) continue; keep.add(x.key); } }
   } else {
-    for (const c of strongest(g, n)) { if (!okN(c)) continue; keep.add(c.key); for (const m of nb(c.key)) if (m.t !== 'ins' || n > 40) keep.add(m.key); if (keep.size > cap) break; }
+    // Oversikten: uten innsidere og shortposisjoner, så de politiske og statlige trådene synes (de kommer med på «Vis mer»)
+    for (const c of strongest(g, n)) { if (!okN(c)) continue; keep.add(c.key); for (const e of (g.adj.get(c.key) || []).filter(okE)) { if (n <= 40 && (e.k === 'innside' || e.k === 'short')) continue; const m = e.a.key === c.key ? e.b : e.a; if (okN(m)) keep.add(m.key); } if (keep.size > cap) break; }
   }
   const N = [...keep].map(k => g.nodes.get(k)).filter(x => x && okN(x));
-  const E = g.edges.filter(e => okE(e) && keep.has(e.a.key) && keep.has(e.b.key) && okN(e.a) && okN(e.b) && (!KWEAK.has(e.k) || focus));
+  const E = g.edges.filter(e => okE(e) && keep.has(e.a.key) && keep.has(e.b.key) && okN(e.a) && okN(e.b) && (!KWEAK.has(e.k) || focus) && (focus || n > 40 || (e.k !== 'innside' && e.k !== 'short')));
   return { N, E };
 }
 /** Korteste vei mellom to noder. Store knutepunkter og parti/komité koster mer, så veien går gjennom konkrete forbindelser. */
@@ -777,7 +781,7 @@ function kFacts(g, n) {
     if (s) add('Staten eier', `${pctx(s.andel)}${s.dep ? ', forvaltet av ' + esc(depShort(s.dep)) : ''}`);
     const hb = (D.fiskeri?.havbruk?.eiere || []).find(x => x.nr === n.nr); if (hb) add('Havbruk', `${nf(hb.n)} tillatelser${hb.mtb ? `, ${nf(hb.mtb)} tonn` : ''}`);
     const fa = (D.fiskeri?.fartoy?.eiere || []).find(x => x.nr === n.nr); if (fa) add('Fiskefartøy', nf(fa.fartoy?.length || 0));
-    const sh = (D.short?.liste || []).find(x => coKey(x.navn) === coKey(n.navn)); if (sh) add('Shortet', `${pct(sh.pst)} av aksjene (${sdate(sh.d)})`);
+    const sh = (D.short?.liste || []).find(x => coKey(x.navn) === coKey(n.navn)); if (sh?.pst > 0) add('Shortet', `${pct(sh.pst)} av aksjene (${sdate(sh.d)})`);
   } else if (n.t === 'pol' && n.id) {
     const r = byId[n.id], gv = govById[n.id];
     if (gv) add('Regjeringen', esc(gv.tittel + (gv.dep ? ', ' + gv.dep : '')));
