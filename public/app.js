@@ -82,7 +82,7 @@ function prepare(d) {
   trades.forEach(t => t.r.trades.push(t));
   govs = (D.pep?.regjering || []).map(g => ({ ...g, parti: pp(g.parti), trades: gov[g.id].trades }));
   govById = Object.fromEntries(govs.map(g => [g.id, g])); govByH = Object.fromEntries(govs.map(g => [hid(g.id), g]));
-  insiders = new Map(); stocks = new Map(); owners = new Map();
+  insiders = new Map(); stocks = new Map(); owners = new Map(); SBN.clear(); G = null; EVENTS = null;
   // Aksjer: alle selskaper med innsidehandel eller flaggemeldinger, pluss beskrivelsen fra byggeren
   const stockOf = x => { const k = slug(x.tick || x.sel); if (!k) return null; let st = stocks.get(k);
     if (!st) { const a = D.aksjer?.[x.tick || x.sel] || {}; st = { k, tick: x.tick || null, navn: x.sel, om: a.om || null, omDato: a.omDato, omU: a.omU, ins: [], flag: [], pol: [] }; stocks.set(k, st); }
@@ -831,10 +831,13 @@ async function personBrreg(x) {
 /* ---------- aksjer og eiere (Oslo Børs) ---------- */
 const coKey = s => String(s || '').toLowerCase().replace(/\((publ)\)|\b(asa|as|ab|ltd|limited|plc|sa|se|n\.v\.|inc|corp|holdings?|group)\b\.?/g, '').replace(/[^a-zæøåäö0-9]/g, '');
 /** Finn aksjesiden til et selskapsnavn fra interesseregisteret («Nordic Semiconductor» → Nordic Semiconductor ASA). */
+const SBN = new Map();
 function stockByName(n) {
   const k = coKey(n); if (k.length < 3) return null;
-  for (const st of stocks.values()) { const s2 = coKey(st.navn); if (s2 === k || (Math.min(s2.length, k.length) >= 5 && (s2.startsWith(k) || k.startsWith(s2)))) return st; }
-  return null;
+  if (SBN.has(k)) return SBN.get(k);
+  let hit = null;
+  for (const st of stocks.values()) { const s2 = st.ck ??= coKey(st.navn); if (s2 === k || (Math.min(s2.length, k.length) >= 5 && (s2.startsWith(k) || k.startsWith(s2)))) { hit = st; break; } }
+  SBN.set(k, hit); return hit;
 }
 /** Lenker børsnoterte selskaper som nevnes i fritekst (f.eks. «Telenor ASA: 132 aksjer») til aksjesidene. */
 function linkStocks(text) {
@@ -1005,13 +1008,13 @@ function nyttView() {
   if (!$('nyF')) {
     const types = [...new Set(E.map(e => e.type))];
     v.innerHTML = `<div class="kicker">Oversikt</div><h1>Siste hendelser</h1><p class="lede">Alt nytt fra registrene Maktkartet følger, samlet i én tidslinje: aksjehandler, innsidehandel, store eiere, svingdøra, spørsmål til regjeringen og faktasjekker.</p>
-    <div class="row"><select id="nyF" aria-label="Type"><option value="">Alle typer (${E.length})</option>${types.map(t => `<option>${esc(t)}</option>`).join('')}</select><select id="nyP" aria-label="Periode"><option value="7">Siste 7 dager</option><option value="30" selected>Siste 30 dager</option><option value="90">Siste 90 dager</option><option value="">Alt</option></select></div>
+    <div class="row"><select id="nyF" aria-label="Type"><option value="">Det viktigste</option><option value="*">Alt (${E.length})</option>${types.map(t => `<option>${esc(t)}</option>`).join('')}</select><select id="nyP" aria-label="Periode"><option value="7">Siste 7 dager</option><option value="30" selected>Siste 30 dager</option><option value="90">Siste 90 dager</option><option value="">Alt</option></select></div>
     <p class="meta" id="nyK"></p><ul class="ev" id="nyL"></ul>
     <p class="meta">Følg med uten konto: <a href="feed.xml">abonner på hendelsene med RSS</a>. Lenkene går til siden hos oss eller til kilden.</p>`;
     ['nyF', 'nyP'].forEach(id => $(id).addEventListener('input', nyttView));
   }
   const f = $('nyF').value, p = $('nyP').value, from = p ? new Date(Date.now() - p * DAY).toISOString().slice(0, 10) : '';
-  const L = E.filter(e => (!f || e.type === f) && (!from || e.d >= from));
+  const L = E.filter(e => (f === '*' || (!f ? e.w >= 2 : e.type === f)) && (!from || e.d >= from));
   $('nyK').textContent = `${nf(L.length)} hendelser`;
   $('nyL').innerHTML = L.slice(0, 300).map(evItem).join('') + (L.length > 300 ? `<li class="meta">Viser de 300 nyeste. Velg en type for å se flere.</li>` : '') || '<li class="empty">Ingen hendelser i perioden.</li>';
 }
