@@ -685,7 +685,7 @@ function renderRep(r) {
     sub: `${partyLink} · ${esc(r.fylke)}${r.kom.length ? ' · ' + r.kom.map(k => esc(D.kom[k] || k)).join(', ') : ''}` })}
   ${safe(() => repKort(r, g))}
   <div class="kpis"><div><b>${num(r.q)}</b><span>spørsmål til regjeringen</span></div><div><b>${r.cos.length}</b><span>selskaper og organisasjoner</span></div><div><b>${r.trades.length}</b><span>aksjehandler${sum ? `, ${kr(sum)} kr` : ''}</span></div>${om ? `<div><b>${om[0] - om[1]} av ${om[0]}</b><span>personlige voteringer${term('voteringer')}</span></div>` : ''}</div>
-  ${toc([['s-om', 'Om'], ['s-bio', 'Biografi'], r.cos.length && ['s-cos', `Selskaper (${r.cos.length})`], r.trades.length && ['s-tr', `Aksjehandler (${r.trades.length})`], ['s-reg', 'Interesseregisteret'], ['s-q', 'Spørsmål'], ['s-lenker', 'Kilder']])}
+  ${toc([['s-om', 'Om'], ['s-bio', 'Biografi'], r.cos.length && ['s-cos', `Selskaper (${r.cos.length})`], r.trades.length && ['s-tr', `Aksjehandler (${r.trades.length})`], AR()?.personer?.[r.id] && ['s-ar', 'Aksjer per 31.12'], ['s-reg', 'Interesseregisteret'], ['s-q', 'Spørsmål'], ['s-lenker', 'Kilder']])}
   <div class="cols">
   ${sec('s-om', 'Om', `<dl class="facts">
     <dt>Parti</dt><dd>${partyLink}</dd><dt>Valgdistrikt</dt><dd>${esc(r.fylke)}</dd>
@@ -704,6 +704,7 @@ function renderRep(r) {
   <p class="meta">Selskapene representanten har oppgitt i interesseregisteret. Rolle hentes fra Brønnøysundregistrene. Eierandel leses automatisk fra § 9 i interesseregisteret – sjekk teksten nederst på siden.</p>`) : ''}
   ${netBlock(personNet({ navn: r.navn, parti: r.parti, cos: r.cos, trades: r.trades, id: r.id }))}
   ${r.trades.length ? sec('s-tr', 'Aksjehandler', tradeBlock(r.trades)) : ''}
+  ${safe(() => arBlock(r.id))}
   ${sec('s-reg', 'Interesseregisteret' + term('interesseregister'), `${rg.ingen ? '<p>Har ingen registreringspliktige interesser.</p>' : paras.length ? `<dl class="facts reg">${paras.map(k => `<dt>§ ${k} ${PARA[k] || ''}</dt><dd>${esc(rg[k])}</dd>`).join('')}</dl>` : `<p class="empty">Ingen oppføringer.</p>`}
   <p class="meta">Ordrett fra Stortingets register, ajourført ${date(D.regDato, true)}.</p>`)}
   ${sec('s-lenker', 'Kilder', `<div class="links"><a href="https://www.stortinget.no/no/Representanter-og-komiteer/Representantene/Representant/?perid=${encodeURIComponent(r.id)}">Stortingets side</a>${D.regUrl ? `<a href="${url(D.regUrl)}">Interesseregisteret (PDF)</a>` : ''}${prof(['rep:' + r.id]).wiki ? `<a href="${url(prof(['rep:' + r.id]).wiki.url)}" rel="noopener">Wikipedia</a>` : ''}</div>`)}`;
@@ -766,6 +767,7 @@ function repKort(r, g) {
     r.q ? `Har stilt ${num(r.q)} spørsmål til regjeringen denne perioden${r.top?.[0] ? `, flest til ${esc(r.top[0].til)}` : ''}.` : '',
     om ? `Stemte i ${om[0] - om[1]} av ${om[0]} personlige voteringer.` : '',
     r.reg?.['8'] ? `Har oppgitt <a href="#eiendom">eiendom som brukes i næring</a> i interesseregisteret.` : '',
+    safe(() => arKort(r.id)),
   ]);
 }
 
@@ -806,6 +808,7 @@ function renderMinister(g) {
   <div id="bioBoxG"></div>
   ${netBlock(personNet({ navn: g.navn, parti: g.parti, cos: r?.cos || [], trades: g.trades, id: g.id }))}
   ${g.trades.length ? sec('s-tr', 'Aksjehandler', tradeBlock(g.trades)) : ''}
+  ${safe(() => arBlock(g.id))}
   ${sec('s-reg', 'Interesseregisteret' + term('interesseregister'), !reg ? '<p class="empty">Står ikke i registeret ennå.</p>' : reg.ingen ? '<p>Har ingen registreringspliktige interesser.</p>' : paras.length ? `<dl class="facts reg">${paras.map(k => `<dt>§ ${k} ${PARA[k] || ''}</dt><dd>${esc(reg[k])}</dd>`).join('')}</dl><p class="meta">Ordrett fra regjeringsdelen av Stortingets register, ajourført ${date(D.regDato, true)}.</p>` : '<p class="empty">Ingen oppføringer.</p>')}
   ${sec('s-lenker', 'Kilder', `<div class="links">${D.regUrl ? `<a href="${url(D.regUrl)}">Interesseregisteret (PDF)</a>` : ''}<a href="https://www.regjeringen.no/no/om-regjeringa/" rel="noopener">Regjeringen.no</a>${prof(govKeys(g)).wiki ? `<a href="${url(prof(govKeys(g)).wiki.url)}" rel="noopener">Wikipedia</a>` : ''}</div>`)}`;
   document.title = `${g.navn} – Maktkartet`;
@@ -1519,6 +1522,42 @@ function tradesView() {
     || '<tr><td colspan="6" class="empty">Ingen handler.</td></tr>';
 }
 
+/* ---------- Aksjonærregisteret: aksjer per 31.12 for politikerne (content/aksjonaerer.json) ---------- */
+const AR = () => D.aksjonaer?.personer ? D.aksjonaer : null;
+const arPct = h => h.totalt ? h.aksjer / h.totalt * 100 : null;
+const arPctTxt = p => p == null ? '' : p >= 1 ? pct(p) : p >= 0.01 ? p.toFixed(2).replace('.', ',') + ' %' : 'under 0,01 %';
+/** Aksjene for én politiker siste år, med endring fra året før: ny, økt, redusert eller solgt. */
+function arFor(id) {
+  const A = AR(), p = A?.personer?.[id]; if (!p) return null;
+  const years = Object.keys(p.aar).map(Number).sort(), y = years.at(-1), y0 = years.at(-2);
+  const key = h => h.nr + '|' + (h.klasse || '');
+  const now = p.aar[y] || [], prev = new Map((y0 ? p.aar[y0] : []).map(h => [key(h), h]));
+  const rows = now.map(h => { const o = prev.get(key(h)); prev.delete(key(h)); return { ...h, endring: !y0 ? '' : !o ? 'ny' : h.aksjer > o.aksjer ? 'økt' : h.aksjer < o.aksjer ? 'redusert' : '', for: o?.aksjer }; });
+  const solgt = y0 ? [...prev.values()].map(h => ({ ...h, endring: 'solgt alt', for: h.aksjer, aksjer: 0 })) : [];
+  const via = Object.entries(p.via || {}).map(([nr, v]) => ({ nr, navn: v.navn, list: v.aar[y] || [] })).filter(v => v.list.length);
+  return { y, y0, rows: [...rows, ...solgt].sort((a, b) => (arPct(b) || 0) - (arPct(a) || 0)), via };
+}
+const coRef = (nr, navn) => { const st = stockByName(navn), n = /[a-zæøå]/.test(navn) ? navn : title(navn); return st ? `<a href="#aksje-${st.k}">${esc(st.navn)}</a>` : /^\d{9}$/.test(nr) ? `<a href="#org-${nr}">${esc(n)}</a>` : esc(n); };
+function arBlock(id) {
+  const a = arFor(id); if (!a || (!a.rows.length && !a.via.length)) return '';
+  const tbl = rows => `<div class="tw"><table><thead><tr><th>Selskap</th><th class="n">Aksjer</th><th class="n">Andel</th>${a.y0 ? `<th>Siden ${a.y0}</th>` : ''}</tr></thead><tbody>${rows.map(h => `<tr><td>${coRef(h.nr, h.selskap)}${h.klasse && !/^(ordinære|a-aksjer)$/i.test(h.klasse) ? ` <span class="meta">${esc(h.klasse)}</span>` : ''}</td><td class="n">${nf(h.aksjer)}</td><td class="n">${h.aksjer ? arPctTxt(arPct(h)) : '–'}</td>${a.y0 ? `<td>${h.endring ? `<span class="${h.endring === 'ny' || h.endring === 'økt' ? 'k' : h.endring === 'solgt alt' || h.endring === 'redusert' ? 's' : ''}">${esc(h.endring)}</span>${h.for != null && h.endring !== 'ny' ? ` <span class="meta">fra ${nf(h.for)}</span>` : ''}` : '<span class="meta">uendret</span>'}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+  return sec('s-ar', `Aksjer per 31. desember ${a.y}`, `${a.rows.length ? tbl(a.rows) : '<p class="empty">Ingen aksjer i eget navn.</p>'}
+  ${a.via.map(v => `<h3>Gjennom ${coRef(v.nr, v.navn)}</h3>${tbl(v.list.map(h => ({ ...h, endring: '' })))}`).join('')}
+  <p class="meta">Fra <a href="${url(D.aksjonaer.url)}" rel="noopener">Aksjonærregisteret</a> hos Skatteetaten: aksjer i norske aksjeselskaper per 31. desember ${a.y}${a.y0 ? `, sammenlignet med ${a.y0}` : ''}. Viser aksjer i eget navn og i selskaper personen eier mer enn halvparten av. Koblet på navn og fødselsår, som ikke vises. Aksjefond og utenlandske aksjer er ikke med.</p>`);
+}
+const arKort = id => { const a = arFor(id); if (!a) return ''; const n = a.rows.filter(h => h.aksjer > 0).length, ch = a.rows.filter(h => h.endring && h.endring !== '').length; return n || a.via.length ? `Eide aksjer i ${n} ${n === 1 ? 'selskap' : 'selskaper'} per 31. desember ${a.y} ifølge Aksjonærregisteret${a.via.length ? `, og mer gjennom ${a.via.length === 1 ? 'eget selskap' : a.via.length + ' egne selskaper'}` : ''}${a.y0 && ch ? `. ${ch} ${ch === 1 ? 'endring' : 'endringer'} fra året før` : ''}.` : ''; };
+/** Aksjeposter-siden: hvem eier mest, og hvem har endret mest. */
+function arOverview() {
+  const A = AR(); if (!A) return '';
+  const all = Object.entries(A.personer).map(([id, p]) => { const r = byId[id] || govById[id]; const a = arFor(id); return r && a ? { id, r, a, n: a.rows.filter(h => h.aksjer > 0).length, ch: a.rows.filter(h => h.endring).length } : null; }).filter(Boolean);
+  if (!all.length) return '';
+  const link = x => byId[x.id] ? `#rep-${byId[x.id].h}` : `#statsrad-${hid(x.id)}`;
+  const y = Math.max(...all.map(x => x.a.y));
+  return sec('h-ar', `Aksjonærregisteret per 31. desember ${y}`, `<p class="meta">Aksjer i norske aksjeselskaper som står i politikernes eget navn eller i selskaper de eier mer enn halvparten av, ifølge Skatteetaten. Dette fanger også opp aksjer som ikke står i interesseregisteret, for eksempel små poster og aksjer i unoterte selskaper.</p>
+  <div class="cols"><div><h3>Flest selskaper</h3><ul class="feed">${[...all].sort((a, b) => b.n - a.n).slice(0, 10).map(x => `<li><div class="grow"><a href="${link(x)}">${esc(x.r.navn)}</a><div class="meta">${esc(pname(x.r.parti))}</div></div><b class="n">${x.n}</b></li>`).join('')}</ul></div>
+  ${all.some(x => x.ch) ? `<div><h3>Flest endringer siden ${y - 1}</h3><ul class="feed">${[...all].filter(x => x.ch).sort((a, b) => b.ch - a.ch).slice(0, 10).map(x => `<li><div class="grow"><a href="${link(x)}">${esc(x.r.navn)}</a><div class="meta">${esc(x.a.rows.filter(h => h.endring).slice(0, 3).map(h => `${h.endring} ${/[a-zæøå]/.test(h.selskap) ? h.selskap : title(h.selskap)}`).join(', '))}</div></div><b class="n">${x.ch}</b></li>`).join('')}</ul></div>` : ''}</div>`);
+}
+
 /* ---------- eiendom: næringseiendom i interesseregisteret og eiendomsselskaper koblet til politikere ---------- */
 const EIENDOM_NAR = /eiendom|bolig|byggeprosjekt|tomt|utleie av egen|fast eiendom/i;
 function eiendomData() {
@@ -1921,6 +1960,7 @@ function holdingsView() {
   $('hk').innerHTML = groups.map(gr => { const l = holdings.filter(x => x.gruppe === gr); return `<div><b>${l.filter(x => x.eier).length} av ${l.length}</b><span>${esc(gr)}: oppgir aksjer eller eierandeler</span></div>`; }).join('');
   const list = holdings.filter(x => (!g || x.gruppe === g) && (!p || x.parti === p) && (!only || x.eier) && (!q || (x.navn + ' ' + x.tekst).toLowerCase().includes(q)))
     .sort((a, b) => b.eier - a.eier || a.navn.localeCompare(b.navn, 'nb'));
+  if ($('hAr')) $('hAr').innerHTML = safe(arOverview);
   $('holdTable').tBodies[0].innerHTML = list.slice(0, 400).map(x => `<tr${x.h ? ` data-go="rep-${x.h}"` : x.g ? ` data-go="statsrad-${x.g}"` : ''}><td><div class="who">${avatar(x.rid ? ['rep:' + x.rid] : x.gid ? ['gov:' + x.gid] : [], x.navn, x.parti)}<div>${x.h ? `<a href="#rep-${x.h}">${esc(x.navn)}</a>` : x.g ? `<a href="#statsrad-${x.g}">${esc(x.navn)}</a>` : `<b>${esc(x.navn)}</b>`}<div class="meta">${esc(x.rolle)} · ${dot(x.parti)}${esc(x.parti)}</div></div></div></td><td>${x.tekst ? linkStocks(x.tekst) : `<span class="meta">${x.mangler ? 'Står ikke i registeret' : 'Ingen oppgitt'}</span>`}</td></tr>`).join('') || '<tr><td colspan="2" class="empty">Ingen treff.</td></tr>';
 }
 

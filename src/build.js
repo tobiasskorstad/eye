@@ -304,13 +304,15 @@ export async function buildData() {
   const bio = {};
   for (const [id, b] of Object.entries({ ...bios, ...govBios })) { const c = st.compactBio(b); if (c) bio[id] = c; }
   const godtgjoring = await readJson(path.join(config.contentDir, 'godtgjoring.json'));
+  // Aksjonærregisteret: bare politikernes aksjer, laget lokalt med tools/aksjonaer.js (rådataene er aldri i repoet)
+  const aksjonaer = await readJson(path.join(config.contentDir, 'aksjonaerer.json'));
 
   // 7. Lagre: offentlig fil uten fødselsdatoer; intern fil for live-matching
   const internal = { reps: reps.map(r => ({ id: r.id, navn: r.navn, parti: r.parti, etternavn: r.etternavn, fodselsdato: r.fodselsdato })) };
   const pub = {
     hentet: new Date().toISOString(), regDato, regUrl, sessions, parti, kom,
     reps: reps.map(({ fodselsdato, fornavn, etternavn, ...r }) => r),
-    trades, tidligere, cos, pep, innside, flagging, aksjer, regnskap, profiler, partier, stemmer, lofter, faktasjekk, tall, dummies, partifin, fiskeri, short, dommere, oljefondet, staten, medier, kopier, bio, godtgjoring, warnings, byggetid: Math.round((Date.now() - t0) / 1000),
+    trades, tidligere, aksjonaer, cos, pep, innside, flagging, aksjer, regnskap, profiler, partier, stemmer, lofter, faktasjekk, tall, dummies, partifin, fiskeri, short, dommere, oljefondet, staten, medier, kopier, bio, godtgjoring, warnings, byggetid: Math.round((Date.now() - t0) / 1000),
   };
   pub.endringer = merge(previous?.endringer, diff(previous, pub));
   await writeJsonAtomic(files.internal(), internal);

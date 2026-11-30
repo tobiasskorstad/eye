@@ -12,6 +12,7 @@ export const KOPIER = [
   { fil: 'medier.json', navn: 'Pressestøtte (Medietilsynet)', dato: d => d.pressestotte?.dato, maks: 380, hvordan: 'Ny fordeling kommer i oktober.' },
   { fil: 'oljefondet.json', navn: 'Bruk av oljepenger (statsbudsjettet)', dato: d => d.dato, maks: 240, hvordan: 'Oppdateres ved revidert budsjett (mai) og nytt budsjett (oktober).' },
   { fil: 'godtgjoring.json', navn: 'Godtgjøring til politikerne', dato: d => d.fra, maks: 400, hvordan: 'Ny sats gjelder fra 1. mai hvert år.' },
+  { fil: 'aksjonaerer.json', navn: 'Aksjonærregisteret (Skatteetaten)', dato: d => d.hentet, maks: 400, hvordan: 'Bestill nytt uttrekk for «Alle aksjeselskap» i mai og kjør tools/aksjonaer.js lokalt.' },
   { fil: 'statssek-snapshot.json', navn: 'Statssekretærer (regjeringen.no)', dato: d => d.dato, maks: 90, hvordan: 'Kopier listen over statssekretærer fra regjeringen.no.' },
 ];
 
