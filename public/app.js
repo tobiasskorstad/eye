@@ -140,7 +140,7 @@ function route() {
   else { const [v, s] = HASHVIEW[h] || HASHVIEW.oversikt; if (v === 'konto') kontoView(); if (v === 'judges') judgesView(); if (v.startsWith('fund')) fundView(v); if (v === 'ansvar') ansvarView(); if (v === 'state') stateView(); if (v === 'ftf') ftfView(); if (v === 'door') doorView(); if (v === 'media') mediaView(); if (v === 'kart') kartView(); if (v === 'nytt') nyttView(); show(v, s, HASHVIEW[h] ? h : 'oversikt'); document.title = 'Maktkartet – makt og penger i Norge'; }
   scrollTo(0, 0);
   // Tabeller som må rulles sidelengs skal kunne nås med tastatur
-  setTimeout(() => document.querySelectorAll('.view:not([hidden]) .tw').forEach(el => { if (el.scrollWidth > el.clientWidth + 2 && !el.tabIndex) { el.tabIndex = 0; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Tabell som kan rulles sidelengs'); } }), 300);
+  setTimeout(() => document.querySelectorAll('.view:not([hidden]) .tw').forEach(el => { if (el.scrollWidth > el.clientWidth + 2 && !el.hasAttribute('tabindex')) { el.tabIndex = 0; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Tabell som kan rulles sidelengs'); } }), 300);
   // «Meld feil» gjelder siden du står på
   const here = shareUrl() || location.href;
   $('meldFeil').href = `https://github.com/tobiasskorstad/eye/issues/new?template=feil.yml&title=${encodeURIComponent('Feil på ' + (document.querySelector('.view:not([hidden]) h1')?.textContent || 'Maktkartet'))}&side=${encodeURIComponent(here)}`;
@@ -185,7 +185,7 @@ function ftfView() {
   if ($('tq')) return ftfList();
   const no = F.aksjer.filter(x => x.land === 'Norge'), sum = F.aksjer.reduce((a, x) => a + (x.verdi || 0), 0), big = no.filter(x => x.eier >= 5);
   const lands = [...new Set(F.aksjer.map(x => x.land))];
-  $('v-ftf').innerHTML = `<h1>Folketrygdfondet</h1><p class="lede">Statens pensjonsfond Norge, ofte kalt «oljefondets lillebror», er statens sparepenger investert i Norge og Norden. Fondet forvaltes av Folketrygdfondet og er en av de største eierne på Oslo Børs.</p>
+  $('v-ftf').innerHTML = `<h1>Folketrygdfondet${term('ftf')}</h1><p class="lede">Statens pensjonsfond Norge, ofte kalt «oljefondets lillebror», er statens sparepenger investert i Norge og Norden. Fondet forvaltes av Folketrygdfondet og er en av de største eierne på Oslo Børs.</p>
   <div class="kpis"><div><b>${nf(Math.round(sum / 1000))} mrd. kr</b><span>${F.kopi ? "i postene vist her" : "i aksjer"} per ${date(F.dato)}</span></div><div><b>${no.length}</b><span>norske selskaper</span></div><div><b>${big.length}</b><span>der fondet eier 5 % eller mer</span></div><div><b>${F.aksjer.length - no.length}</b><span>selskaper i Norden ellers${F.kopi ? ' (de største)' : ''}</span></div></div>
   <div class="cols2 even"><section class="block"><div class="bh"><h2>Største poster</h2></div><ul class="feed">${F.aksjer.slice(0, 10).map((x, i) => { const st = stockByName(x.navn); return `<li><span class="rank">${i + 1}</span><div class="grow">${st ? `<a href="#aksje-${st.k}">${esc(x.navn)}</a>` : `<b>${esc(x.navn)}</b>`}<div class="meta">${esc(x.land)} · ${esc(x.sektor)} · eier ${pctx(x.eier)}</div></div><b class="n">${nf(x.verdi)} mill.</b></li>`; }).join('')}</ul></section>
   <section class="block"><div class="bh"><h2>Høyest eierandel</h2></div><ul class="feed">${[...no].sort((a, b) => b.eier - a.eier).slice(0, 10).map(x => { const st = stockByName(x.navn); return `<li><div class="grow">${st ? `<a href="#aksje-${st.k}">${esc(x.navn)}</a>` : `<b>${esc(x.navn)}</b>`}<div class="dubar"><i style="width:${(x.eier / 15 * 100).toFixed(0)}%;background:var(--hi)"></i></div></div><b class="n">${pctx(x.eier)}</b></li>`; }).join('')}</ul><p class="meta">Fondet kan eie høyst 15 % av et norsk selskap og 5 % av et nordisk.</p></section></div>
@@ -233,7 +233,7 @@ function mediaView() {
   $('v-media').innerHTML = `<h1>Mediene</h1><p class="lede">Hvem eier avisene og kanalene, og hvilke medier får penger fra staten? Tre konserner og NRK står for det meste av norsk journalistikk.</p>
   <div class="kpis"><div><b>${M.konsern?.length || 0}</b><span>store mediehus</span></div><div><b>${PS ? nf(Math.round(sum / 1e6)) + ' mill. kr' : '–'}</b><span>i produksjonstilskudd ${PS?.aar || ''}</span></div><div><b>${PS?.mottakere?.length || 0}</b><span>medier får tilskudd</span></div><div><b>${A.length}</b><span>aviser i oversikten</span></div></div>
   <section class="block"><div class="bh"><h2>De store mediehusene</h2></div><div class="tiles">${(M.konsern || []).map(k => { const st = stockByName(k.navn), n = k.wd ? cnt(k.wd) : 0; return `<a class="tile" href="${st ? '#aksje-' + st.k : k.nr ? '#org-' + k.nr : url(k.url)}"${st || k.nr ? '' : ' rel="noopener"'}><h3>${esc(k.navn)}</h3><p><b>Eies av:</b> ${esc(k.eier)}</p><p>${esc(k.om)}</p><p class="meta">${n ? `${n} ${n === 1 ? "avis" : "aviser"} i oversikten under · ` : ''}Kilde: ${esc(k.kilde)}</p></a>`; }).join('')}</div></section>
-  ${PS ? `<section class="block"><div class="bh"><h2>Pressestøtte ${PS.aar}</h2></div><p>${esc(PS.om)}</p>
+  ${PS ? `<section class="block"><div class="bh"><h2>Pressestøtte ${PS.aar}${term('pressestotte')}</h2></div><p>${esc(PS.om)}</p>
   <ul class="feed">${top.map(x => `<li><div class="grow"><b>${esc(x.navn)}</b><div class="meta">${esc(x.kategori)}</div><div class="dubar"><i style="width:${(100 * x.belop / max).toFixed(0)}%;background:var(--hi)"></i></div></div><b class="n">${nf(Math.round(x.belop / 1e5) / 10)} mill.</b></li>`).join('')}</ul>
   <div class="row"><input id="mq" type="search" placeholder="Søk etter avis" aria-label="Søk i pressestøtten"><select id="mk" aria-label="Kategori"><option value="">Alle kategorier</option>${cats.map(c => `<option>${esc(c)}</option>`).join('')}</select></div>
   <div class="tw"><table class="list" id="mTable"><thead><tr><th>Medium</th><th class="n">Tilskudd ${PS.aar}</th><th class="n hide-s">Endring fra i fjor</th></tr></thead><tbody></tbody></table></div>
@@ -513,7 +513,7 @@ function kartSide() {
   }
   const L = [...(g.adj.get(n.key) || [])].sort((a, b) => b.w - a.w);
   const other = e => e.a.key === n.key ? e.b : e.a;
-  side.innerHTML = `<div class="kicker" style="color:${kColor(n)}">${({ pol: 'Politiker', sel: 'Selskap', stat: 'Eier', fond: 'Fond', eier: 'Stor eier', dom: 'Dommer', parti: 'Parti', pers: 'Svingdøra' })[n.t]}</div>
+  side.innerHTML = `<div class="kicker">${({ pol: 'Politiker', sel: 'Selskap', stat: 'Eier', fond: 'Fond', eier: 'Stor eier', dom: 'Dommer', parti: 'Parti', pers: 'Svingdøra' })[n.t]}</div>
   <h2>${esc(n.navn)}</h2><p class="meta">${esc([n.rolle, n.parti && n.t === 'pol' ? pname(n.parti) : '', n.tick].filter(Boolean).join(' · '))}</p>
   ${n.href ? `<p><a class="btn" href="${hashLink(n.href)}" style="min-height:36px;font-size:14.5px">Åpne siden →</a></p>` : ''}
   <p class="meta">${L.length} ${L.length === 1 ? 'kobling' : 'koblinger'}${kTags(g, n).length ? ': ' + esc(kTags(g, n).join(', ')) : ''}.</p>
@@ -1679,7 +1679,7 @@ function seaView() {
   const H = HAV()?.eiere || [], F = FLT()?.eiere || [];
   const totMtb = H.reduce((a, x) => a + x.mtb, 0);
   $('v-sea').innerHTML = `<h1>Havbruk og fiske</h1><p class="lede">Retten til å drive oppdrett og fiske er begrenset av staten og verdt milliarder. Her ser du hvem som har tillatelsene til oppdrett av matfisk, og hvem som eier havfiskeflåten.</p>
-  <div class="kpis"><div><b>${nf(H.reduce((a, x) => a + x.matf, 0))}</b><span>matfisktillatelser</span></div><div><b>${totMtb >= 1e6 ? fmtNum(totMtb / 1e6, 2) + ' mill. tonn' : nf(totMtb) + ' tonn'}</b><span>tillatt biomasse i sjø (MTB)</span></div><div><b>${nf(FLT()?.n || 0)}</b><span>fartøy på 28 meter og mer</span></div></div>
+  <div class="kpis"><div><b>${nf(H.reduce((a, x) => a + x.matf, 0))}</b><span>matfisktillatelser</span></div><div><b>${totMtb >= 1e6 ? fmtNum(totMtb / 1e6, 2) + ' mill. tonn' : nf(totMtb) + ' tonn'}</b><span>tillatt biomasse i sjø (MTB)${term('mtb')}</span></div><div><b>${nf(FLT()?.n || 0)}</b><span>fartøy på 28 meter og mer</span></div></div>
   <div class="cols2 even">
   <section class="block"><div class="bh"><h2>Største oppdrettere i sjø</h2></div><ul class="feed">${H.filter(x => x.mtb).slice(0, 25).map((x, i) => `<li><span class="rank">${i + 1}</span><div class="grow">${coLinkNr(x.nr, x.navn)}<div class="meta">${x.matf} tillatelser · ${esc(x.fylker.slice(0, 3).join(', '))}${x.fylker.length > 3 ? ' …' : ''}</div><div class="dubar"><i style="width:${(100 * x.mtb / (H[0]?.mtb || 1)).toFixed(0)}%;background:var(--hi)"></i></div></div><b class="n">${nf(x.mtb)} t</b></li>`).join('')}</ul></section>
   <section class="block"><div class="bh"><h2>Flest havfiskefartøy</h2></div><ul class="feed">${F.slice(0, 25).map((x, i) => `<li><span class="rank">${i + 1}</span><div class="grow">${coLinkNr(x.nr, x.navn)}<div class="meta">${esc(x.fartoy.map(v => v[0]).join(', '))}</div></div><b class="n">${x.fartoy.length}</b></li>`).join('')}</ul></section></div>
@@ -1733,7 +1733,7 @@ function fundMain(F) {
   const til = last(H.tilforsel), avk = last(H.avkastning), kr = last(H.krone);
   const C = ['var(--hi)', '#1f2a37', '#8a96a3', '#c9d1d9'];
   const top = (B?.aksjer || []).slice(0, 10);
-  $('v-fund').innerHTML = `<h1>Oljefondet</h1><p class="lede">Statens pensjonsfond utland er Norges sparekonto for inntektene fra olje og gass. Pengene er investert i utlandet, og politikerne skal over tid bare bruke avkastningen.</p>
+  $('v-fund').innerHTML = `<h1>Oljefondet${term('oljefondet')}</h1><p class="lede">Statens pensjonsfond utland er Norges sparekonto for inntektene fra olje og gass. Pengene er investert i utlandet, og politikerne skal over tid bare bruke avkastningen.</p>
   <div class="kpis"><div><b>${verdi ? nf(verdi[1]) + ' mrd. kr' : '–'}</b><span>markedsverdi${partial ? ' ved siste kvartal' : ''}</span></div><div><b>${snitt ? fmtNum(snitt[1], 2) + ' %' : '–'}</b><span>årlig avkastning i snitt siden 1998</span></div><div><b>${B ? nf(B.antall.aksjer) : '–'}</b><span>selskaper fondet eier aksjer i</span></div><div><b>${B ? nf(B.land.length) : '–'}</b><span>land</span></div></div>
 
   <section class="block"><div class="bh"><h2>Slik forvaltes pengene</h2></div>
@@ -1829,7 +1829,7 @@ async function judgesView() {
   if (!$('jq')) {
     const courts = [...new Set(J.liste.map(j => j.domstol).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'nb'));
     const withInv = J.liste.filter(j => jCount(j).inv).length;
-    v.innerHTML = `<h1>Dommerne</h1><p class="lede">Dommere må registrere verv, investeringer i enkeltselskaper over 200 000 kroner og annet arbeid ved siden av dommerjobben. Det gjør det lettere å se om en dommer kan være inhabil i en sak.</p>
+    v.innerHTML = `<h1>Dommerne</h1><p class="lede">Dommere må registrere sidegjøremål${term('sidegjoremal')}: verv, investeringer i enkeltselskaper over 200 000 kroner og annet arbeid ved siden av dommerjobben. Det gjør det lettere å se om en dommer kan være inhabil i en sak.</p>
     <div class="kpis"><div><b>${nf(J.liste.length)}</b><span>dommere i registeret</span></div><div><b>${nf(withInv)}</b><span>har aksjer i enkeltselskaper</span></div><div><b>${nf(J.liste.filter(j => jCount(j).sel).length)}</b><span>har verv i selskaper</span></div></div>
     <div class="row"><input id="jq" type="search" placeholder="Søk etter dommer, domstol eller selskap" aria-label="Søk i dommere"><select id="jc" aria-label="Domstol"><option value="">Alle domstoler</option>${courts.map(c => `<option>${esc(c)}</option>`).join('')}</select><select id="jf" aria-label="Vis"><option value="">Alle dommere</option><option value="inv">Med aksjer</option><option value="sel">Med verv i selskaper</option></select></div>
     <p class="meta" id="jk"></p>
@@ -1920,9 +1920,9 @@ function finBlock(nr, id = 'fin') {
   const f = r.forrige || {}, margin = r.inn ? Math.round(100 * r.drift / r.inn) : null, ekAndel = r.eiend ? Math.round(100 * r.ek / r.eiend) : null;
   return sec(id, `Økonomi ${r.aar}`, `<div class="kpis fin">
     <div><b>${money2(r.inn, r.valuta)}</b><span>driftsinntekter ${chg(r.inn, f.inn)}</span></div>
-    <div><b class="${r.drift < 0 ? 'neg' : ''}">${money2(r.drift, r.valuta)}</b><span>driftsresultat${margin != null && r.inn > 0 ? ` (margin ${margin} %)` : ''}</span></div>
+    <div><b class="${r.drift < 0 ? 'neg' : ''}">${money2(r.drift, r.valuta)}</b><span>driftsresultat${margin != null && r.inn > 0 ? ` (margin ${margin} %)` : ''}${term('driftsresultat')}</span></div>
     <div><b class="${r.res < 0 ? 'neg' : ''}">${money2(r.res, r.valuta)}</b><span>årsresultat ${chg(r.res, f.res)}</span></div>
-    <div><b>${money2(r.ek, r.valuta)}</b><span>egenkapital${ekAndel != null ? ` (${ekAndel} % av eiendelene)` : ''}</span></div>
+    <div><b>${money2(r.ek, r.valuta)}</b><span>egenkapital${ekAndel != null ? ` (${ekAndel} % av eiendelene)` : ''}${term('egenkapital')}</span></div>
     <div><b>${money2(r.gjeld, r.valuta)}</b><span>gjeld</span></div>
   </div>
   ${f.aar ? `<p class="meta">Året før (${f.aar}): driftsinntekter ${money2(f.inn, r.valuta)}, årsresultat ${money2(f.res, r.valuta)}.</p>` : ''}

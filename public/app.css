@@ -204,7 +204,7 @@ a.chip:hover{border-color:var(--ink)}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;flex:none;vertical-align:0}
 .tick{font-family:var(--mono);font-size:.86em;letter-spacing:.02em;background:var(--soft);padding:1px 6px;border-radius:4px;text-transform:none;color:var(--ink2)}
 .st{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap;color:#fff;font-family:var(--sans);vertical-align:2px}
-.st-ok{background:#11743f}.st-part{background:#a86a12}.st-go{background:#2b6cb0}.st-late{background:#c05621}.st-bad{background:#b3261e}.st-fix{background:#6b46c1}
+.st-ok{background:#11743f}.st-part{background:#8f5a0f}.st-go{background:#2b6cb0}.st-late{background:#c05621}.st-bad{background:#b3261e}.st-fix{background:#6b46c1}
 .badge{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;flex:none}
 .links{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:12px}
 .links a{font-weight:600}
@@ -261,7 +261,9 @@ dt{color:var(--mute)}dd{margin:0}
 .mxs td,.mxs th{vertical-align:middle}
 .pos-F,.pos-M,.pos-D,.pos--{display:inline-block;min-width:24px;text-align:center;font-size:12px;font-weight:700;border-radius:4px;padding:1px 4px;margin:1px;color:#fff}
 span.pos{display:inline-block}
-.pos-F{background:#11743f}.pos-M{background:#b3261e}.pos-D{background:#a86a12}.pos--{background:#8a94a3}
+.pos-F{background:#11743f}.pos-M{background:#b3261e}.pos-D{background:#8f5a0f}.pos--{background:#646d7a}
+/* lenker i grå tekst får en svak strek, så de kan skilles fra teksten rundt */
+.meta a,.feed .meta a,.ev .meta a,.hl .meta a{text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 40%,transparent);text-underline-offset:2px}
 .res{display:grid;gap:6px;margin:10px 0 14px}
 .res a{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r);text-decoration:none;color:var(--ink);background:var(--paper)}
 .res a:hover{border-color:var(--ink)}
