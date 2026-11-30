@@ -5,3 +5,7 @@ dist/
 *.zip
 .env
 .env.*
+
+# Rådata fra Aksjonærregisteret skal aldri i repoet (personopplysninger om alle aksjeeiere)
+*aksjonaer*.csv
+aksjonaer-raw/
