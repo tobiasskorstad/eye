@@ -35,6 +35,14 @@ export async function buildExports({ data, out, site, lenker = {} }) {
   const cr = [];
   for (const c of data.cos || []) for (const id of new Set([...(c.decl || []), ...Object.keys(c.roles || {})])) { const r = byId[id]; if (r) cr.push([c.navn, c.nr, c.kommune || '', r.navn, parti(r.parti), (c.roles?.[id] || []).join(', '), (c.decl || []).includes(id) ? 'ja' : 'nei']); }
   await write('selskaper-politikere.csv', 'Selskaper koblet til politikere', 'Selskaper stortingsrepresentantene har oppgitt i interesseregisteret eller har en rolle i ifølge Brønnøysund.', ['selskap', 'orgnr', 'kommune', 'representant', 'parti', 'rolle_i_bronnoysund', 'oppgitt_i_interesseregisteret'], cr);
+  // Eiendom: § 8 i interesseregisteret og eiendomsselskaper koblet til representanter
+  const EI = /eiendom|bolig|byggeprosjekt|tomt|utleie av egen|fast eiendom/i;
+  const er = [
+    ...reps.filter(r => r.reg?.['8']).map(r => [r.navn, parti(r.parti), r.vara ? 'Vararepresentant' : 'Stortingsrepresentant', 'interesseregisteret § 8', r.reg['8'], '', '', '', data.regDato || '']),
+    ...govs.filter(g => g.reg?.['8'] && !byId[g.id]).map(g => [g.navn, parti(pp(g.parti)), g.tittel || '', 'interesseregisteret § 8', g.reg['8'], '', '', '', data.regDato || '']),
+  ];
+  for (const c of data.cos || []) if (EI.test(c.nar || '') || /eiendom/i.test(c.navn)) for (const id of new Set([...(c.decl || []), ...Object.keys(c.roles || {})])) { const r = byId[id]; if (r) er.push([r.navn, parti(r.parti), r.vara ? 'Vararepresentant' : 'Stortingsrepresentant', 'Brønnøysundregistrene', (c.roles?.[id] || []).join(', ') || 'oppgitt i interesseregisteret', c.navn, c.nr, c.nar || '', '']); }
+  await write('eiendom-politikere.csv', 'Politikernes eiendom', 'Næringseiendom fra interesseregisteret (§ 8, ordrett) og eiendomsselskaper koblet til representanter.', ['navn', 'parti', 'rolle', 'kilde', 'tekst_eller_rolle', 'selskap', 'orgnr', 'virksomhet', 'register_per'], er);
   // Innsidehandel
   await write('innsidehandel.csv', 'Innsidehandel på Oslo Børs', 'Meldepliktige handler fra primærinnsidere siste 60 dager, tolket automatisk fra børsmeldingene.', ['dato', 'selskap', 'ticker', 'innsider', 'rolle', 'handel', 'antall', 'kurs', 'verdi_kr', 'melding'],
     (data.innside || []).map(x => [x.d, x.sel, x.tick || '', x.navn || '', x.rolle || '', { K: 'kjøp', S: 'salg', T: 'tildeling' }[x.k] || '', x.ant ?? '', x.kurs ?? '', x.ver ?? '', x.u || '']));

@@ -102,17 +102,17 @@ function prepare(d) {
 }
 
 /* ---------- visninger og faner ---------- */
-const VIEWS = ['home', 'kart', 'nytt', 'questions', 'money', 'listed', 'short', 'sea', 'judges', 'judge', 'gov', 'minister', 'person', 'stock', 'owner', 'owners', 'flagging', 'insider', 'holdings', 'konto', 'personvern', 'reps', 'rep', 'votes', 'agree', 'parties', 'party', 'promises', 'news', 'dummies', 'trades', 'cos', 'org', 'facts', 'om', 'fund', 'fundinv', 'fundex', 'ansvar', 'state', 'ftf', 'door', 'media'];
+const VIEWS = ['home', 'kart', 'nytt', 'eiendom', 'questions', 'money', 'listed', 'short', 'sea', 'judges', 'judge', 'gov', 'minister', 'person', 'stock', 'owner', 'owners', 'flagging', 'insider', 'holdings', 'konto', 'personvern', 'reps', 'rep', 'votes', 'agree', 'parties', 'party', 'promises', 'news', 'dummies', 'trades', 'cos', 'org', 'facts', 'om', 'fund', 'fundinv', 'fundex', 'ansvar', 'state', 'ftf', 'door', 'media'];
 const SECTIONS = {
   st: [['stortinget', 'Representanter'], ['sporsmal', 'Spørsmål'], ['voteringer', 'Voteringer'], ['enighet', 'Hvem stemmer med hvem']],
   pa: [['partier', 'Oversikt'], ['partipenger', 'Penger til partiene'], ['lofter', 'Løfter og resultater'], ['nyheter', 'Nyheter']],
-  pe: [['handler', 'Aksjehandler'], ['aksjeposter', 'Aksjeposter'], ['selskaper', 'Selskaper']],
+  pe: [['handler', 'Aksjehandler'], ['aksjeposter', 'Aksjeposter'], ['eiendom', 'Eiendom'], ['selskaper', 'Selskaper']],
   ei: [['eiere', 'Oversikt'], ['borsselskaper', 'Selskaper'], ['innside', 'Innsidehandler'], ['storeeiere', 'Store eiere'], ['short', 'Shortsalg'], ['havbruk', 'Havbruk og fiske'], ['mediene', 'Mediene']],
   of: [['oljefondet', 'Oljefondet'], ['fondinvesteringer', 'Oljefondets investeringer'], ['fondutelukket', 'Utelukkede selskaper'], ['staten', 'Statens selskaper'], ['folketrygdfondet', 'Folketrygdfondet']],
   rg: [['regjeringen', 'Statsrådene'], ['svingdora', 'Svingdøra']],
   fa: [], om: [], du: [], ko: [], ov: [],
 };
-const HASHVIEW = { oversikt: ['home', 'ov'], kart: ['kart', 'ka'], nytt: ['nytt', 'ov'], dommere: ['judges', 'do'], regjeringen: ['gov', 'rg'], stortinget: ['reps', 'st'], sporsmal: ['questions', 'st'], voteringer: ['votes', 'st'], enighet: ['agree', 'st'], partier: ['parties', 'pa'], partipenger: ['money', 'pa'], borsselskaper: ['listed', 'ei'], short: ['short', 'ei'], havbruk: ['sea', 'ei'], lofter: ['promises', 'pa'], nyheter: ['news', 'pa'], handler: ['trades', 'pe'], aksjeposter: ['holdings', 'pe'], innside: ['insider', 'ei'], eiere: ['owners', 'ei'], storeeiere: ['flagging', 'ei'], selskaper: ['cos', 'pe'], faktasjekk: ['facts', 'fa'], forklart: ['dummies', 'du'], om: ['om', 'om'], oljefondet: ['fund', 'of'], fondinvesteringer: ['fundinv', 'of'], fondutelukket: ['fundex', 'of'], konto: ['konto', 'ko'], personvern: ['personvern', 'ko'], ansvar: ['ansvar', 'om'], staten: ['state', 'of'], folketrygdfondet: ['ftf', 'of'], svingdora: ['door', 'rg'], mediene: ['media', 'ei'] };
+const HASHVIEW = { oversikt: ['home', 'ov'], kart: ['kart', 'ka'], nytt: ['nytt', 'ov'], eiendom: ['eiendom', 'pe'], dommere: ['judges', 'do'], regjeringen: ['gov', 'rg'], stortinget: ['reps', 'st'], sporsmal: ['questions', 'st'], voteringer: ['votes', 'st'], enighet: ['agree', 'st'], partier: ['parties', 'pa'], partipenger: ['money', 'pa'], borsselskaper: ['listed', 'ei'], short: ['short', 'ei'], havbruk: ['sea', 'ei'], lofter: ['promises', 'pa'], nyheter: ['news', 'pa'], handler: ['trades', 'pe'], aksjeposter: ['holdings', 'pe'], innside: ['insider', 'ei'], eiere: ['owners', 'ei'], storeeiere: ['flagging', 'ei'], selskaper: ['cos', 'pe'], faktasjekk: ['facts', 'fa'], forklart: ['dummies', 'du'], om: ['om', 'om'], oljefondet: ['fund', 'of'], fondinvesteringer: ['fundinv', 'of'], fondutelukket: ['fundex', 'of'], konto: ['konto', 'ko'], personvern: ['personvern', 'ko'], ansvar: ['ansvar', 'om'], staten: ['state', 'of'], folketrygdfondet: ['ftf', 'of'], svingdora: ['door', 'rg'], mediene: ['media', 'ei'] };
 function show(v, sec, sub) {
   document.documentElement.dataset.sek = sec || 'ov';
   for (const x of VIEWS) $('v-' + x).hidden = x !== v;
@@ -138,7 +138,7 @@ function route() {
   else if ((m = h.match(/^eier-([a-z0-9-]+)$/)) && owners.has(m[1])) { renderOwner(owners.get(m[1])); show('owner', 'ei', 'storeeiere'); }
   else if ((m = h.match(/^dommer-(\d+)$/))) { renderJudge(m[1]); show('judge', 'do', 'dommere'); }
   else if ((m = h.match(/^kart-([\wÅØÆåøæ-]+)$/))) { kartView(m[1]); show('kart', 'ka', 'kart'); document.title = 'Kartet – Maktkartet'; }
-  else { const [v, s] = HASHVIEW[h] || HASHVIEW.oversikt; if (v === 'konto') kontoView(); if (v === 'judges') judgesView(); if (v.startsWith('fund')) fundView(v); if (v === 'ansvar') ansvarView(); if (v === 'state') stateView(); if (v === 'ftf') ftfView(); if (v === 'door') doorView(); if (v === 'media') mediaView(); if (v === 'kart') kartView(); if (v === 'nytt') nyttView(); show(v, s, HASHVIEW[h] ? h : 'oversikt'); document.title = 'Maktkartet – makt og penger i Norge'; }
+  else { const [v, s] = HASHVIEW[h] || HASHVIEW.oversikt; if (v === 'konto') kontoView(); if (v === 'judges') judgesView(); if (v.startsWith('fund')) fundView(v); if (v === 'ansvar') ansvarView(); if (v === 'state') stateView(); if (v === 'ftf') ftfView(); if (v === 'door') doorView(); if (v === 'media') mediaView(); if (v === 'kart') kartView(); if (v === 'nytt') nyttView(); if (v === 'eiendom') safe(eiendomView); show(v, s, HASHVIEW[h] ? h : 'oversikt'); document.title = 'Maktkartet – makt og penger i Norge'; }
   scrollTo(0, 0);
   // Tabeller som må rulles sidelengs skal kunne nås med tastatur
   setTimeout(() => document.querySelectorAll('.view:not([hidden]) .tw').forEach(el => { if (el.scrollWidth > el.clientWidth + 2 && !el.hasAttribute('tabindex')) { el.tabIndex = 0; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Tabell som kan rulles sidelengs'); } }), 300);
@@ -765,6 +765,7 @@ function repKort(r, g) {
     tr.length ? `Har meldt ${tr.length} ${tr.length === 1 ? 'aksjehandel' : 'aksjehandler'}${sum ? ` for til sammen ${kr(sum)} kr` : ''}${most && by.size > 1 ? `, flest i ${esc(most[0])} (${most[1]})` : most ? ` i ${esc(most[0])}` : ''}.${statTr.length ? ` ${statTr.length === 1 ? 'Ett av selskapene' : statTr.length + ' av selskapene'} er delvis eid av staten.` : ''}` : '',
     r.q ? `Har stilt ${num(r.q)} spørsmål til regjeringen denne perioden${r.top?.[0] ? `, flest til ${esc(r.top[0].til)}` : ''}.` : '',
     om ? `Stemte i ${om[0] - om[1]} av ${om[0]} personlige voteringer.` : '',
+    r.reg?.['8'] ? `Har oppgitt <a href="#eiendom">eiendom som brukes i næring</a> i interesseregisteret.` : '',
   ]);
 }
 
@@ -1516,6 +1517,31 @@ function tradesView() {
   $('tRegNote').innerHTML = regNote(shown);
   $('tradeTable').tBodies[0].innerHTML = shown.map(x => `<tr${x.r.h ? ` data-go="rep-${x.r.h}"` : x.pep && govById[x.pep] ? ` data-go="statsrad-${hid(x.pep)}"` : ''}><td class="d">${tdate(x)}</td><td><div class="who">${avatar(x.tid ? [] : x.r.h ? ['rep:' + x.rep] : ['gov:' + x.pep], x.r.navn, x.r.parti)}<div>${x.r.h ? `<a href="#rep-${x.r.h}">${esc(x.r.navn)}</a>` : x.pep && govById[x.pep] ? `<a href="#statsrad-${hid(x.pep)}">${esc(x.r.navn)}</a>` : esc(x.r.navn)}<div class="meta">${dot(x.r.parti)}${esc(x.r.parti)}${x.r.rolle ? ' · ' + esc(x.r.rolle) : ''}</div></div></div></td><td class="hide-s">${trade(x.k)}</td><td><span class="show-s">${trade(x.k)} </span>${stockLink(x.sel)}</td><td class="n hide-s">${nf(x.ant)}</td><td class="n">${nf(x.ver)}</td></tr>`).join('')
     || '<tr><td colspan="6" class="empty">Ingen handler.</td></tr>';
+}
+
+/* ---------- eiendom: næringseiendom i interesseregisteret og eiendomsselskaper koblet til politikere ---------- */
+const EIENDOM_NAR = /eiendom|bolig|byggeprosjekt|tomt|utleie av egen|fast eiendom/i;
+function eiendomData() {
+  const pers = [
+    ...reps.filter(r => r.reg?.['8']).map(r => ({ av: ['rep:' + r.id], navn: r.navn, parti: r.parti, href: '#rep-' + r.h, rolle: r.vara ? 'Vararepresentant' : 'Stortingsrepresentant', tekst: r.reg['8'] })),
+    ...govs.filter(g => g.reg?.['8'] && !byId[g.id]).map(g => ({ av: ['gov:' + g.id], navn: g.navn, parti: g.parti, href: '#statsrad-' + hid(g.id), rolle: g.tittel, tekst: g.reg['8'] })),
+  ].sort((a, b) => a.navn.localeCompare(b.navn, 'nb'));
+  const sel = cos.filter(c => EIENDOM_NAR.test(c.nar || '') || /eiendom/i.test(c.navn)).map(c => ({ ...c, pol: c.ids.filter(id => byId[id]).map(id => ({ r: byId[id], rolle: (c.roles?.[id] || []).join(', ') })) })).filter(c => c.pol.length).sort((a, b) => a.navn.localeCompare(b.navn, 'nb'));
+  return { pers, sel };
+}
+function eiendomView() {
+  const { pers, sel } = eiendomData(), v = $('v-eiendom');
+  const nPol = new Set([...pers.map(p => p.navn), ...sel.flatMap(c => c.pol.map(p => p.r.navn))]).size;
+  v.innerHTML = `<div class="kicker">Politikernes penger</div><h1>Eiendom</h1>
+  <p class="lede">Eiendom politikerne bruker i næring, slik de selv har oppgitt den i Stortingets interesseregister, og eiendomsselskaper de eier eller sitter i styret for ifølge Brønnøysundregistrene.</p>
+  ${kort([
+    `${pers.length} ${pers.length === 1 ? 'politiker har' : 'politikere har'} oppgitt næringseiendom i interesseregisteret, og ${sel.length} ${sel.length === 1 ? 'eiendomsselskap er' : 'eiendomsselskaper er'} koblet til stortingsrepresentanter. Til sammen gjelder det ${nPol} politikere.`,
+    'Registeret gjelder bare eiendom som brukes i næring, for eksempel utleie eller gårdsbruk. Egen bolig og fritidsbolig er ikke med.',
+    'Grunnboken hos Kartverket viser hvem som eier en eiendom, men bare ved oppslag på én og én eiendom med innlogging. Den kan derfor ikke brukes til en samlet oversikt over hva politikere eier.',
+  ])}
+  <div class="kpis"><div><b>${pers.length}</b><span>har oppgitt næringseiendom</span></div><div><b>${sel.length}</b><span>eiendomsselskaper koblet til politikere</span></div><div><b>${nPol}</b><span>politikere i alt</span></div></div>
+  ${sec('e-reg', 'Næringseiendom i interesseregisteret', pers.length ? `<ul class="news">${pers.map(p => `<li><div class="who">${avatar(p.av, p.navn, p.parti)}<div><a href="${hashLink(p.href)}"><b>${esc(p.navn)}</b></a><div class="meta">${dot(p.parti)}${esc(pname(p.parti))} · ${esc(p.rolle)}</div></div></div><p style="margin:8px 0 0">${esc(p.tekst)}</p></li>`).join('')}</ul><p class="meta">Gjengitt ordrett fra <a href="${url(D.regUrl)}" rel="noopener">Stortingets register</a> per ${date(D.regDato, true)}, § 8 Eiendom i næring.</p>` : '<p class="empty">Ingen har oppgitt næringseiendom.</p>')}
+  ${sec('e-sel', 'Eiendomsselskaper koblet til politikere', sel.length ? `<div class="tw"><table><thead><tr><th>Selskap</th><th>Politiker</th><th class="hide-s">Virksomhet</th><th class="hide-s">Kommune</th></tr></thead><tbody>${sel.map(c => `<tr><td><b><a href="#org-${org(c.nr).replace(/\D/g, '')}">${esc(c.navn)}</a></b></td><td>${c.pol.map(p => `<a href="#rep-${p.r.h}">${esc(p.r.navn)}</a> <span class="meta">(${esc(p.r.parti)}${p.rolle ? ', ' + esc(p.rolle.toLowerCase()) : ', oppgitt i registeret'})</span>`).join('<br>')}</td><td class="hide-s">${esc(c.nar || '–')}</td><td class="hide-s">${esc(c.kommune || '–')}</td></tr>`).join('')}</tbody></table></div><p class="meta">Selskaper med eiendom som virksomhet (næringskode for utleie, utvikling eller salg av eiendom) eller med «eiendom» i navnet, som en representant har oppgitt i interesseregisteret eller har en rolle i ifølge Brønnøysundregistrene.</p>` : '<p class="empty">Ingen eiendomsselskaper er koblet til politikere.</p>')}`;
 }
 
 /* ---------- innsidehandel (Oslo Børs) ---------- */
