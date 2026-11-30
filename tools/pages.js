@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { buildStatic } from './seo.js';
+import { buildExports } from './eksport.js';
 
 const root = new URL('..', import.meta.url).pathname;
 const [dataFile = path.join(root, 'data/eye.json'), out = path.join(root, 'site')] = process.argv.slice(2);
@@ -49,6 +50,9 @@ const stat = await buildStatic({ data, out, site: SITE, csp: CSP, cssName, favic
 const { bio = {}, dommere = null, oljefondet = null, ...lean } = data;
 if (dommere) lean.dommereAntall = dommere.liste?.length || 0;
 lean.lenker = stat.lenker; lean.kontakt = kontakt; lean.site = SITE;
+// Åpne data (CSV) og RSS med siste hendelser
+const eks = await buildExports({ data, out, site: SITE, lenker: stat.lenker });
+lean.eksport = eks.filer;
 // Oljefondet: hele investeringslisten i egen fil; data.json får bare nøkkeltallene
 await fs.writeFile(path.join(out, 'oljefondet.json'), JSON.stringify(oljefondet || {}));
 if (oljefondet) lean.oljefondet = { hentet: oljefondet.hentet, dato: oljefondet.beholdning?.dato, antall: oljefondet.beholdning?.antall, verdi: oljefondet.historikk?.verdi?.slice(-1)[0] || null, budsjett: oljefondet.budsjett };
@@ -63,4 +67,4 @@ await fs.writeFile(path.join(out, '.nojekyll'), '');
 await fs.writeFile(path.join(out, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
 await fs.mkdir(path.join(out, '.well-known'), { recursive: true });
 await fs.writeFile(path.join(out, '.well-known/security.txt'), 'Contact: https://github.com/tobiasskorstad/eye/security/advisories/new\nPreferred-Languages: no, en\nExpires: 2027-12-31T23:00:00.000Z\n');
-console.log('skrev', out, `(${stat.antall} statiske sider)`);
+console.log('skrev', out, `(${stat.antall} statiske sider, ${eks.filer.length} CSV-filer, ${eks.rss} hendelser i RSS)`);
