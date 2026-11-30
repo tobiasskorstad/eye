@@ -298,7 +298,7 @@
 
   <section id="v-trades" class="view" hidden>
     <h1>Aksjehandler</h1>
-    <p class="lede">Alle enkelthandler stortingsrepresentantene og regjeringsmedlemmene har meldt til Stortingets interesseregister denne perioden. Nyeste først. Se også <a href="#aksjeposter">aksjeposter for alle politisk eksponerte personer</a>.</p>
+    <p class="lede">Alle enkelthandler stortingsrepresentantene og regjeringsmedlemmene har meldt til Stortingets interesseregister siden kravet kom 1. mars 2024, også fra forrige stortingsperiode. Nyeste først. Se også <a href="#aksjeposter">aksjeposter for alle politisk eksponerte personer</a>.</p>
     <div id="tKort"></div>
     <div class="kpis" id="tk"></div>
     <div id="tTop"></div>
@@ -306,9 +306,11 @@
     <div class="row">
       <select id="tt" aria-label="Type handel"><option value="">Kjøp og salg</option><option value="K">Bare kjøp</option><option value="S">Bare salg</option></select>
       <select id="tpp" aria-label="Parti"><option value="">Alle partier</option></select>
+      <select id="tper" aria-label="Periode"><option value="">Begge stortingsperioder</option><option value="na">Denne perioden (fra oktober 2025)</option><option value="for">Forrige periode (2021–2025)</option></select>
     </div>
+    <div id="tRegNote"></div>
     <div class="tw"><table class="list" id="tradeTable">
-      <thead><tr><th>Dato</th><th>Representant</th><th class="hide-s">Handel</th><th>Selskap</th><th class="n hide-s">Antall</th><th class="n">Verdi, kr</th></tr></thead>
+      <thead><tr><th>Handelsdato</th><th>Politiker</th><th class="hide-s">Handel</th><th>Selskap</th><th class="n hide-s">Antall</th><th class="n">Verdi, kr</th></tr></thead>
       <tbody></tbody>
     </table></div>
   </section>

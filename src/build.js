@@ -2,6 +2,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { config } from './config.js';
+import { archiveTrades } from './registerarkiv.js';
 import { mapLimit } from './http.js';
 import * as st from './stortinget.js';
 import * as reg from './register.js';
@@ -75,7 +76,7 @@ export async function buildData() {
       const p = reg.matchPerson(r.entries, rep);
       if (!p) { unmatched++; rep.reg = {}; continue; }
       rep.reg = reg.publicEntry(p);
-      for (const t of reg.parseTrades(p)) trades.push({ rep: rep.id, ...t });
+      for (const t of reg.parseTrades(p)) trades.push({ rep: rep.id, ...t, reg: r.date });
       for (const c of reg.companyCandidates(p)) {
         if (!candidates.has(c)) candidates.set(c, new Set());
         candidates.get(c).add(rep.id);
@@ -88,7 +89,7 @@ export async function buildData() {
     log('ADVARSEL', e.message);
     const prevReg = Object.fromEntries((previous?.reps || []).map(r => [r.id, r.reg || {}]));
     for (const rep of reps) rep.reg = prevReg[rep.id] || {};
-    trades = (previous?.trades || []).filter(t => reps.some(r => r.id === t.rep));
+    trades = (previous?.trades || []).filter(t => !t.arkiv && reps.some(r => r.id === t.rep));
   }
   trades.sort((a, b) => b.d.localeCompare(a.d));
 
@@ -134,6 +135,18 @@ export async function buildData() {
     else if (pep) pep = { ...pep, statssek: ss };
     log('PEP', pep?.regjering?.length, 'regjeringsmedlemmer,', ss.length, 'statssekretærer/rådgivere,', pep?.trades?.length, 'handler');
   } catch (e) { warnings.push('Regjeringsmedlemmer feilet: ' + e.message); }
+  if (pep?.trades) for (const t of pep.trades) t.reg ??= regDato;
+
+  // 3b2. Aksjehandler fra forrige stortingsperiode (arkivert register, lest én gang)
+  let tidligere = previous?.tidligere || [];
+  try {
+    const a = await archiveTrades({ reps, govs: pep?.regjering || [], current: [...trades, ...(pep?.trades || [])], log });
+    for (const t of a.trades) { if (t.pep) { if (pep) (pep.trades ||= []).push(t); } else trades.push(t); }
+    if (a.trades.length || !a.warnings.length) tidligere = a.tidligere;
+    warnings.push(...a.warnings);
+    trades.sort((x, y) => y.d.localeCompare(x.d)); pep?.trades?.sort((x, y) => y.d.localeCompare(x.d));
+    log('arkivert register', a.trades.length, 'handler,', a.tidligere.length, 'tidligere politikere');
+  } catch (e) { warnings.push('Arkivert register feilet: ' + e.message); }
 
   // 3c. Innsidehandel på Oslo Børs (alle styremedlemmer og toppledere i børsselskaper)
   let innside = previous?.innside || [];
@@ -297,7 +310,7 @@ export async function buildData() {
   const pub = {
     hentet: new Date().toISOString(), regDato, regUrl, sessions, parti, kom,
     reps: reps.map(({ fodselsdato, fornavn, etternavn, ...r }) => r),
-    trades, cos, pep, innside, flagging, aksjer, regnskap, profiler, partier, stemmer, lofter, faktasjekk, tall, dummies, partifin, fiskeri, short, dommere, oljefondet, staten, medier, kopier, bio, godtgjoring, warnings, byggetid: Math.round((Date.now() - t0) / 1000),
+    trades, tidligere, cos, pep, innside, flagging, aksjer, regnskap, profiler, partier, stemmer, lofter, faktasjekk, tall, dummies, partifin, fiskeri, short, dommere, oljefondet, staten, medier, kopier, bio, godtgjoring, warnings, byggetid: Math.round((Date.now() - t0) / 1000),
   };
   pub.endringer = merge(previous?.endringer, diff(previous, pub));
   await writeJsonAtomic(files.internal(), internal);
