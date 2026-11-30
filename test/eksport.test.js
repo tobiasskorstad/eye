@@ -1,4 +1,4 @@
-// Åpne data (CSV) og RSS: formler i regneark stoppes, private eiere og fødselsdatoer kommer ikke med, RSS er gyldig.
+// Åpne data (CSV) og RSS: formler i regneark stoppes, fødselsdatoer og fritekst som ikke er et navn kommer ikke med, RSS er gyldig.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -22,12 +22,13 @@ test('eksport: personvern og gyldig RSS', async () => {
     hentet: new Date().toISOString(), parti: { H: 'Høyre' },
     reps: [{ id: 'ABC', navn: 'Ola Nordmann', parti: 'H', fylke: 'Oslo', fodt: 1970 }],
     trades: [{ rep: 'ABC', d: today, k: 'K', sel: 'Equinor <ASA> & co', ant: 10, ver: 3000 }],
-    flagging: [{ d: today, sel: 'X ASA', eier: 'Kari Privat', pst: 5.1 }, { d: today, sel: 'X ASA', eier: 'Storfond AS', pst: 6.2 }],
+    flagging: [{ d: today, sel: 'X ASA', eier: 'Kari Privat', pst: 5.1 }, { d: today, sel: 'X ASA', eier: 'Storfond AS', pst: 6.2 }, { d: today, sel: 'X ASA', eier: 'Ms. Chhorn have today been transferred to Ms', pst: 5 }],
     cos: [], innside: [], staten: { karantene: { vedtak: [{ d: today, navn: 'Per Person', til: 'rådgiver i Y AS', karantene: 6, url: 'https://karantenenemnda.no/v1' }] } },
   };
   const r = await buildExports({ data, out, site: 'https://eks.no', lenker: { '#rep-ABC': 'stortinget/ola-nordmann/' } });
   const eiere = await fs.readFile(path.join(out, 'data/store-eiere.csv'), 'utf8');
-  assert.ok(eiere.includes('Storfond AS') && !eiere.includes('Kari Privat'), 'private eiere utelates');
+  assert.ok(eiere.includes('Storfond AS') && eiere.includes('Kari Privat'), 'store eiere er med, også personer (minst 5 % av et børsselskap)');
+  assert.ok(!eiere.includes('Chhorn'), 'fritekst som ikke er et navn, utelates');
   const all = (await Promise.all(r.filer.map(f => fs.readFile(path.join(out, f.fil), 'utf8')))).join('\n');
   assert.ok(!/1970/.test(all), 'fødselsår skal ikke i eksporten');
   const rss = await fs.readFile(path.join(out, 'feed.xml'), 'utf8');
