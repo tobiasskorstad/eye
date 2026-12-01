@@ -102,7 +102,7 @@ function prepare(d) {
 }
 
 /* ---------- visninger og faner ---------- */
-const VIEWS = ['home', 'kart', 'nytt', 'eiendom', 'aksjonaerer', 'makt', 'questions', 'money', 'listed', 'short', 'sea', 'judges', 'judge', 'gov', 'minister', 'person', 'stock', 'owner', 'owners', 'flagging', 'insider', 'holdings', 'konto', 'personvern', 'reps', 'rep', 'votes', 'agree', 'parties', 'party', 'promises', 'news', 'dummies', 'trades', 'cos', 'org', 'facts', 'om', 'fund', 'fundinv', 'fundex', 'ansvar', 'state', 'ftf', 'door', 'media'];
+const VIEWS = ['home', 'radar', 'kart', 'nytt', 'eiendom', 'aksjonaerer', 'makt', 'questions', 'money', 'listed', 'short', 'sea', 'judges', 'judge', 'gov', 'minister', 'person', 'stock', 'owner', 'owners', 'flagging', 'insider', 'holdings', 'konto', 'personvern', 'reps', 'rep', 'votes', 'agree', 'parties', 'party', 'promises', 'news', 'dummies', 'trades', 'cos', 'org', 'facts', 'om', 'fund', 'fundinv', 'fundex', 'ansvar', 'state', 'ftf', 'door', 'media'];
 const SECTIONS = {
   st: [['stortinget', 'Representanter'], ['sporsmal', 'Spørsmål'], ['voteringer', 'Voteringer'], ['enighet', 'Hvem stemmer med hvem']],
   pa: [['partier', 'Oversikt'], ['partipenger', 'Penger til partiene'], ['lofter', 'Løfter og resultater'], ['nyheter', 'Nyheter']],
@@ -129,7 +129,7 @@ function sideNav() {
   $('side').addEventListener('click', e => { if (e.target.closest('a[href]') && document.body.classList.contains('mopen')) open(false); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('mopen')) open(false); });
 }
-const HASHVIEW = { oversikt: ['home', 'ov'], kart: ['kart', 'ka'], nytt: ['nytt', 'ov'], eiendom: ['eiendom', 'pe'], aksjonaerer: ['aksjonaerer', 'pe'], dommere: ['judges', 'do'], regjeringen: ['gov', 'rg'], stortinget: ['reps', 'st'], sporsmal: ['questions', 'st'], voteringer: ['votes', 'st'], enighet: ['agree', 'st'], partier: ['parties', 'pa'], partipenger: ['money', 'pa'], borsselskaper: ['listed', 'ei'], short: ['short', 'ei'], havbruk: ['sea', 'ei'], lofter: ['promises', 'pa'], nyheter: ['news', 'pa'], handler: ['trades', 'pe'], aksjeposter: ['holdings', 'pe'], innside: ['insider', 'ei'], eiere: ['owners', 'ei'], storeeiere: ['flagging', 'ei'], selskaper: ['cos', 'pe'], faktasjekk: ['facts', 'fa'], forklart: ['dummies', 'du'], om: ['om', 'om'], oljefondet: ['fund', 'of'], fondinvesteringer: ['fundinv', 'of'], fondutelukket: ['fundex', 'of'], konto: ['konto', 'ko'], personvern: ['personvern', 'ko'], ansvar: ['ansvar', 'om'], staten: ['state', 'of'], folketrygdfondet: ['ftf', 'of'], svingdora: ['door', 'rg'], mediene: ['media', 'ei'] };
+const HASHVIEW = { oversikt: ['home', 'ov'], radar: ['radar', 'ra'], kart: ['kart', 'ka'], nytt: ['nytt', 'ov'], eiendom: ['eiendom', 'pe'], aksjonaerer: ['aksjonaerer', 'pe'], dommere: ['judges', 'do'], regjeringen: ['gov', 'rg'], stortinget: ['reps', 'st'], sporsmal: ['questions', 'st'], voteringer: ['votes', 'st'], enighet: ['agree', 'st'], partier: ['parties', 'pa'], partipenger: ['money', 'pa'], borsselskaper: ['listed', 'ei'], short: ['short', 'ei'], havbruk: ['sea', 'ei'], lofter: ['promises', 'pa'], nyheter: ['news', 'pa'], handler: ['trades', 'pe'], aksjeposter: ['holdings', 'pe'], innside: ['insider', 'ei'], eiere: ['owners', 'ei'], storeeiere: ['flagging', 'ei'], selskaper: ['cos', 'pe'], faktasjekk: ['facts', 'fa'], forklart: ['dummies', 'du'], om: ['om', 'om'], oljefondet: ['fund', 'of'], fondinvesteringer: ['fundinv', 'of'], fondutelukket: ['fundex', 'of'], konto: ['konto', 'ko'], personvern: ['personvern', 'ko'], ansvar: ['ansvar', 'om'], staten: ['state', 'of'], folketrygdfondet: ['ftf', 'of'], svingdora: ['door', 'rg'], mediene: ['media', 'ei'] };
 function show(v, sec, sub) {
   document.documentElement.dataset.sek = sec || 'ov';
   document.documentElement.dataset.v = v;
@@ -217,8 +217,9 @@ function route() {
   else if ((m = h.match(/^eier-([a-z0-9-]+)$/)) && owners.has(m[1])) { renderOwner(owners.get(m[1])); show('owner', 'ei', 'storeeiere'); }
   else if ((m = h.match(/^dommer-(\d+)$/))) { renderJudge(m[1]); show('judge', 'do', 'dommere'); }
   else if ((m = h.match(/^makt-([A-Za-z0-9-]+)$/)) && AR()?.personer?.[m[1]]) { renderMakt(m[1]); show('makt', 'pe', 'aksjonaerer'); }
+  else if ((m = h.match(/^radar-(\w+)$/)) && byH[m[1]]) { radarWire(); radarView(byH[m[1]].id); show('radar', 'ra', 'radar'); document.title = 'Habilitetsradaren – Maktkartet'; }
   else if ((m = h.match(/^kart-([\wÅØÆåøæ~-]+)$/))) { kartView(m[1]); show('kart', 'ka', h); document.title = 'Kartet – Maktkartet'; }
-  else { const [v, s] = HASHVIEW[h] || HASHVIEW.oversikt; if (v === 'konto') kontoView(); if (v === 'judges') judgesView(); if (v.startsWith('fund')) fundView(v); if (v === 'ansvar') ansvarView(); if (v === 'state') stateView(); if (v === 'ftf') ftfView(); if (v === 'door') doorView(); if (v === 'media') mediaView(); if (v === 'kart') kartView(); if (v === 'nytt') nyttView(); if (v === 'eiendom') safe(eiendomView); if (v === 'aksjonaerer') safe(aksjonaerView); if (v === 'home' && $('homeRecent')) $('homeRecent').innerHTML = safe(recentHtml); show(v, s, HASHVIEW[h] ? h : 'oversikt'); document.title = 'Maktkartet – makt og penger i Norge'; }
+  else { const [v, s] = HASHVIEW[h] || HASHVIEW.oversikt; if (v === 'konto') kontoView(); if (v === 'judges') judgesView(); if (v.startsWith('fund')) fundView(v); if (v === 'ansvar') ansvarView(); if (v === 'state') stateView(); if (v === 'ftf') ftfView(); if (v === 'door') doorView(); if (v === 'media') mediaView(); if (v === 'kart') kartView(); if (v === 'radar') { radarWire(); radarView(''); } if (v === 'nytt') nyttView(); if (v === 'eiendom') safe(eiendomView); if (v === 'aksjonaerer') safe(aksjonaerView); if (v === 'home' && $('homeRecent')) $('homeRecent').innerHTML = safe(recentHtml); show(v, s, HASHVIEW[h] ? h : 'oversikt'); document.title = 'Maktkartet – makt og penger i Norge'; }
   // Tilbake og fram i nettleseren: tilbake til samme sted på siden. Nye sider starter øverst.
   // Inne i kartet (ny prikk eller ny vei) blir du stående der du er
   const y = history.state?.y ?? (/^#kart/.test(location.hash) && /^#kart/.test(route.last || '') ? scrollY : 0);
@@ -1151,6 +1152,95 @@ function homeMap() {
   <div><p class="meta" style="margin:0 0 6px">Flere selskaper der mange tråder møtes: staten, fond, politikere, dommere, innsidere og partipenger.</p><ol>${top.map(x => `<li><a href="#kart-${esc(x.key)}">${esc(x.navn)}</a><div class="meta">${esc(kTags(g, x).slice(0, 3).join(' · '))}</div></li>`).join('')}</ol></div>`;
 }
 
+/* ---------- Habilitetsradaren (Pro) ---------- */
+let RAD = null, radP = null;
+async function loadRadar() {
+  if (RAD) return RAD;
+  if (D.radar) return (RAD = D.radar);
+  radP ||= fetch('radar.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : { saker: [] })).catch(() => ({ saker: [] }));
+  return (RAD = await radP);
+}
+const RS0 = { q: '', status: '', kom: '', grunn: '', naer: false, n: 25, rep: '' };
+let RSt = { ...RS0 };
+const RROLLE = { ord: 'Saksordfører', kom: 'I komiteen', stemte: 'Stemte' };
+/** En aksjehandel forklart: «Kjøpte 36 aksjer for 11 873 kr 17. apr. 2026 – 217 dager før voteringen». */
+function rTrade(t) {
+  const v = t.k === 'K' ? 'Kjøpte' : t.k === 'S' ? 'Solgte' : 'Handlet';
+  const tid = t.dager == null ? '' : t.dager === 0 ? ' samme dag som voteringen' : ` ${pl(t.dager, 'dag', 'dager')} ${t.før ? 'før' : 'etter'} siste votering`;
+  return `${v} ${t.ant ? nf(t.ant) + ' aksjer' : 'aksjer'}${t.ver ? ` for ${nf(Math.round(t.ver))} kr` : ''} ${sdate(t.d)}${tid ? ' –' + tid : ''}`;
+}
+/** Interessen i ett selskap som setninger. */
+function rInt(i, sek) {
+  const L = [];
+  if (i.roller?.length) L.push(`${esc(i.roller.join(', '))} i ${esc(i.sel)} (Enhetsregisteret)`);
+  if (i.eier) L.push(`Eier aksjer i ${esc(i.sel)} (interesseregisteret § 9)`);
+  else if (i.oppgitt && !i.roller?.length) L.push(`Har oppgitt ${esc(i.sel)} i interesseregisteret`);
+  if (i.antHandler) L.push(`${pl(i.antHandler, 'meldt aksjehandel', 'meldte aksjehandler')} i ${esc(i.sel)}`);
+  const why = i.grunn === 'navn' ? `Saken nevner ${esc(i.sel)}` : `${esc(i.sel)} er i bransjen ${esc((sek[i.sektor] || i.sektor || '').toLowerCase())}`;
+  return `<div class="rint"><div>${L.join('. ') || esc(i.sel)}.</div><div class="meta">${why}.</div>${i.handler?.length ? `<ul class="rtr">${i.handler.slice(0, 4).map(t => `<li${t.dager != null && t.dager <= 30 ? ' class="near"' : ''}>${esc(rTrade(t))}</li>`).join('')}${i.antHandler > 4 ? `<li class="meta">Og ${i.antHandler - 4} til – se representantens side.</li>` : ''}</ul>` : ''}</div>`;
+}
+function rStemme(st) { if (!st) return ''; const p = []; if (st.for) p.push(`for ${st.for}`); if (st.mot) p.push(`mot ${st.mot}`); if (st.borte) p.push(`borte ${st.borte}`); return p.length ? ` (${p.join(', ')})` : ''; }
+/** Tekst til «Kopier med kilder». */
+function rCite(s, R) {
+  const d = new Date().toLocaleDateString('nb-NO', { day: 'numeric', month: 'long', year: 'numeric' });
+  const L = s.pers.map(p => { const r = byId[p.id]; return `• ${r?.navn || p.id} (${r?.parti || ''}): ${p.roller.map(x => RROLLE[x] + (x === 'stemte' ? rStemme(p.st) : '')).join(', ')}. ${p.int.map(i => [i.roller?.length ? `${i.roller.join(', ')} i ${i.sel}` : '', i.eier ? `eier aksjer i ${i.sel}` : '', i.antHandler ? `${i.antHandler} meldte handler i ${i.sel}${i.handler?.[0] ? ' (siste: ' + rTrade(i.handler[0]).toLowerCase() + ')' : ''}` : ''].filter(Boolean).join('; ')).join('; ')}.`; });
+  const H = (s.horinger || []).map(h => `Møtte på høring${h.dato ? ' ' + sdate(h.dato) : ''}: ${h.orgs.join(', ')}.`);
+  return `${s.t} (${s.kom || 'Stortinget'}, ${s.status}${s.henv ? ', ' + s.henv : ''})\n${L.join('\n')}${H.length ? '\n' + H.join('\n') : ''}\n\nKilder: ${R.kilde}${H.length ? ', Stortingets høringsprogram' : ''}. Et treff betyr ikke at noen er inhabile.\nFra Maktkartets habilitetsradar, ${d}: ${location.href}`;
+}
+async function radarView(rep) {
+  const v = $('v-radar');
+  if (rep !== undefined) RSt = { ...RS0, rep: rep || '' };
+  if (!RAD) v.innerHTML = '<p class="meta">Henter habilitetsradaren …</p>';
+  const R = await loadRadar(); if (!/^#radar/.test(location.hash)) return;
+  const S = R.saker || [], sek = R.sektorer || {}, koms = [...new Map(S.filter(s => s.komId).map(s => [s.komId, s.kom])).entries()].sort((a, b) => a[1].localeCompare(b[1], 'nb'));
+  const who = RSt.rep && byId[RSt.rep];
+  v.innerHTML = `<div class="kicker">Habilitetsradaren <span class="pro" title="Blir en del av Maktkartet Pro. Åpen mens vi tester.">PRO</span></div>
+  <h1>${who ? `Saker der ${esc(who.navn)} har egne interesser` : 'Behandler de saker de selv har penger i?'}</h1>
+  <p class="lede">Saker på Stortinget der representanter i komiteen, saksordføreren eller de som stemte, eier aksjer i, har handlet eller har verv i et selskap saken nevner, eller i bransjen saken gjelder.</p>
+  ${who ? `<p><a href="#radar">← Alle saker</a> · <a href="#rep-${hid(who.id)}">${esc(who.navn)}s side</a></p>` : ''}
+  ${kort([S.length ? `${pl(R.antall?.saker || S.length, 'sak', 'saker')} der ${pl(R.antall?.personer || 0, 'representant', 'representanter')} som behandler saken, har interesser i selskaper saken angår.` : 'Ingen treff ennå.', R.antall?.naer ? `${pl(R.antall.naer, 'gang', 'ganger')} var en aksjehandel 30 dager eller mindre fra en votering i saken.` : '', 'Et treff betyr ikke at noen er inhabile eller har gjort noe galt. Radaren viser bare hva registrene sier, så du kan vurdere selv.'])}
+  <details class="note rnote"><summary>Hvordan virker radaren, og hva sier reglene?</summary>
+  <p><b>Slik finner vi treffene:</b> For hver sak ser vi på hvem som behandler den: medlemmene i komiteen, saksordføreren og alle som stemte. Så sjekker vi om noen av dem har meldt aksjehandler, eier aksjer (interesseregisteret § 9) eller har verv (Enhetsregisteret) i et selskap som nevnes i sakens tittel, eller som er i bransjen saken gjelder (f.eks. havbruk, olje og gass, bank). Statsbudsjettet og andre brede saker gir bare treff når et selskap nevnes med navn.</p>
+  <p><b>Reglene:</b> Stortinget har selv skrevet at det svært sjelden vil være snakk om inhabilitet i formell forstand for stortingsrepresentanter (Innst. 140 S (2023–2024)). Derfor har Stortinget valgt åpenhet: representantene må registrere verv og aksjer og melde aksjehandler, så velgerne kan se det selv. Statsråder er omfattet av forvaltningslovens habilitetsregler når de opptrer som forvaltning.</p>
+  <p><b>Høringer:</b> Når komiteen har holdt muntlig høring om saken, viser vi hvilke organisasjoner som møtte. Det viser hvem som prøvde å påvirke saken. Navn på personer i høringsprogrammet tas ikke med.</p>
+  <p><b>Begrensninger:</b> Bransjetreff er grove, og et selskap kan ha flere virksomheter. Fond, opsjoner og krypto må ikke meldes. Handler tidligere enn registerets start er ikke med. Si fra under «Ansvar og retting» hvis noe er feil.</p></details>
+  <div class="rfilt" role="search">
+    <input id="rQ" type="search" placeholder="Søk sak, person eller selskap" aria-label="Søk i radaren" value="${esc(RSt.q)}" autocomplete="off">
+    <select id="rStatus" aria-label="Status"><option value="">Alle saker</option><option value="til behandling"${RSt.status === 'til behandling' ? ' selected' : ''}>Til behandling</option><option value="behandlet"${RSt.status === 'behandlet' ? ' selected' : ''}>Behandlet</option></select>
+    <select id="rKom" aria-label="Komité"><option value="">Alle komiteer</option>${koms.map(([id, n]) => `<option value="${esc(id)}"${RSt.kom === id ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
+    <select id="rGrunn" aria-label="Type treff"><option value="">Alle treff</option><option value="navn"${RSt.grunn === 'navn' ? ' selected' : ''}>Selskapet nevnes</option><option value="bransje"${RSt.grunn === 'bransje' ? ' selected' : ''}>Bransjen</option></select>
+    <label class="rchk"><input type="checkbox" id="rNaer"${RSt.naer ? ' checked' : ''}> Handel ≤ 30 dager fra votering</label>
+  </div>
+  <div id="rList"></div>`;
+  radarList();
+}
+function radarList() {
+  const R = RAD || { saker: [] }, sek = R.sektorer || {}, q = RSt.q.trim().toLowerCase();
+  const L = (R.saker || []).filter(s => (!RSt.status || s.status === RSt.status) && (!RSt.kom || s.komId === RSt.kom) && (!RSt.naer || s.nær > 0)
+    && (!RSt.rep || s.pers.some(p => p.id === RSt.rep))
+    && (!RSt.grunn || (RSt.grunn === 'navn' ? s.grunn.navn.length : !s.grunn.navn.length))
+    && (!q || [s.t, s.kom, s.henv, ...s.pers.map(p => byId[p.id]?.navn), ...s.pers.flatMap(p => p.int.map(i => i.sel)), ...(s.horinger || []).flatMap(h => h.orgs)].join(' ').toLowerCase().includes(q)));
+  const box = $('rList'); if (!box) return;
+  box.innerHTML = `<p class="meta">${pl(L.length, 'sak', 'saker')}</p>` + (L.length ? L.slice(0, RSt.n).map(s => {
+    const P = RSt.rep ? s.pers.filter(p => p.id === RSt.rep) : s.pers;
+    return `<article class="rcard">
+    <div class="rmeta"><span class="rst ${s.status === 'behandlet' ? 'b' : 't'}">${esc(s.status === 'behandlet' ? 'Behandlet' : 'Til behandling')}</span>${s.kom ? `<span>${esc(s.kom)}</span>` : ''}${s.d ? `<span>${sdate(s.d)}</span>` : ''}${s.henv ? `<span class="hide-s">${esc(s.henv)}</span>` : ''}</div>
+    <h2><a href="https://www.stortinget.no/no/Saker-og-publikasjoner/Saker/Sak/?p=${encodeURIComponent(s.id)}" rel="noopener">${esc(s.t)}</a></h2>
+    <p class="rwhy">${s.grunn.navn.map(n => `<span class="chip">Nevner ${esc(n)}</span>`).join('')}${s.grunn.sektorer.map(k => `<span class="chip alt">Bransje: ${esc(sek[k] || k)}</span>`).join('')}${s.nær ? `<span class="chip warn">${pl(s.nær, 'handel', 'handler')} nær votering</span>` : ''}${s.voteringer ? `<span class="chip plain">${s.vedtatt ? 'Vedtatt' : 'Ikke vedtatt'}</span>` : ''}</p>
+    <div class="tw"><table class="rtab"><thead><tr><th>Representant</th><th>Rolle i saken</th><th>Interesse</th></tr></thead><tbody>${P.map(p => { const r = byId[p.id]; return `<tr><td>${r ? `${dot(r.parti)}<a href="#rep-${hid(r.id)}">${esc(r.navn)}</a><div class="meta">${esc(pname(r.parti))}</div>` : esc(p.id)}</td><td>${p.roller.map(x => `<div>${esc(RROLLE[x] || x)}${x === 'stemte' ? esc(rStemme(p.st)) : ''}</div>`).join('')}</td><td>${p.int.map(i => rInt(i, sek)).join('')}</td></tr>`; }).join('')}</tbody></table></div>
+    ${(s.horinger || []).map(h => `<div class="rhor"><b>Møtte på høring i ${esc((h.komite || 'komiteen').replace(/^./, c => c.toLowerCase()))}${h.dato ? ' ' + sdate(h.dato) : ''}:</b> ${h.orgs.slice(0, 12).map(esc).join(', ')}${h.orgs.length > 12 ? ` <details class="more-in"><summary>og ${h.orgs.length - 12} til</summary>${h.orgs.slice(12).map(esc).join(', ')}</details>` : ''}. <span class="meta">Kilde: Stortingets høringsprogram. Bare organisasjoner vises.</span></div>`).join('')}
+    <p class="ract"><button type="button" class="linkbtn" data-rcite="${esc(String(s.id))}">Kopier med kilder</button></p></article>`; }).join('') + (L.length > RSt.n ? `<p><button type="button" class="btn" id="rMore">Vis flere (${nf(L.length - RSt.n)})</button></p>` : '') : '<p class="empty">Ingen saker med disse filtrene.</p>');
+}
+function radarWire() {
+  const v = $('v-radar'); if (v.dataset.w) return; v.dataset.w = '1';
+  v.addEventListener('input', e => { if (e.target.id === 'rQ') { RSt.q = e.target.value; RSt.n = 25; radarList(); } });
+  v.addEventListener('change', e => { const id = e.target.id; if (id === 'rStatus') RSt.status = e.target.value; else if (id === 'rKom') RSt.kom = e.target.value; else if (id === 'rGrunn') RSt.grunn = e.target.value; else if (id === 'rNaer') RSt.naer = e.target.checked; else return; RSt.n = 25; radarList(); });
+  v.addEventListener('click', e => {
+    if (e.target.id === 'rMore') { RSt.n += 25; radarList(); return; }
+    const c = e.target.closest('[data-rcite]'); if (c) { const s = RAD?.saker?.find(x => String(x.id) === c.dataset.rcite); if (s) kCopy(rCite(s, RAD), c); }
+  });
+}
+
 /* ---------- ansvar og retting ---------- */
 function ansvarView() {
   const K = { ...(D.kontakt || {}) }; if (!/^[^@\s<>"]+@[\w.-]+\.[a-z]{2,}$/i.test(K.epost || '')) K.epost = null;
@@ -1380,6 +1470,7 @@ function renderRep(r) {
     sub: `${partyLink} · ${esc(r.fylke)}${r.kom.length ? ' · ' + r.kom.map(k => esc(D.kom[k] || k)).join(', ') : ''}` })}
   ${safe(() => repKort(r, g))}
   <div class="kpis"><div><b>${num(r.q)}</b><span>spørsmål til regjeringen</span></div><div><b>${r.cos.length}</b><span>selskaper og organisasjoner</span></div><div><b>${r.trades.length}</b><span>aksjehandler${sum ? `, ${kr(sum)} kr` : ''}</span></div>${om ? `<div><b>${om[0] - om[1]} av ${om[0]}</b><span>personlige voteringer${term('voteringer')}</span></div>` : ''}</div>
+  <div id="repRadar"></div>
   ${toc([['s-om', 'Om'], ['s-bio', 'Biografi'], r.cos.length && ['s-cos', `Selskaper (${r.cos.length})`], r.trades.length && ['s-tr', `Aksjehandler (${r.trades.length})`], AR()?.personer?.[r.id] && ['s-ar', 'Aksjer per 31.12'], ['s-reg', 'Interesseregisteret'], ['s-q', 'Spørsmål'], ['s-lenker', 'Kilder']])}
   <div class="cols">
   ${sec('s-om', 'Om', `<dl class="facts">
@@ -1405,6 +1496,9 @@ function renderRep(r) {
   ${sec('s-lenker', 'Kilder', `<div class="links"><a href="https://www.stortinget.no/no/Representanter-og-komiteer/Representantene/Representant/?perid=${encodeURIComponent(r.id)}">Stortingets side</a>${D.regUrl ? `<a href="${url(D.regUrl)}">Interesseregisteret (PDF)</a>` : ''}${prof(['rep:' + r.id]).wiki ? `<a href="${url(prof(['rep:' + r.id]).wiki.url)}" rel="noopener">Wikipedia</a>` : ''}</div>`)}`;
   document.title = `${r.navn} – Maktkartet`;
   fillBio(r.id, 'bioBox');
+  // Habilitetsradaren: saker der representanten selv har interesser (radar.json lastes bare når det finnes treff i bygget)
+  if (D.radarInfo?.antall?.saker || D.radar) loadRadar().then(R => { const L = (R.saker || []).filter(x => x.pers.some(p => p.id === r.id)), box = $('repRadar'); if (!L.length || !box || location.hash !== '#rep-' + hid(r.id)) return;
+    box.innerHTML = `<p class="rlink"><span class="pro">PRO</span> <a href="#radar-${hid(r.id)}">Habilitetsradaren: ${pl(L.length, 'sak', 'saker')} der ${esc(r.navn)} har interesser i selskaper saken angår →</a></p>`; }).catch(() => {});
 }
 /** Handelsdatoen skrives helt ut, og handler fra forrige stortingsperiode merkes. */
 const tdate = t => `<time datetime="${esc(t.d)}">${date(t.d)}</time>${t.arkiv ? '<div class="meta">forrige periode</div>' : ''}`;
