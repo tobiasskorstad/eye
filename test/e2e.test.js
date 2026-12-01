@@ -42,6 +42,7 @@ test('bygg data fra alle kilder', { timeout: 120_000 }, async () => {
   const rs = pub.radar.saker.find(x => x.id === 503);
   assert.deepEqual(rs.grunn.navn, ['Equinor']); assert.equal(rs.kom, 'Finanskomiteen');
   assert.ok(rs.pers.some(p => p.id === 'MARNIL' && p.roller.includes('ord') && p.int[0].eier));
+  assert.equal(rs.horinger.length, 1, 'samme høring bare én gang'); assert.deepEqual(rs.horinger[0].orgs, ['Næringslivets hovedorganisasjon (NHO)', 'Offshore Norge', 'Bellona'], 'høringer: organisasjoner, ikke privatpersoner');
   assert.ok(Object.values(pub.stemmer.oppmote).every(a => Array.isArray(a) && a.length === 2));
   // løfter og faktasjekk
   assert.ok(pub.lofter.regjering.lofter.length >= 5);

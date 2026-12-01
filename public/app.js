@@ -1184,7 +1184,8 @@ function rStemme(st) { if (!st) return ''; const p = []; if (st.for) p.push(`for
 function rCite(s, R) {
   const d = new Date().toLocaleDateString('nb-NO', { day: 'numeric', month: 'long', year: 'numeric' });
   const L = s.pers.map(p => { const r = byId[p.id]; return `• ${r?.navn || p.id} (${r?.parti || ''}): ${p.roller.map(x => RROLLE[x] + (x === 'stemte' ? rStemme(p.st) : '')).join(', ')}. ${p.int.map(i => [i.roller?.length ? `${i.roller.join(', ')} i ${i.sel}` : '', i.eier ? `eier aksjer i ${i.sel}` : '', i.antHandler ? `${i.antHandler} meldte handler i ${i.sel}${i.handler?.[0] ? ' (siste: ' + rTrade(i.handler[0]).toLowerCase() + ')' : ''}` : ''].filter(Boolean).join('; ')).join('; ')}.`; });
-  return `${s.t} (${s.kom || 'Stortinget'}, ${s.status}${s.henv ? ', ' + s.henv : ''})\n${L.join('\n')}\n\nKilder: ${R.kilde}. Et treff betyr ikke at noen er inhabile.\nFra Maktkartets habilitetsradar, ${d}: ${location.href}`;
+  const H = (s.horinger || []).map(h => `Møtte på høring${h.dato ? ' ' + sdate(h.dato) : ''}: ${h.orgs.join(', ')}.`);
+  return `${s.t} (${s.kom || 'Stortinget'}, ${s.status}${s.henv ? ', ' + s.henv : ''})\n${L.join('\n')}${H.length ? '\n' + H.join('\n') : ''}\n\nKilder: ${R.kilde}${H.length ? ', Stortingets høringsprogram' : ''}. Et treff betyr ikke at noen er inhabile.\nFra Maktkartets habilitetsradar, ${d}: ${location.href}`;
 }
 async function radarView(rep) {
   const v = $('v-radar');
@@ -1201,6 +1202,7 @@ async function radarView(rep) {
   <details class="note rnote"><summary>Hvordan virker radaren, og hva sier reglene?</summary>
   <p><b>Slik finner vi treffene:</b> For hver sak ser vi på hvem som behandler den: medlemmene i komiteen, saksordføreren og alle som stemte. Så sjekker vi om noen av dem har meldt aksjehandler, eier aksjer (interesseregisteret § 9) eller har verv (Enhetsregisteret) i et selskap som nevnes i sakens tittel, eller som er i bransjen saken gjelder (f.eks. havbruk, olje og gass, bank). Statsbudsjettet og andre brede saker gir bare treff når et selskap nevnes med navn.</p>
   <p><b>Reglene:</b> Stortinget har selv skrevet at det svært sjelden vil være snakk om inhabilitet i formell forstand for stortingsrepresentanter (Innst. 140 S (2023–2024)). Derfor har Stortinget valgt åpenhet: representantene må registrere verv og aksjer og melde aksjehandler, så velgerne kan se det selv. Statsråder er omfattet av forvaltningslovens habilitetsregler når de opptrer som forvaltning.</p>
+  <p><b>Høringer:</b> Når komiteen har holdt muntlig høring om saken, viser vi hvilke organisasjoner som møtte. Det viser hvem som prøvde å påvirke saken. Navn på personer i høringsprogrammet tas ikke med.</p>
   <p><b>Begrensninger:</b> Bransjetreff er grove, og et selskap kan ha flere virksomheter. Fond, opsjoner og krypto må ikke meldes. Handler tidligere enn registerets start er ikke med. Si fra under «Ansvar og retting» hvis noe er feil.</p></details>
   <div class="rfilt" role="search">
     <input id="rQ" type="search" placeholder="Søk sak, person eller selskap" aria-label="Søk i radaren" value="${esc(RSt.q)}" autocomplete="off">
@@ -1217,7 +1219,7 @@ function radarList() {
   const L = (R.saker || []).filter(s => (!RSt.status || s.status === RSt.status) && (!RSt.kom || s.komId === RSt.kom) && (!RSt.naer || s.nær > 0)
     && (!RSt.rep || s.pers.some(p => p.id === RSt.rep))
     && (!RSt.grunn || (RSt.grunn === 'navn' ? s.grunn.navn.length : !s.grunn.navn.length))
-    && (!q || [s.t, s.kom, s.henv, ...s.pers.map(p => byId[p.id]?.navn), ...s.pers.flatMap(p => p.int.map(i => i.sel))].join(' ').toLowerCase().includes(q)));
+    && (!q || [s.t, s.kom, s.henv, ...s.pers.map(p => byId[p.id]?.navn), ...s.pers.flatMap(p => p.int.map(i => i.sel)), ...(s.horinger || []).flatMap(h => h.orgs)].join(' ').toLowerCase().includes(q)));
   const box = $('rList'); if (!box) return;
   box.innerHTML = `<p class="meta">${pl(L.length, 'sak', 'saker')}</p>` + (L.length ? L.slice(0, RSt.n).map(s => {
     const P = RSt.rep ? s.pers.filter(p => p.id === RSt.rep) : s.pers;
@@ -1226,6 +1228,7 @@ function radarList() {
     <h2><a href="https://www.stortinget.no/no/Saker-og-publikasjoner/Saker/Sak/?p=${encodeURIComponent(s.id)}" rel="noopener">${esc(s.t)}</a></h2>
     <p class="rwhy">${s.grunn.navn.map(n => `<span class="chip">Nevner ${esc(n)}</span>`).join('')}${s.grunn.sektorer.map(k => `<span class="chip alt">Bransje: ${esc(sek[k] || k)}</span>`).join('')}${s.nær ? `<span class="chip warn">${pl(s.nær, 'handel', 'handler')} nær votering</span>` : ''}${s.voteringer ? `<span class="chip plain">${s.vedtatt ? 'Vedtatt' : 'Ikke vedtatt'}</span>` : ''}</p>
     <div class="tw"><table class="rtab"><thead><tr><th>Representant</th><th>Rolle i saken</th><th>Interesse</th></tr></thead><tbody>${P.map(p => { const r = byId[p.id]; return `<tr><td>${r ? `${dot(r.parti)}<a href="#rep-${hid(r.id)}">${esc(r.navn)}</a><div class="meta">${esc(pname(r.parti))}</div>` : esc(p.id)}</td><td>${p.roller.map(x => `<div>${esc(RROLLE[x] || x)}${x === 'stemte' ? esc(rStemme(p.st)) : ''}</div>`).join('')}</td><td>${p.int.map(i => rInt(i, sek)).join('')}</td></tr>`; }).join('')}</tbody></table></div>
+    ${(s.horinger || []).map(h => `<div class="rhor"><b>Møtte på høring i ${esc((h.komite || 'komiteen').replace(/^./, c => c.toLowerCase()))}${h.dato ? ' ' + sdate(h.dato) : ''}:</b> ${h.orgs.slice(0, 12).map(esc).join(', ')}${h.orgs.length > 12 ? ` <details class="more-in"><summary>og ${h.orgs.length - 12} til</summary>${h.orgs.slice(12).map(esc).join(', ')}</details>` : ''}. <span class="meta">Kilde: Stortingets høringsprogram. Bare organisasjoner vises.</span></div>`).join('')}
     <p class="ract"><button type="button" class="linkbtn" data-rcite="${esc(String(s.id))}">Kopier med kilder</button></p></article>`; }).join('') + (L.length > RSt.n ? `<p><button type="button" class="btn" id="rMore">Vis flere (${nf(L.length - RSt.n)})</button></p>` : '') : '<p class="empty">Ingen saker med disse filtrene.</p>');
 }
 function radarWire() {

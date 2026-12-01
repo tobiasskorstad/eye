@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildRadar, interests, coBase } from '../src/radar.js';
 import { compactSak } from '../src/votes.js';
+import { programOrgs, orgName } from '../src/horinger.js';
 
 const reps = [
   { id: 'AA', navn: 'Anne A', parti: 'H', kom: ['FINANS'], reg: { 9: 'Eier privat aksjer i: Equinor, Mowi ASA 200 aksjer' } },
@@ -45,4 +46,11 @@ test('radar: navnetreff, bransjetreff, komité, saksordfører, stemmer og dager 
   // Brede budsjettsaker gir ikke bransjetreff, og stedsnavn alene gir ikke selskapstreff
   assert.ok(!R.saker.some(s => s.id === 3));
   assert.ok(!R.saker.some(s => s.id === 4));
+});
+
+test('høringer: bare organisasjoner, ikke personnavn', () => {
+  assert.equal(orgName('NÆRINGSLIVETS HOVEDORGANISASJON (NHO)'), 'Næringslivets hovedorganisasjon (NHO)');
+  assert.equal(orgName('STATKRAFT AS'), 'Statkraft AS');
+  const d = { horingsprogram_liste: [{ horingsprogram_element_liste: [{ tekst: 'mandag 20. oktober' }, { tekst: 'Felles høring med 3 instanser' }, { tekst: 'NÆRINGSLIVETS HOVEDORGANISASJON (NHO);Anne Test, viseadm. direktør' }, { tekst: 'NORGES BONDELAG;Per Test' }, { tekst: 'KARI NORDMANN' }, { tekst: 'BELLONA' }, { tekst: 'NHO;Ny person' }] }] };
+  assert.deepEqual(programOrgs(d), ['Næringslivets hovedorganisasjon (NHO)', 'Norges bondelag', 'Bellona', 'NHO']);
 });

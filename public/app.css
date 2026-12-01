@@ -652,6 +652,9 @@ body.kfull{overflow:hidden}
 .rtr li.near{color:var(--sek);font-weight:650}
 .rtr li.near::before{background:var(--sek)}
 .ract{margin:6px 0 4px;font-size:13.5px}
+.rhor{margin:10px 0 0;padding:8px 12px;background:var(--soft);border-radius:6px;font-size:14px;line-height:1.5}
+.rhor .meta{font-size:12.5px}
+.more-in{display:inline}.more-in summary{display:inline;cursor:pointer;text-decoration:underline}
 .rlink{margin:0 0 14px;padding:10px 14px;background:var(--paper);border:1px solid var(--line);border-left:4px solid #9f1239;border-radius:0 var(--r) var(--r) 0;font-size:15px}
 .rlink .pro{background:#9f1239;margin:0 6px 0 0}
 @media (max-width:700px){.rtab thead{display:none}.rtab tr{display:block;border-top:1px solid var(--line);padding:8px 0}.rtab td{display:block;border:0;padding:2px 0}.rcard{padding:12px 14px 6px}.rfilt{position:static}}

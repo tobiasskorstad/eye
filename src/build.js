@@ -11,6 +11,7 @@ import { fetchRegnskap } from './regnskap.js';
 import { fetchPartifin } from './partifin.js';
 import { fetchListed } from './borsen.js';
 import { buildRadar } from './radar.js';
+import { fetchHearings } from './horinger.js';
 import { fetchFiskeri } from './fiskeri.js';
 import { fetchShort } from './short.js';
 import { fetchJudges } from './dommere.js';
@@ -335,7 +336,13 @@ export async function buildData() {
   // 6e. Habilitetsradaren: saker der de som behandler saken har interesser i selskapene eller bransjen saken gjelder
   let radar = previous?.radar || null;
   try {
-    if (radarGrunnlag?.saker?.length) { radar = buildRadar({ ...radarGrunnlag, reps, trades, cos, aksjer, kom }); log('habilitetsradar', radar.antall); }
+    if (radarGrunnlag?.saker?.length) {
+      radar = buildRadar({ ...radarGrunnlag, reps, trades, cos, aksjer, kom });
+      // Hvem møtte på høring i komiteen om sakene (bare organisasjoner)
+      try { const hor = await fetchHearings(sessions, radar.saker.map(x => x.id), { warnings }); for (const x of radar.saker) if (hor[x.id]) x.horinger = hor[x.id]; radar.antall.horinger = Object.keys(hor).length; }
+      catch (e) { warnings.push('Høringer feilet: ' + e.message); }
+      log('habilitetsradar', radar.antall);
+    }
   } catch (e) { warnings.push('Habilitetsradaren feilet: ' + e.message); }
 
   // 7. Lagre: offentlig fil uten fødselsdatoer; intern fil for live-matching
