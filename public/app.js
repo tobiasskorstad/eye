@@ -2353,23 +2353,34 @@ function arWho(id) {
 /** Aksjene for én person siste år, med endring fra året før: ny, økt, redusert eller solgt. */
 function arFor(id) {
   const A = AR(), p = A?.personer?.[id]; if (!p) return null;
-  const years = Object.keys(p.aar).map(Number).sort(), y = years.at(-1), y0 = years.at(-2);
+  // Alle år i uttrekket, ikke bare årene personen eide noe: har noen solgt alt siste år, skal det synes
+  const years = (A.aar?.length ? A.aar : Object.keys(p.aar)).map(Number).sort((a, b) => a - b), y = years.at(-1), y0 = years.at(-2);
   const key = h => h.nr + '|' + (h.klasse || '');
-  const now = p.aar[y] || [], prev = new Map((y0 ? p.aar[y0] : []).map(h => [key(h), h]));
-  const rows = now.map(h => { const o = prev.get(key(h)); prev.delete(key(h)); return { ...h, endring: !y0 ? '' : !o ? 'ny' : h.aksjer > o.aksjer ? 'økt' : h.aksjer < o.aksjer ? 'redusert' : '', for: o?.aksjer }; });
-  const solgt = y0 ? [...prev.values()].map(h => ({ ...h, endring: 'solgt alt', for: h.aksjer, aksjer: 0 })) : [];
-  const via = Object.entries(p.via || {}).map(([nr, v]) => ({ nr, navn: v.navn, list: v.aar[y] || [] })).filter(v => v.list.length);
-  return { y, y0, rows: [...rows, ...solgt].sort((a, b) => (arPct(b) || 0) - (arPct(a) || 0)), via };
+  const now = p.aar[y] || [], prev = new Map(((y0 && p.aar[y0]) || []).map(h => [key(h), h]));
+  // Hvor lenge posten har vært eid sammenhengende (første år i rekken fram til året vi ser på)
+  const sets = new Map(years.map(yy => [yy, new Set((p.aar[yy] || []).map(key))]));
+  const since = (k, last) => { let f = last; for (let i = years.indexOf(last) - 1; i >= 0 && sets.get(years[i]).has(k); i--) f = years[i]; return f; };
+  const rows = now.map(h => { const o = prev.get(key(h)); prev.delete(key(h)); return { ...h, endring: !y0 ? '' : !o ? 'ny' : h.aksjer > o.aksjer ? 'økt' : h.aksjer < o.aksjer ? 'redusert' : '', for: o?.aksjer, fra: since(key(h), y) }; });
+  const solgt = y0 ? [...prev.values()].map(h => ({ ...h, endring: 'solgt alt', for: h.aksjer, aksjer: 0, fra: since(key(h), y0) })) : [];
+  const n = years.map(yy => [yy, (p.aar[yy] || []).filter(h => h.aksjer > 0).length]);
+  // Gjennom egne selskaper: samme sammenligning med året før (bare når selskapet var personens også da)
+  const via = Object.entries(p.via || {}).map(([nr, v]) => {
+    const pv = y0 && v.aar[y0] ? new Map(v.aar[y0].map(h => [key(h), h])) : null;
+    const list = (v.aar[y] || []).map(h => { const o = pv?.get(key(h)); pv?.delete(key(h)); return { ...h, endring: !pv ? '' : !o ? 'ny' : h.aksjer > o.aksjer ? 'økt' : h.aksjer < o.aksjer ? 'redusert' : '', for: o?.aksjer }; });
+    return { nr, navn: v.navn, list: [...list, ...(pv ? [...pv.values()].map(h => ({ ...h, endring: 'solgt alt', for: h.aksjer, aksjer: 0 })) : [])].sort((a, b) => (arPct(b) || 0) - (arPct(a) || 0)), sam: !!pv };
+  }).filter(v => v.list.length && v.list.some(h => h.aksjer > 0) || false);
+  return { y, y0, years, n, rows: [...rows, ...solgt].sort((a, b) => (arPct(b) || 0) - (arPct(a) || 0)), via };
 }
 const coName = n => /[a-zæøå]/.test(n) ? n : title(n);
 const coRef = (nr, navn) => { const st = stockByName(navn), n = coName(navn); return st ? `<a href="#aksje-${st.k}">${esc(st.navn)}</a>` : /^\d{9}$/.test(nr) ? `<a href="#org-${nr}">${esc(n)}</a>` : esc(n); };
 const arHow = id => { const g = arWho(id)?.gruppe; return g === 'Store private eiere' ? 'Funnet i registeret selv fordi personen eier minst 5 % av et børsselskap eller kontrollerer et selskap med minst 250 ansatte' : AR_ANKER.has(g) ? 'Koblet på navn og selskaper personen selv har oppgitt i sitt register, fordi fødselsåret ikke er kjent' : 'Koblet på navn og fødselsår, som ikke vises'; };
 function arBlock(id) {
   const a = arFor(id); if (!a || (!a.rows.length && !a.via.length)) return '';
-  const tbl = rows => `<div class="tw"><table><thead><tr><th>Selskap</th><th class="n">Aksjer</th><th class="n">Andel</th>${a.y0 ? `<th>Siden ${a.y0}</th>` : ''}</tr></thead><tbody>${rows.map(h => `<tr><td>${coRef(h.nr, h.selskap)}${h.klasse && !/^(ordinære( aksjer)?|a-aksjer)$/i.test(h.klasse) ? ` <span class="meta">${esc(h.klasse)}</span>` : ''}</td><td class="n">${nf(h.aksjer)}</td><td class="n">${h.aksjer ? arPctTxt(arPct(h)) : '–'}</td>${a.y0 ? `<td>${h.endring ? `<span class="${h.endring === 'ny' || h.endring === 'økt' ? 'k' : h.endring === 'solgt alt' || h.endring === 'redusert' ? 's' : ''}">${esc(h.endring)}</span>${h.for != null && h.endring !== 'ny' ? ` <span class="meta">fra ${nf(h.for)}</span>` : ''}` : '<span class="meta">uendret</span>'}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+  const tbl = rows => `<div class="tw"><table><thead><tr><th>Selskap</th><th class="n">Aksjer</th><th class="n">Andel</th>${a.y0 ? `<th>Siden ${a.y0}</th>` : ''}</tr></thead><tbody>${rows.map(h => `<tr><td>${coRef(h.nr, h.selskap)}${h.klasse && !/^(ordinære( aksjer)?|a-aksjer)$/i.test(h.klasse) ? ` <span class="meta">${esc(h.klasse)}</span>` : ''}</td><td class="n">${nf(h.aksjer)}</td><td class="n">${h.aksjer ? arPctTxt(arPct(h)) : '–'}</td>${a.y0 ? `<td>${h.endring ? `<span class="${h.endring === 'ny' || h.endring === 'økt' ? 'k' : h.endring === 'solgt alt' || h.endring === 'redusert' ? 's' : ''}">${esc(h.endring)}</span>${h.for != null && h.endring !== 'ny' ? ` <span class="meta">fra ${nf(h.for)}</span>` : ''}` : h.ny ? '' : '<span class="meta">uendret</span>'}${h.fra && h.fra < (h.endring === 'solgt alt' ? a.y0 : a.y) ? ` <span class="meta">· eid siden ${h.fra}</span>` : ''}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
   return sec('s-ar', `Aksjer per 31. desember ${a.y}`, `${a.rows.length ? tbl(a.rows) : '<p class="empty">Ingen aksjer i eget navn.</p>'}
-  ${a.via.map(v => `<h3>Gjennom ${coRef(v.nr, v.navn)}</h3>${tbl(v.list.map(h => ({ ...h, endring: '' })))}`).join('')}
-  <p class="meta">Fra <a href="${url(D.aksjonaer.url)}" rel="noopener">Aksjonærregisteret</a> hos Skatteetaten: aksjer i norske aksjeselskaper per 31. desember ${a.y}${a.y0 ? `, sammenlignet med ${a.y0}` : ''}. Viser aksjer i eget navn og i selskaper personen eier mer enn halvparten av. ${arHow(id)}. Aksjefond og utenlandske aksjer er ikke med. <a href="#aksjonaerer">Alle med makt →</a></p>`);
+  ${a.via.map(v => `<h3>Gjennom ${coRef(v.nr, v.navn)}</h3>${v.sam ? tbl(v.list) : `<p class="meta">Personen kontrollerte ikke selskapet i ${a.y0}, så endringene vises ikke.</p>` + tbl(v.list.map(h => ({ ...h, endring: '', ny: 1 })))}`).join('')}
+  ${a.n.length > 1 ? `<p class="meta">Antall selskaper med aksjer: ${a.n.map(([yy, c]) => `${yy}: <b>${c}</b>`).join(' · ')}</p>` : ''}
+  <p class="meta">Fra <a href="${url(D.aksjonaer.url)}" rel="noopener">Aksjonærregisteret</a> hos Skatteetaten: aksjer i norske aksjeselskaper per 31. desember ${a.y}${a.y0 ? `, sammenlignet med ${a.y0}` : ''}${a.years.length > 2 ? ` (data fra ${a.years[0]})` : ''}. Viser aksjer i eget navn og i selskaper personen eier mer enn halvparten av. ${arHow(id)}. Aksjefond og utenlandske aksjer er ikke med. <a href="#aksjonaerer">Alle med makt →</a></p>`);
 }
 const arKort = id => { const a = arFor(id); if (!a) return ''; const n = a.rows.filter(h => h.aksjer > 0).length, ch = a.rows.filter(h => h.endring && h.endring !== '').length; return n || a.via.length ? `Eide aksjer i ${n} ${n === 1 ? 'selskap' : 'selskaper'} per 31. desember ${a.y} ifølge Aksjonærregisteret${a.via.length ? `, og mer gjennom ${a.via.length === 1 ? 'eget selskap' : a.via.length + ' egne selskaper'}` : ''}${a.y0 && ch ? `. ${ch} ${ch === 1 ? 'endring' : 'endringer'} fra året før` : ''}.` : ''; };
 /** Alle personene med tall, til oversikten, søket og kartet. */
