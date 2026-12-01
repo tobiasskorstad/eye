@@ -69,7 +69,7 @@ test('aksjonær: alle med makt, og bare når vi vet hvem som er hvem', async () 
     '955555555;FREMMED AS;Ordinære;RÅDGIVER PER;1961;7000 TRONDHEIM;20;100',
     // tidligere representant som nå er statssekretær: én person, to roller
     '966666666;ORKLA ASA;Ordinære;REPSEN TIDL;1975;3000 DRAMMEN;100;1000000000',
-    // statsministeren: to ulike personer med navnet og fødselsåret → ingen tas med
+    // statsministeren: to med navnet og fødselsåret, men bare én har nøyaktig hans tre navn → ham
     '977777777;A AS;Ordinære;STØRE JONAS GAHR;1960;0260 OSLO;1;100',
     '988888888;B AS;Ordinære;STØRE JONAS GAHR PETTER;1960;1300 SANDVIKA;1;100',
     // lederen: samme navn og fødselsår, men to postnumre samme år → to personer
@@ -79,14 +79,15 @@ test('aksjonær: alle med makt, og bare når vi vet hvem som er hvem', async () 
   ]);
   const tvil = [], res = await extract([f], P, { tvil });
   const R = res.personer;
-  assert.deepEqual(Object.keys(R).sort(), ['MARNIL', 'TIDREP', 'dommer-7', 'ss-per-radgiver']);
+  assert.deepEqual(Object.keys(R).sort(), ['JGS', 'MARNIL', 'TIDREP', 'dommer-7', 'ss-per-radgiver']);
+  assert.deepEqual(R.JGS.aar[2025].map(h => h.selskap), ['A AS'], 'hele navnet (tre ledd) avgjør');
   assert.deepEqual(R['dommer-7'].aar[2025].map(h => h.selskap), ['EQUINOR ASA', 'HYTTA AS'], 'alle aksjene til riktig dommer, ingen fra navnebroren');
   assert.equal(R['dommer-7'].gruppe, 'Dommere');
   assert.deepEqual(R['ss-per-radgiver'].aar[2025].map(h => h.selskap), ['KONGSBERG GRUPPEN ASA']);
   assert.deepEqual(R.TIDREP.andre, [{ gruppe: 'Statssekretærer og politiske rådgivere', rolle: 'Statssekretær eller politisk rådgiver' }]);
-  assert.deepEqual(tvil.map(t => t.id).sort(), ['JGS', 'leder-leder-statsen']);
+  assert.deepEqual(tvil.map(t => t.id).sort(), ['leder-leder-statsen']);
   const txt = JSON.stringify(res);
-  assert.ok(!/1970|1990|1975|1984|0150|BERGEN|TROMSØ|FREMMED|ANNET AS/.test(txt), 'ingen fødselsår, postnummer eller navnebrødre');
+  assert.ok(!/1970|1990|1975|1984|0150|BERGEN|TROMSØ|FREMMED|ANNET AS|B AS/.test(txt), 'ingen fødselsår, postnummer eller navnebrødre');
 });
 
 test('aksjonær: ledere i børsselskaper og store private eiere fra registeret selv', async () => {

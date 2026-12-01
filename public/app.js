@@ -139,9 +139,9 @@ function show(v, sec, sub) {
     const on = g.dataset.s === sec, a = g.querySelector('.nrow a'), open = on || g.dataset.u === '1';
     on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
     g.classList.toggle('open', open); g.querySelector('.nx')?.setAttribute('aria-expanded', String(open));
-    for (const s of g.querySelectorAll('.nsub a')) { const h = s.getAttribute('href').slice(1); s.hidden = h === 'aksjonaerer' && !AR() && sub !== h; on && h === sub ? s.setAttribute('aria-current', 'page') : s.removeAttribute('aria-current'); }
+    for (const s of g.querySelectorAll('.nsub a')) { const h = s.getAttribute('href').slice(1); s.hidden = h === 'aksjonaerer' && !ARmeta() && sub !== h; on && h === sub ? s.setAttribute('aria-current', 'page') : s.removeAttribute('aria-current'); }
   }
-  const subs = sec === 'ov' || sec === 'ka' ? [] : (SECTIONS[sec] || []).filter(([h]) => h !== 'aksjonaerer' || AR() || sub === h);
+  const subs = sec === 'ov' || sec === 'ka' ? [] : (SECTIONS[sec] || []).filter(([h]) => h !== 'aksjonaerer' || ARmeta() || sub === h);
   $('subnav').innerHTML = subs.length ? `<div>${subs.map(([h, l]) => `<a href="#${h}"${h === sub ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</div>` : '';
   // Aktiv fane skal alltid synes i undermenyen på mobil, der den kan rulles sidelengs.
   const cur = document.querySelector('#subnav [aria-current]'), nav = $('subnav').firstElementChild;
@@ -216,7 +216,7 @@ function route() {
   else if ((m = h.match(/^aksje-([a-z0-9-]+)$/)) && stocks.has(m[1])) { renderStock(stocks.get(m[1])); show('stock', 'ei', 'borsselskaper'); }
   else if ((m = h.match(/^eier-([a-z0-9-]+)$/)) && owners.has(m[1])) { renderOwner(owners.get(m[1])); show('owner', 'ei', 'storeeiere'); }
   else if ((m = h.match(/^dommer-(\d+)$/))) { renderJudge(m[1]); show('judge', 'do', 'dommere'); }
-  else if ((m = h.match(/^makt-([A-Za-z0-9-]+)$/)) && AR()?.personer?.[m[1]]) { renderMakt(m[1]); show('makt', 'pe', 'aksjonaerer'); }
+  else if ((m = h.match(/^makt-([A-Za-z0-9-]+)$/)) && (AR()?.personer?.[m[1]] || (D.aksjonaerMeta && !AR()))) { if (AR()) renderMakt(m[1]); else { $('v-makt').innerHTML = '<p class="meta">Henter aksjene fra Aksjonærregisteret …</p>'; loadAR().then(a => { if (decodeURIComponent(location.hash.slice(1)) === h) { if (a?.personer?.[m[1]]) renderMakt(m[1]); else location.hash = 'aksjonaerer'; } }); } show('makt', 'pe', 'aksjonaerer'); }
   else if ((m = h.match(/^radar-(\w+)$/)) && byH[m[1]]) { radarWire(); radarView(byH[m[1]].id); show('radar', 'ra', 'radar'); document.title = 'Habilitetsradaren – Maktkartet'; }
   else if ((m = h.match(/^kart-([\wÅØÆåøæ~-]+)$/))) { kartView(m[1]); show('kart', 'ka', h); document.title = 'Kartet – Maktkartet'; }
   else { const [v, s] = HASHVIEW[h] || HASHVIEW.oversikt; if (v === 'konto') kontoView(); if (v === 'judges') judgesView(); if (v.startsWith('fund')) fundView(v); if (v === 'ansvar') ansvarView(); if (v === 'state') stateView(); if (v === 'ftf') ftfView(); if (v === 'door') doorView(); if (v === 'media') mediaView(); if (v === 'kart') kartView(); if (v === 'radar') { radarWire(); radarView(''); } if (v === 'nytt') nyttView(); if (v === 'eiendom') safe(eiendomView); if (v === 'aksjonaerer') safe(aksjonaerView); if (v === 'home' && $('homeRecent')) $('homeRecent').innerHTML = safe(recentHtml); show(v, s, HASHVIEW[h] ? h : 'oversikt'); document.title = 'Maktkartet – makt og penger i Norge'; }
@@ -2323,6 +2323,15 @@ function tradesView() {
 
 /* ---------- Aksjonærregisteret: aksjer per 31.12 for alle med makt (content/aksjonaerer.json) ---------- */
 const AR = () => D.aksjonaer?.personer ? D.aksjonaer : null;
+/** Finnes det data fra Aksjonærregisteret (også før filen er hentet)? */
+const ARmeta = () => AR() || D.aksjonaerMeta || null;
+let arP = null;
+/** aksjonaer.json hentes i bakgrunnen etter oppstart; sidene tegnes på nytt når den er kommet. */
+function loadAR() {
+  if (AR() || !D.aksjonaerMeta) return Promise.resolve(AR());
+  arP ||= fetch('aksjonaer.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null).then(a => { if (a?.personer) { D.aksjonaer = a; G = null; } return AR(); });
+  return arP;
+}
 const arPct = h => h.totalt ? h.aksjer / h.totalt * 100 : null;
 const arPctTxt = p => p == null ? '' : p >= 10 ? Math.round(p) + ' %' : p >= 1 ? p.toFixed(1).replace('.', ',') + ' %' : p >= 0.01 ? p.toFixed(2).replace('.', ',') + ' %' : 'under 0,01 %';
 const ARG = ['Stortinget', 'Regjeringen', 'Statssekretærer og politiske rådgivere', 'Tidligere stortingsrepresentanter', 'Ledere i statens selskaper', 'Ledere og styre i børsselskaper', 'Store private eiere', 'Dommere'];
@@ -2354,7 +2363,7 @@ const coRef = (nr, navn) => { const st = stockByName(navn), n = coName(navn); re
 const arHow = id => { const g = arWho(id)?.gruppe; return g === 'Store private eiere' ? 'Funnet i registeret selv fordi personen eier minst 5 % av et børsselskap eller kontrollerer et selskap med minst 250 ansatte' : AR_ANKER.has(g) ? 'Koblet på navn og selskaper personen selv har oppgitt i sitt register, fordi fødselsåret ikke er kjent' : 'Koblet på navn og fødselsår, som ikke vises'; };
 function arBlock(id) {
   const a = arFor(id); if (!a || (!a.rows.length && !a.via.length)) return '';
-  const tbl = rows => `<div class="tw"><table><thead><tr><th>Selskap</th><th class="n">Aksjer</th><th class="n">Andel</th>${a.y0 ? `<th>Siden ${a.y0}</th>` : ''}</tr></thead><tbody>${rows.map(h => `<tr><td>${coRef(h.nr, h.selskap)}${h.klasse && !/^(ordinære|a-aksjer)$/i.test(h.klasse) ? ` <span class="meta">${esc(h.klasse)}</span>` : ''}</td><td class="n">${nf(h.aksjer)}</td><td class="n">${h.aksjer ? arPctTxt(arPct(h)) : '–'}</td>${a.y0 ? `<td>${h.endring ? `<span class="${h.endring === 'ny' || h.endring === 'økt' ? 'k' : h.endring === 'solgt alt' || h.endring === 'redusert' ? 's' : ''}">${esc(h.endring)}</span>${h.for != null && h.endring !== 'ny' ? ` <span class="meta">fra ${nf(h.for)}</span>` : ''}` : '<span class="meta">uendret</span>'}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+  const tbl = rows => `<div class="tw"><table><thead><tr><th>Selskap</th><th class="n">Aksjer</th><th class="n">Andel</th>${a.y0 ? `<th>Siden ${a.y0}</th>` : ''}</tr></thead><tbody>${rows.map(h => `<tr><td>${coRef(h.nr, h.selskap)}${h.klasse && !/^(ordinære( aksjer)?|a-aksjer)$/i.test(h.klasse) ? ` <span class="meta">${esc(h.klasse)}</span>` : ''}</td><td class="n">${nf(h.aksjer)}</td><td class="n">${h.aksjer ? arPctTxt(arPct(h)) : '–'}</td>${a.y0 ? `<td>${h.endring ? `<span class="${h.endring === 'ny' || h.endring === 'økt' ? 'k' : h.endring === 'solgt alt' || h.endring === 'redusert' ? 's' : ''}">${esc(h.endring)}</span>${h.for != null && h.endring !== 'ny' ? ` <span class="meta">fra ${nf(h.for)}</span>` : ''}` : '<span class="meta">uendret</span>'}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
   return sec('s-ar', `Aksjer per 31. desember ${a.y}`, `${a.rows.length ? tbl(a.rows) : '<p class="empty">Ingen aksjer i eget navn.</p>'}
   ${a.via.map(v => `<h3>Gjennom ${coRef(v.nr, v.navn)}</h3>${tbl(v.list.map(h => ({ ...h, endring: '' })))}`).join('')}
   <p class="meta">Fra <a href="${url(D.aksjonaer.url)}" rel="noopener">Aksjonærregisteret</a> hos Skatteetaten: aksjer i norske aksjeselskaper per 31. desember ${a.y}${a.y0 ? `, sammenlignet med ${a.y0}` : ''}. Viser aksjer i eget navn og i selskaper personen eier mer enn halvparten av. ${arHow(id)}. Aksjefond og utenlandske aksjer er ikke med. <a href="#aksjonaerer">Alle med makt →</a></p>`);
@@ -2376,7 +2385,7 @@ function arOverview() {
 /** Siden «Aksjer per 31.12»: alle med makt, filtrerbar, og selskapene flest eier. */
 function aksjonaerView() {
   const v = $('v-aksjonaerer'), A = AR();
-  if (!A) { v.innerHTML = `<h1>Aksjer per 31. desember</h1><p class="lede">Her kommer aksjene til alle med offentlig makt, fra Aksjonærregisteret hos Skatteetaten, når uttrekket er lest inn.</p>`; return; }
+  if (!A) { v.innerHTML = `<h1>Aksjer per 31. desember</h1><p class="lede">${D.aksjonaerMeta ? 'Henter aksjene fra Aksjonærregisteret …' : 'Her kommer aksjene til alle med makt, fra Aksjonærregisteret hos Skatteetaten, når uttrekket er lest inn.'}</p>`; if (D.aksjonaerMeta) loadAR().then(a => { if (a && location.hash === '#aksjonaerer') aksjonaerView(); }); return; }
   const all = arAll(), y = Math.max(...all.map(x => x.a.y)), y0 = all.find(x => x.a.y0)?.a.y0;
   const grp = ARG.filter(g => all.some(x => x.gruppe === g)).concat([...new Set(all.map(x => x.gruppe))].filter(g => !ARG.includes(g)));
   const sjekket = A.grupper || {};
@@ -3015,6 +3024,8 @@ const FARGER = [['seksjon', 'Seksjonsfarger'], ['laks', 'Laks'], ['bla', 'Blå']
   $('promFilter').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { promStatus = b.dataset.st; promisesView(); } });
 
   safe(peekWire);
+  // Aksjonærregisteret i bakgrunnen: når filen er kommet, tegnes siden du står på på nytt (profiler, kartet, oversikten)
+  if (D.aksjonaerMeta) setTimeout(() => loadAR().then(a => { if (!a) return; const h = location.hash; if (/^#(rep|statsrad|dommer|makt|aksjeposter|aksjonaerer|kart)/.test(h)) { const v = $('v-aksjonaerer'); if (v) delete v.dataset.ok; safe(holdingsView); if (/^#kart/.test(h)) kartView(h.length > 6 ? decodeURIComponent(h.slice(6)) : undefined); else route(); } }), 300);
   // Hurtigtaster: / eller Ctrl/Cmd+K hopper til søket
   addEventListener('keydown', e => {
     const typing = e.target.closest?.('input,textarea,select,[contenteditable]');
