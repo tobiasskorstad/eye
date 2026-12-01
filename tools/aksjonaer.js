@@ -143,7 +143,16 @@ export async function extract(files, personer, { log = () => { }, tvil = [], lis
     if (p.aar) {
       // Flere med samme fornavn, etternavn og fødselsår (f.eks. med og uten mellomnavn): vi kan ikke vite hvem som er hvem
       keys = [...g.keys()];
-      if (keys.length > 1) { tvil.push({ id: p.id, navn: p.navn, grunn: `${keys.length} ulike personer med navnet og fødselsåret (${keys.map(k => k.split('|')[0]).join(' / ')})` }); continue; }
+      if (keys.length > 1) {
+        // To sikre unntak: hele navnet (minst tre navn) stemmer med bare én av dem, eller bare én av dem eier
+        // aksjer i selskapet personen leder (navn med to ledd kan mangle mellomnavn, så de avgjøres ikke på navnet)
+        const set = k => k.split('|')[0].split(' ').sort().join(' '), me = tokens(p.navn).sort().join(' ');
+        const exact = tokens(p.navn).length >= 3 ? keys.filter(k => set(k) === me) : [];
+        const an = p.anker ? keys.filter(k => g.get(k).some(c => anchored(c.h, p.anker))) : [];
+        const pick = exact.length === 1 ? exact[0] : an.length === 1 ? an[0] : null;
+        if (!pick) { tvil.push({ id: p.id, navn: p.navn, grunn: `${keys.length} ulike personer med navnet og fødselsåret (${keys.map(k => k.split('|')[0]).join(' / ')})` }); continue; }
+        keys = [pick];
+      }
     } else {
       keys = [...g.entries()].filter(([, cs]) => cs.some(c => anchored(c.h, p.anker))).map(([k]) => k);
       if (keys.length > 1) { tvil.push({ id: p.id, navn: p.navn, grunn: `${keys.length} personer med navnet eier selskaper personen har oppgitt` }); continue; }
@@ -178,9 +187,12 @@ export async function extract(files, personer, { log = () => { }, tvil = [], lis
   // Navnet står som «ETTERNAVN FORNAVN» i registeret? Sjekk mot personene vi kjenner navnet på.
   let surnameFirst = 0; for (const [who, id] of byWho) { const t = who.split('|')[0].split(' '), k = tokens(out[id].navn); surnameFirst += t[0] === k.at(-1) ? 1 : t.at(-1) === k.at(-1) ? -1 : 0; }
   const nice = navn => { const t = navn.split(' '); return (surnameFirst >= 0 ? [...t.slice(1), t[0]] : t).map(w => w.toLowerCase().replace(/(^|-)(\p{L})/gu, (m, a, b) => a + b.toUpperCase())).join(' '); };
-  const coNice = n => /[a-zæøå]/.test(n) ? n : n.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/\b(As|Asa|Sa|Ab|Se)$/, m => m.toUpperCase());
+  // «KISTEFOS AS» → «Kistefos AS», «AS HOLDING» → «AS Holding», «IHB INVEST AS» → «IHB Invest AS»
+  const SMALL = new Set(['og', 'i', 'på', 'av', 'for', 'til', 'de', 'du', 'en', 'et']);
+  const coNice = n => /[a-zæøå]/.test(n) ? n : n.toLowerCase().split(' ').map((w, i, a) => /^(as|asa|sa|ab|se|ans|da|nuf|asa)$/.test(w) && (i === 0 || i === a.length - 1) ? w.toUpperCase() : (w.length <= 2 && !SMALL.has(w)) || (w.length === 3 && !/[aeiouyæøå]/.test(w)) ? w.toUpperCase() : SMALL.has(w) && i ? w : w.replace(/(^|-)(\p{L})/gu, (m, a2, b) => a2 + b.toUpperCase())).join(' ');
+  const andJoin = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' og ' + l.at(-1) : l[0] || '';
   const pctTxt = x => (x * 100 >= 10 ? (x * 100).toFixed(0) : (x * 100).toFixed(1)).replace('.', ',') + ' %';
-  const basisTxt = b => b.t === 'eier' ? `Eier ${pctTxt(b.share)} av ${coNice(b.selskap)}${b.via.length ? ' gjennom ' + b.via.map(coNice).join(' og ') : ''}` : `Kontrollerer ${coNice(b.selskap)} (${nf(b.ans)} ansatte)${b.via.length ? ' gjennom ' + b.via.map(coNice).join(' og ') : ''}`;
+  const basisTxt = b => b.t === 'eier' ? `Eier ${pctTxt(b.share)} av ${coNice(b.selskap)}${b.via.length ? ' gjennom ' + andJoin(b.via.map(coNice)) : ''}` : `Kontrollerer ${coNice(b.selskap)} (${nf(b.ans)} ansatte)${b.via.length ? ' gjennom ' + andJoin(b.via.map(coNice)) : ''}`;
   const used = new Set(Object.keys(out)), disc = new Map(); // navn|fødselsår → [{ id, post }]
   const ctrlBy = new Map(); if (found.size) for (const [y, m] of ctrl) for (const [nr, [h, navn]] of m) if (h.startsWith('p:') && found.has(h.slice(2))) { if (!ctrlBy.has(h)) ctrlBy.set(h, []); ctrlBy.get(h).push([y, nr, navn]); }
   for (const o of found.values()) {
@@ -231,7 +243,7 @@ export function personerFra(data, dommere) {
     let id = p.id; const o = L.get(id);
     if (o) {
       // Stortingets id-er er unike for personen; ellers er det samme person bare når navn og fødselsår er like
-      if (/^[A-Z]/.test(p.id) || (o.aar === p.aar && norm(o.navn) === norm(p.navn))) { if (p.rolle && !o.rolle.includes(p.rolle)) o.rolle += '; ' + p.rolle; o.aar ||= p.aar; return; }
+      if (/^[A-Z]/.test(p.id) || (o.aar === p.aar && norm(o.navn) === norm(p.navn))) { if (p.rolle && !o.rolle.includes(p.rolle)) o.rolle += '; ' + p.rolle; o.aar ||= p.aar; if (p.anker) { o.anker ||= { nr: [], tekst: '' }; o.anker.nr = [...(o.anker.nr || []), ...(p.anker.nr || [])]; o.anker.tekst = [o.anker.tekst, p.anker.tekst].filter(Boolean).join('; '); } return; }
       let i = 2; while (L.has(`${p.id}-${i}`)) i++; id = `${p.id}-${i}`;
     }
     L.set(id, { ...p, id });
@@ -241,7 +253,7 @@ export function personerFra(data, dommere) {
   for (const r of data.forrige?.reps || []) add({ id: r.id, navn: r.navn, aar: yr(r.fodt), gruppe: 'Tidligere stortingsrepresentanter', rolle: `Stortingsrepresentant ${data.forrige.periode || ''}`.trim() });
   for (const s of data.staten?.eierskap?.selskaper || []) for (const l of s.ledere || []) if (yr(l.fodt)) add({ id: 'leder-' + slug(l.navn), navn: l.navn, aar: yr(l.fodt), gruppe: 'Ledere i statens selskaper', rolle: `${l.rolle}, ${s.navn}` });
   const aksjeNavn = new Map(Object.values(data.aksjer || {}).filter(a => a.nr).map(a => [a.nr, a.navn]));
-  for (const [nr, L] of Object.entries(data.borsledelse?.liste || {})) for (const l of L) if (yr(l.fodt)) add({ id: 'leder-' + slug(l.navn), navn: l.navn, aar: yr(l.fodt), gruppe: 'Ledere og styre i børsselskaper', rolle: `${l.rolle}, ${aksjeNavn.get(nr) || nr}` });
+  for (const [nr, L] of Object.entries(data.borsledelse?.liste || {})) for (const l of L) if (yr(l.fodt)) add({ id: 'leder-' + slug(l.navn), navn: l.navn, aar: yr(l.fodt), gruppe: 'Ledere og styre i børsselskaper', rolle: `${l.rolle}, ${aksjeNavn.get(nr) || nr}`, anker: { nr: [nr], tekst: aksjeNavn.get(nr) || '' } });
   for (const s of data.pep?.statssek || []) { const t = String(s.felt?.aksjer || ''); if (t.replace(/\W/g, '').length > 3 && !/^\s*nei\b/i.test(t)) add({ id: 'ss-' + slug(s.navn), navn: s.navn, gruppe: 'Statssekretærer og politiske rådgivere', rolle: 'Statssekretær eller politisk rådgiver', anker: { tekst: t } }); }
   for (const j of dommere?.liste || []) { const inv = j.inv || []; if (inv.length) add({ id: 'dommer-' + j.id, navn: j.navn, gruppe: 'Dommere', rolle: [j.tittel, j.domstol].filter(Boolean).join(', ') || 'Dommer', anker: { nr: inv.map(x => x.nr).filter(Boolean), tekst: inv.map(x => x.navn).join('; ') } }); }
   return [...L.values()];
