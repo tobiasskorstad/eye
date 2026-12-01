@@ -126,7 +126,7 @@ export async function extract(files, personer, { log = () => { }, tvil = [], lis
       if (fid.length !== 4) continue; // organisasjoner har org.nr. her, personer fødselsår
       const ps = idx(f[col.eier], Number(fid)); if (!ps.length) continue;
       hit++;
-      const h = { nr: f[col.orgnr].replace(/\D/g, ''), selskap: f[col.selskap] || '', klasse: col.klasse >= 0 ? f[col.klasse] || '' : '', aksjer: num(f[col.antall]), totalt: col.total >= 0 ? num(f[col.total]) : null };
+      const h = { nr: f[col.orgnr].replace(/\D/g, ''), selskap: f[col.selskap] || '', ...(col.klasse >= 0 && f[col.klasse] && !/^ordinære( aksjer)?$/i.test(f[col.klasse]) ? { klasse: f[col.klasse] } : {}), aksjer: num(f[col.antall]), totalt: col.total >= 0 ? num(f[col.total]) : null };
       const c = { y: aar, who: norm(f[col.eier]) + '|' + fid, post: col.post >= 0 ? String(f[col.post] || '').replace(/\D/g, '') : '', h };
       for (const p of ps) { if (!cand.has(p.id)) cand.set(p.id, { p, l: [] }); cand.get(p.id).l.push(c); }
     }
@@ -211,7 +211,7 @@ export async function extract(files, personer, { log = () => { }, tvil = [], lis
     const byYear = new Map();
     for await (const r of rows(file)) {
       const { f, col } = r, aar = yearOf(file, r), fid = String(f[col.id] || '').replace(/\D/g, '');
-      const h = () => ({ nr: f[col.orgnr].replace(/\D/g, ''), selskap: f[col.selskap] || '', klasse: col.klasse >= 0 ? f[col.klasse] || '' : '', aksjer: num(f[col.antall]), totalt: col.total >= 0 ? num(f[col.total]) : null });
+      const h = () => ({ nr: f[col.orgnr].replace(/\D/g, ''), selskap: f[col.selskap] || '', ...(col.klasse >= 0 && f[col.klasse] && !/^ordinære( aksjer)?$/i.test(f[col.klasse]) ? { klasse: f[col.klasse] } : {}), aksjer: num(f[col.antall]), totalt: col.total >= 0 ? num(f[col.total]) : null });
       if (fid.length === 9) {
         const hc = holdingCos.get(`${aar}|${fid}`); if (!hc) continue;
         const via = ((out[hc.id].via ||= {})[fid] ||= { navn: hc.navn, aar: {} });
