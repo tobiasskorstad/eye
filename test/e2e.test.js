@@ -34,10 +34,14 @@ test('bygg data fra alle kilder', { timeout: 120_000 }, async () => {
   assert.deepEqual(pub.partier.auto.Sp.map(n => n.url), ['https://example.no/b']);
   assert.equal(pub.partier.auto.H.length, 0, 'gamle saker filtreres bort');
   // voteringer: bare personlige voteringer i behandlede saker
-  assert.equal(pub.stemmer.antall, 1);
-  const v = pub.stemmer.voteringer[0];
+  assert.equal(pub.stemmer.antall, 2);
+  const v = pub.stemmer.voteringer.find(x => x.sak === 501);
   assert.equal(v.tittel, 'Testsak om skatt'); assert.equal(v.vedtatt, true);
   assert.ok(Object.values(v.pos).every(x => ['F', 'M', 'D', '-'].includes(x)));
+  // habilitetsradaren: saken som nevner Equinor, med saksordføreren som eier aksjer i Equinor
+  const rs = pub.radar.saker.find(x => x.id === 503);
+  assert.deepEqual(rs.grunn.navn, ['Equinor']); assert.equal(rs.kom, 'Finanskomiteen');
+  assert.ok(rs.pers.some(p => p.id === 'MARNIL' && p.roller.includes('ord') && p.int[0].eier));
   assert.ok(Object.values(pub.stemmer.oppmote).every(a => Array.isArray(a) && a.length === 2));
   // løfter og faktasjekk
   assert.ok(pub.lofter.regjering.lofter.length >= 5);

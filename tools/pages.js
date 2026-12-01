@@ -51,8 +51,10 @@ for (const f of await fs.readdir(path.join(root, 'public/fonts')).catch(() => []
 // Én vanlig HTML-side per politiker, parti, selskap og dommer, så søkemotorer finner dem og lenker kan deles
 const stat = await buildStatic({ data, out, site: SITE, csp: CSP, cssName, favicon, kontakt });
 // Store tilleggsdata lastes bare når de trengs: full biografi (åpnes på profilsider)
-const { bio = {}, dommere = null, oljefondet = null, ...lean } = data;
+const { bio = {}, dommere = null, oljefondet = null, radar = null, ...lean } = data;
 if (dommere) lean.dommereAntall = dommere.liste?.length || 0;
+// Habilitetsradaren (Pro) i egen fil, så den kan flyttes bak innlogging uten å endre resten
+if (radar) lean.radarInfo = { hentet: radar.hentet, antall: radar.antall };
 lean.lenker = stat.lenker; lean.kontakt = kontakt; lean.site = SITE;
 // Åpne data (CSV) og RSS med siste hendelser
 const eks = await buildExports({ data, out, site: SITE, lenker: stat.lenker });
@@ -62,6 +64,7 @@ await fs.writeFile(path.join(out, 'oljefondet.json'), JSON.stringify(oljefondet 
 if (oljefondet) lean.oljefondet = { hentet: oljefondet.hentet, dato: oljefondet.beholdning?.dato, antall: oljefondet.beholdning?.antall, verdi: oljefondet.historikk?.verdi?.slice(-1)[0] || null, budsjett: oljefondet.budsjett };
 await fs.writeFile(path.join(out, 'bio.json'), JSON.stringify(bio));
 await fs.writeFile(path.join(out, 'dommere.json'), JSON.stringify(dommere || { liste: [] }));
+await fs.writeFile(path.join(out, 'radar.json'), JSON.stringify(radar || { saker: [] }));
 await fs.writeFile(path.join(out, 'data.json'), JSON.stringify(lean));
 // Portretter lastet ned i bygget (data/img): publiseres sammen med siden, så de besøkende ikke kontakter tredjeparter.
 const imgDir = path.join(path.dirname(dataFile), 'img'), used = new Set(Object.values(data.profiler || {}).map(p => p.foto).filter(Boolean));

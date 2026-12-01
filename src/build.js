@@ -10,6 +10,7 @@ import * as br from './brreg.js';
 import { fetchRegnskap } from './regnskap.js';
 import { fetchPartifin } from './partifin.js';
 import { fetchListed } from './borsen.js';
+import { buildRadar } from './radar.js';
 import { fetchFiskeri } from './fiskeri.js';
 import { fetchShort } from './short.js';
 import { fetchJudges } from './dommere.js';
@@ -245,9 +246,10 @@ export async function buildData() {
   } catch (e) { warnings.push('Bilder/profiler feilet: ' + e.message + ' – viser forrige'); }
 
   // 5. Voteringer (sakte pga. API-kvote, cache på disk)
+  let radarGrunnlag = null;
   let stemmer = previous?.stemmer?.antall ? previous.stemmer : await readJson(path.join(config.contentDir, 'stemmer-snapshot.json'));
   try {
-    const { diag, ...fresh } = await fetchVotes(sessions, config.maxNewVotes); log('voteringer', fresh.antall, diag);
+    const { diag, radar: rg, ...fresh } = await fetchVotes(sessions, config.maxNewVotes); log('voteringer', fresh.antall, diag); radarGrunnlag = rg;
     if (!fresh.antall) warnings.push(`Voteringer: ingen hentet (saker ${diag.saker}, voteringer ${diag.voteringer}, nye resultater ${diag.nye})`);
     if (fresh.antall > 0 && (stemmer?.kilde || fresh.antall >= Math.min(20, (stemmer?.antall || 0) / 2))) stemmer = fresh;
     else if (fresh.antall) warnings.push(`Voteringer: fikk bare ${fresh.antall}, beholder forrige (${stemmer?.antall || 0})`);
@@ -330,12 +332,18 @@ export async function buildData() {
   // Aksjonærregisteret: bare aksjene til personer med offentlig makt, laget lokalt med tools/aksjonaer.js (rådataene er aldri i repoet)
   const aksjonaer = await readJson(path.join(config.contentDir, 'aksjonaerer.json'));
 
+  // 6e. Habilitetsradaren: saker der de som behandler saken har interesser i selskapene eller bransjen saken gjelder
+  let radar = previous?.radar || null;
+  try {
+    if (radarGrunnlag?.saker?.length) { radar = buildRadar({ ...radarGrunnlag, reps, trades, cos, aksjer, kom }); log('habilitetsradar', radar.antall); }
+  } catch (e) { warnings.push('Habilitetsradaren feilet: ' + e.message); }
+
   // 7. Lagre: offentlig fil uten fødselsdatoer; intern fil for live-matching
   const internal = { reps: reps.map(r => ({ id: r.id, navn: r.navn, parti: r.parti, etternavn: r.etternavn, fodselsdato: r.fodselsdato })) };
   const pub = {
     hentet: new Date().toISOString(), regDato, regUrl, sessions, parti, kom,
     reps: reps.map(({ fodselsdato, fornavn, etternavn, ...r }) => r),
-    trades, tidligere, forrige, aksjonaer, cos, pep, innside, flagging, aksjer, borsledelse, storeSelskaper, regnskap, profiler, partier, stemmer, lofter, faktasjekk, tall, dummies, partifin, fiskeri, short, dommere, oljefondet, staten, medier, kopier, bio, godtgjoring, warnings, byggetid: Math.round((Date.now() - t0) / 1000),
+    trades, tidligere, forrige, aksjonaer, radar, cos, pep, innside, flagging, aksjer, borsledelse, storeSelskaper, regnskap, profiler, partier, stemmer, lofter, faktasjekk, tall, dummies, partifin, fiskeri, short, dommere, oljefondet, staten, medier, kopier, bio, godtgjoring, warnings, byggetid: Math.round((Date.now() - t0) / 1000),
   };
   pub.endringer = merge(previous?.endringer, diff(previous, pub));
   await writeJsonAtomic(files.internal(), internal);

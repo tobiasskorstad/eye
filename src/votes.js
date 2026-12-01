@@ -31,11 +31,14 @@ export async function fetchVotes(sessions, max = 150) {
   try { cache = JSON.parse(await fs.readFile(cacheFile, 'utf8')); } catch { }
 
   const diag = {};
-  let saker = [];
+  let saker = [], alle = [];
   for (const s of sessions) {
     const d = await slowGet(api(`saker?sesjonid=${encodeURIComponent(s)}`));
-    for (const x of d?.saker_liste || []) if (x.status === 1) saker.push(x); // 1 = behandlet
+    for (const x of d?.saker_liste || []) { alle.push(compactSak(x)); if (x.status === 1) saker.push(x); } // 1 = behandlet
   }
+  // Alle saker (også de som er til behandling) til habilitetsradaren; cachen brukes hvis API-et svikter
+  alle = alle.length ? [...new Map(alle.map(x => [x.id, x])).values()] : Object.values(cache.sakerAlle || {});
+  cache.sakerAlle = Object.fromEntries(alle.map(x => [x.id, x]));
   // Fikk vi ingen saker (kvote/feil), bruk sakene vi allerede har i cachen.
   if (!saker.length) saker = Object.values(cache.saker || {});
   saker = [...new Map(saker.map(x => [x.id, x])).values()]; // samme sak kan komme i flere sesjoner
@@ -69,7 +72,15 @@ export async function fetchVotes(sessions, max = 150) {
   diag.nye = fetched;
   await fs.mkdir(config.dataDir, { recursive: true });
   await fs.writeFile(cacheFile, JSON.stringify(cache));
-  return { ...summarize(votes.filter(v => cache[`v:${v.id}`]).map(v => ({ ...v, res: cache[`v:${v.id}`] }))), diag };
+  const med = votes.filter(v => cache[`v:${v.id}`]).map(v => ({ ...v, res: cache[`v:${v.id}`] }));
+  return { ...summarize(med), diag, radar: { saker: alle, stemmer: med.map(v => ({ sak: v.sak, d: isoDateOslo(parseMsDate(v.tid)), tema: v.tema, vedtatt: !!v.vedtatt, res: v.res })) } };
+}
+/** Det radaren trenger fra en sak: tittel, komité, emner, saksordførere og status. */
+export function compactSak(x) {
+  return { id: x.id, status: x.status, korttittel: x.korttittel, tittel: x.tittel !== x.korttittel ? x.tittel : undefined, henvisning: x.henvisning, sist_oppdatert_dato: x.sist_oppdatert_dato,
+    komite: x.komite?.id ? { id: x.komite.id, navn: x.komite.navn } : undefined,
+    emne_liste: (x.emne_liste || []).map(e => ({ navn: e.navn })).filter(e => e.navn),
+    saksordfoerer_liste: (x.saksordfoerer_liste || []).map(r => ({ id: r.id })).filter(r => r.id) };
 }
 
 /** Partienes standpunkt per votering, enighet mellom partier og oppmøte per representant. */
