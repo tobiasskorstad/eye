@@ -785,16 +785,19 @@ function kSubset(g, focus, types, { kinds = null, depth = 1, n = 40, cap = 170, 
   const keep = new Set(), lite = n <= 60 && !seeds;
   if (focus && g.nodes.has(focus)) {
     keep.add(focus);
-    const one = nb(focus); one.forEach(m => keep.add(m.key));
+    // Mange av samme slag (f.eks. 95 med makt som eide Equinor-aksjer): de 30 største vises, alle står i sidepanelet
+    const byK = new Map(); for (const e of (g.adj.get(focus) || []).filter(okE)) { if (!byK.has(e.k)) byK.set(e.k, []); byK.get(e.k).push(e); }
+    const top = new Set(); for (const [k, l] of byK) l.sort((a, b) => b.w - a.w).slice(0, KWEAK.has(k) ? 80 : 30).forEach(e => top.add(e.a.key === focus ? e.b.key : e.a.key));
+    const one = nb(focus).filter(m => top.has(m.key)); one.forEach(m => keep.add(m.key));
     // Ett steg til fra selskaper og personer, men ikke via store knutepunkter (staten, partier, departementer)
     const lim = depth > 1 ? 240 : 90;
     if (depth > 1 || keep.size < 40) for (const m of one) { if (KHUB(m.t) || (depth < 2 && m.deg > 25)) continue; for (const x of nb(m.key)) { if (keep.size >= lim) break; if (depth < 2 && KHUB(x.t) && !keep.has(x.key)) continue; keep.add(x.key); } }
   } else {
     // Oversikten: uten innsidere og shortposisjoner, så de politiske og statlige trådene synes (de kommer med på «Vis mer»)
-    for (const c of seeds ? kSeeds(g, n, seeds) : strongest(g, n)) { if (!okN(c)) continue; keep.add(c.key); for (const e of (g.adj.get(c.key) || []).filter(okE)) { if (lite && (e.k === 'innside' || e.k === 'short' || (e.k === 'leder' && !e.top))) continue; const m = e.a.key === c.key ? e.b : e.a; if (okN(m)) keep.add(m.key); } if (keep.size > cap) break; }
+    for (const c of seeds ? kSeeds(g, n, seeds) : strongest(g, n)) { if (!okN(c)) continue; keep.add(c.key); for (const e of (g.adj.get(c.key) || []).filter(okE)) { if (lite && (e.k === 'innside' || e.k === 'short' || (e.k === 'leder' && !e.top) || (e.k === 'eide' && e.w < 2))) continue; const m = e.a.key === c.key ? e.b : e.a; if (okN(m)) keep.add(m.key); } if (keep.size > cap) break; }
   }
   const N = [...keep].map(k => g.nodes.get(k)).filter(x => x && okN(x));
-  const E = g.edges.filter(e => okE(e) && keep.has(e.a.key) && keep.has(e.b.key) && okN(e.a) && okN(e.b) && (!KWEAK.has(e.k) || focus || seeds?.includes('parti')) && (focus || !lite || (e.k !== 'innside' && e.k !== 'short' && (e.k !== 'leder' || e.top))));
+  const E = g.edges.filter(e => okE(e) && keep.has(e.a.key) && keep.has(e.b.key) && okN(e.a) && okN(e.b) && (!KWEAK.has(e.k) || focus || seeds?.includes('parti')) && (focus || !lite || (e.k !== 'innside' && e.k !== 'short' && (e.k !== 'leder' || e.top) && (e.k !== 'eide' || e.w >= 2))));
   return { N, E };
 }
 /**
