@@ -210,7 +210,11 @@ ${body}
 
   if (data.statsbudsjett) { const B = data.statsbudsjett, m = x => (x / 1e6).toLocaleString('nb-NO', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' mrd. kr';
     listPage('statsbudsjettet', '#statsbudsjettet', `Statsbudsjettet ${B.aar}`, cut(`Statsbudsjettet ${B.aar}: rammene Stortinget vedtok, hva som ble endret fra regjeringens forslag, og partienes alternative budsjetter.`), 'Hva Stortinget vedtok, sammenlignet med regjeringens forslag. Beløpene er netto: inntekter på området er trukket fra.',
-      () => block('Vedtatte rammer', ul(B.rammer.map(r => li(esc(r.navn), `forslag ${m(r.forslag)}`, m(r.vedtatt))))) + `<p>Kilde: <a href="${esc(B.kilder.vedtak.url)}" rel="noopener">${esc(B.kilder.vedtak.navn)}</a>.</p>`); }
+      () => block('Vedtatte rammer', ul(B.rammer.map(r => li(Object.entries(data.budsjettForklart?.sider || {}).filter(([, x]) => x.type === 'ramme' && x.ref === r.nr).map(([k, x]) => `<a href="${k}/">${esc(x.navn)}</a>`)[0] || esc(r.navn), `forslag ${m(r.forslag)}`, m(r.vedtatt))))) + `<p>Kilde: <a href="${esc(B.kilder.vedtak.url)}" rel="noopener">${esc(B.kilder.vedtak.navn)}</a>.</p>`);
+    const F = data.budsjettForklart, pk = L => `<ul class="blist">${L.map(x => `<li>${esc(x.t)}${x.k && F.kilder[x.k] ? ` <span class="meta">(<a href="${esc(F.kilder[x.k].url)}" rel="noopener">${esc(F.kilder[x.k].navn)}</a>)</span>` : ''}</li>`).join('')}</ul>`;
+    for (const [k, x] of Object.entries(F?.sider || {})) { const p = `statsbudsjettet/${k}/`, hash = '#budsjett-' + k; used.add(p); lenker[hash] = p;
+      pages.push({ p, hash, build: p => layout({ p, hash, title: `${x.navn} i statsbudsjettet ${B.aar} | Maktkartet`, desc: cut(x.hva), h1: x.navn, kicker: `Statsbudsjettet ${B.aar}`, crumbs: [['Statsbudsjettet', site + '/statsbudsjettet/']],
+        body: `<p class="lede">${esc(x.hva)}</p>${block('For vanlige folk', pk(x.folk))}${block('For dem med makt', pk(x.makt))}` }) }); } }
 
   if (data.staten?.eierskap) { const E = data.staten.eierskap;
     listPage('staten', '#staten', 'Statens selskaper', cut(`Staten eier ${E.selskaper.length} selskaper direkte, blant dem Equinor, DNB, Telenor, Statkraft og NRK. Se statens andel, departement og ledelse.`), `Staten eier ${E.selskaper.length} selskaper direkte. Her er statens andel, hvilket departement som forvalter eierskapet, og hvem som leder selskapet.`,

@@ -912,3 +912,10 @@ th[data-sort][aria-sort=none]:hover::after{content:" ↕";opacity:.5}
 .totop{position:fixed;right:16px;bottom:16px;z-index:40;border:1px solid var(--line2);background:var(--paper);color:var(--ink);font:600 14px/1 var(--sans);padding:11px 14px;border-radius:var(--r);box-shadow:0 6px 18px rgb(0 0 0/.12);cursor:pointer}
 .totop:hover{border-color:var(--ink)}
 @media print{.totop,.peek{display:none!important}}
+
+/* Statsbudsjettet: detaljsider */
+.bpts li{margin:0 0 12px;line-height:1.5}.bpts .meta{margin-top:2px}
+.bcalc{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,280px));gap:14px;align-items:end}
+.bcalc label{display:grid;gap:5px;font-size:14.5px;color:var(--ink2)}.bcalc input{width:100%}
+.bnav{display:flex;justify-content:space-between;gap:20px;border-top:1px solid var(--line);padding-top:16px;margin-top:22px}.bnav a:last-child{text-align:right}
+.btid{margin:0}.btid>summary{padding:0;color:var(--ink);cursor:pointer}.btid p{margin:6px 0}

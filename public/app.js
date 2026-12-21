@@ -104,7 +104,7 @@ function prepare(d) {
 }
 
 /* ---------- visninger og faner ---------- */
-const VIEWS = ['home', 'radar', 'kart', 'nytt', 'eiendom', 'aksjonaerer', 'makt', 'questions', 'money', 'listed', 'short', 'sea', 'judges', 'judge', 'gov', 'minister', 'person', 'stock', 'owner', 'owners', 'flagging', 'insider', 'holdings', 'konto', 'personvern', 'reps', 'rep', 'votes', 'agree', 'parties', 'party', 'promises', 'news', 'dummies', 'trades', 'cos', 'org', 'facts', 'om', 'fund', 'budget', 'fundinv', 'fundex', 'ansvar', 'state', 'ftf', 'door', 'media'];
+const VIEWS = ['home', 'radar', 'kart', 'nytt', 'eiendom', 'aksjonaerer', 'makt', 'questions', 'money', 'listed', 'short', 'sea', 'judges', 'judge', 'gov', 'minister', 'person', 'stock', 'owner', 'owners', 'flagging', 'insider', 'holdings', 'konto', 'personvern', 'reps', 'rep', 'votes', 'agree', 'parties', 'party', 'promises', 'news', 'dummies', 'trades', 'cos', 'org', 'facts', 'om', 'fund', 'budget', 'budgetitem', 'fundinv', 'fundex', 'ansvar', 'state', 'ftf', 'door', 'media'];
 const SECTIONS = {
   st: [['stortinget', 'Representanter'], ['sporsmal', 'Spørsmål'], ['voteringer', 'Voteringer'], ['enighet', 'Hvem stemmer med hvem']],
   pa: [['partier', 'Oversikt'], ['partipenger', 'Penger til partiene'], ['lofter', 'Løfter og resultater'], ['nyheter', 'Nyheter']],
@@ -195,7 +195,7 @@ function sortBy(th) {
 }
 
 /* ---------- sist besøkt (bare i din egen nettleser) ---------- */
-const VISIT_RE = /^#(rep|statsrad|dommer|makt|org|aksje|person|eier|parti)-/;
+const VISIT_RE = /^#(rep|statsrad|dommer|makt|org|aksje|person|eier|parti|budsjett)-/;
 function rememberVisit() {
   const h = location.hash, t = document.title.replace(/ – Maktkartet$/, '');
   if (!VISIT_RE.test(h) || !t || /^Maktkartet/.test(t)) return;
@@ -219,6 +219,7 @@ function route() {
   else if ((m = h.match(/^person-([a-z0-9-]+)$/)) && insiders.has(m[1])) { renderPerson(insiders.get(m[1])); show('person', 'ei', 'eiere'); }
   else if ((m = h.match(/^aksje-([a-z0-9-]+)$/)) && stocks.has(m[1])) { renderStock(stocks.get(m[1])); show('stock', 'ei', 'borsselskaper'); }
   else if ((m = h.match(/^eier-([a-z0-9-]+)$/)) && owners.has(m[1])) { renderOwner(owners.get(m[1])); show('owner', 'ei', 'storeeiere'); }
+  else if ((m = h.match(/^budsjett-([a-z0-9-]+)$/)) && D.statsbudsjett && BF().sider[m[1]]) { budgetItem(m[1]); show('budgetitem', 'of', 'statsbudsjettet'); }
   else if ((m = h.match(/^dommer-(\d+)$/))) { renderJudge(m[1]); show('judge', 'do', 'dommere'); }
   else if ((m = h.match(/^makt-([A-Za-z0-9-]+)$/)) && (AR()?.personer?.[m[1]] || (D.aksjonaerMeta && !AR()))) { if (AR()) renderMakt(m[1]); else { $('v-makt').innerHTML = '<p class="meta">Henter aksjene fra Aksjonærregisteret …</p>'; loadAR().then(a => { if (decodeURIComponent(location.hash.slice(1)) === h) { if (a?.personer?.[m[1]]) renderMakt(m[1]); else location.hash = 'aksjonaerer'; } }); } show('makt', 'pe', 'aksjonaerer'); }
   else if ((m = h.match(/^radar-(\w+)$/)) && byH[m[1]]) { radarWire(); radarView(byH[m[1]].id); show('radar', 'ra', 'radar'); document.title = 'Habilitetsradaren – Maktkartet'; }
@@ -2709,9 +2710,9 @@ function budgetView() {
   if ($('bpseg')) return;
   const H = B.hovedtall, K = B.kilder, a = (k, t) => `<a href="${url(K[k].url)}" rel="noopener">${esc(t || K[k].navn)}</a>`;
   const R = B.rammer, tax = R.find(r => r.nr === 21), up = R.filter(r => !INNT.has(r.nr)).sort((x, y) => (y.vedtatt - y.forslag) - (x.vedtatt - x.forslag));
-  const list = (rows, tot) => `<ul class="feed">${rows.map(([n, v, om]) => `<li><div class="grow"><b>${esc(n)}</b>${om ? `<div class="meta">${esc(om)}</div>` : ''}<div class="dubar"><i style="width:${(100 * v / rows[0][1]).toFixed(1)}%;background:var(--hi)"></i></div></div><b class="n">${fmtNum(v, 1)} mrd.<div class="meta">${fmtNum(100 * v / tot, 1)} %</div></b></li>`).join('')}</ul>`;
+  const list = (rows, tot) => `<ul class="feed">${rows.map(([n, v, om]) => `<li><div class="grow">${bLink(BF().lenker[n], n)}${om ? `<div class="meta">${esc(om)}</div>` : ''}<div class="dubar"><i style="width:${(100 * v / rows[0][1]).toFixed(1)}%;background:var(--hi)"></i></div></div><b class="n">${fmtNum(v, 1)} mrd.<div class="meta">${fmtNum(100 * v / tot, 1)} %</div></b></li>`).join('')}</ul>`;
   const bruk = H.brukForslag + H.brukEndring;
-  el.innerHTML = `<h1>Statsbudsjettet ${B.aar}${term('statsbudsjett')}</h1><p class="lede">Hva staten skal bruke penger på neste år, hvor pengene kommer fra, hva Stortinget endret, og hva partiene ville gjort annerledes.</p>
+  el.innerHTML = `<h1>Statsbudsjettet ${B.aar}${term('statsbudsjett')}</h1><p class="lede">Hva staten skal bruke penger på neste år, hvor pengene kommer fra, hva Stortinget endret, og hva partiene ville gjort annerledes. <b>Trykk på en linje</b> for å lese hva den betyr for vanlige folk og for dem med makt.</p>
   ${kort([
     `Regjeringen foreslo å bruke <b>${nf(H.utgifter)} milliarder kroner</b> i ${B.aar}. Folketrygden er den klart største utgiften.`,
     `${esc(andList(B.avtale.partier.map(pname)))} ble enige om budsjettet, og Stortinget vedtok rammene ${date('2026-12-07', true)}.`,
@@ -2721,9 +2722,10 @@ function budgetView() {
   ])}
   <section class="block"><div class="bh"><h2>Hva Stortinget vedtok</h2></div>
   <p>Stortinget deler budsjettet i 22 rammer og vedtar dem først. Etterpå kan komiteene bare flytte penger innenfor hver ramme. Beløpene er milliarder kroner, og er <b>netto</b>: inntekter på området er trukket fra. Derfor er olje og energi, skatt og utbytte negative tall.</p>
-  <div class="tw"><table class="list" id="budTable"><thead><tr><th>Ramme</th><th class="n hide-s">Forslag</th><th class="n">Vedtatt</th><th class="n">Endring</th></tr></thead><tbody>${R.map(r => `<tr><td>${esc(r.navn)}</td><td class="n hide-s" data-v="${r.forslag}">${mrd1(r.forslag)}</td><td class="n" data-v="${r.vedtatt}"><b>${mrd1(r.vedtatt)}</b></td><td class="n" data-v="${r.vedtatt - r.forslag}">${budDelta(r, r.vedtatt)}</td></tr>`).join('')}</tbody></table></div>
+  <div class="tw"><table class="list" id="budTable"><thead><tr><th>Ramme</th><th class="n hide-s">Forslag</th><th class="n">Vedtatt</th><th class="n">Endring</th></tr></thead><tbody>${R.map(r => `<tr data-go="budsjett-${bRamme(r.nr)}"><td>${bLink(bRamme(r.nr), r.navn)}</td><td class="n hide-s" data-v="${r.forslag}">${mrd1(r.forslag)}</td><td class="n" data-v="${r.vedtatt}"><b>${mrd1(r.vedtatt)}</b></td><td class="n" data-v="${r.vedtatt - r.forslag}">${budDelta(r, r.vedtatt)}</td></tr>`).join('')}</tbody></table></div>
   <p class="meta">Oljepengebruken er forslaget (${fmtNum(H.brukForslag, 1)} mrd.) pluss økningen i budsjettavtalen (${fmtNum(H.brukEndring, 1)} mrd.). I avtalen mellom Ap, SV, Sp og Rødt var skatteøkningene og skattekuttene omtrent like store, 3,7 mrd. hver. Kilde: ${a('vedtak')} og ${a('innstilling')}. Hentet ${date(B.hentet, true)}.</p></section>
 
+  ${calcHtml()}
   <section class="block"><div class="bh"><h2>Hva partiene ville endret</h2></div>
   <p>Partiene legger fram egne, alternative budsjetter. Velg et parti for å se hvor mye det ville endret i forhold til regjeringens forslag.</p>
   <div class="seg budseg" id="bpseg" role="group" aria-label="Velg parti">${B.partier.map(p => `<button type="button" data-bp="${esc(p)}" aria-pressed="false">${esc(pname(p))}</button>`).join('')}</div>
@@ -2736,19 +2738,89 @@ function budgetView() {
   <p class="meta">Disse to listene viser regjeringens forslag, uten oljevirksomhet og lån. Stortinget har ikke publisert det vedtatte budsjettet fordelt på denne måten ennå. Tallene er avrundet. Kilde: ${a('forslag')}.</p>
 
   <section class="block"><div class="bh"><h2>Slik ble budsjettet til</h2></div>
-  <ul class="feed">${B.tidslinje.map(x => `<li><div class="grow"><b>${esc(x.t)}</b><div class="meta">${date(x.d, true)} · <a href="${url(x.u)}" rel="noopener">${esc(x.k)}</a></div></div></li>`).join('')}</ul>
+  <ul class="feed">${B.tidslinje.map(x => `<li><div class="grow"><details class="more btid"><summary>${esc(x.t)}</summary><p>${esc(x.om)}</p></details><div class="meta">${date(x.d, true)} · <a href="${url(x.u)}" rel="noopener">${esc(x.k)}</a></div></div></li>`).join('')}</ul>
   <p>Se også <a href="#oljefondet">oljefondet</a>, som dekker underskuddet, og <a href="#voteringer">hvordan representantene stemte</a> i andre saker.</p></section>
   <p class="meta">Last ned alle rammene og partienes forslag: <a href="data/statsbudsjettet.csv" download>statsbudsjettet.csv</a>. Alle innstillingene ligger hos ${a('oversikt')}.</p>`;
   $('bpseg').addEventListener('click', e => { const b = e.target.closest('[data-bp]'); if (b) { BUDP = b.dataset.bp; budgetParty(); } });
-  budgetParty();
+  calcWire(el); budgetParty();
 }
 function budgetParty() {
   const B = D.statsbudsjett, p = B.partier.includes(BUDP) ? BUDP : B.partier[0];
   for (const b of $('bpseg').children) b.setAttribute('aria-pressed', String(b.dataset.bp === p));
   const L = B.rammer.map(r => ({ r, d: r.alt[p] - r.forslag })).filter(x => x.d).sort((x, y) => Math.abs(y.d) - Math.abs(x.d)), max = Math.abs(L[0]?.d || 1);
   const same = B.rammer.length - L.length;
-  $('bpout').innerHTML = `<h3>${esc(pname(p))} mot regjeringens forslag</h3><ul class="feed">${L.map(({ r, d }) => `<li><div class="grow"><b>${esc(r.navn)}</b><div class="dubar"><i style="width:${Math.max(0.5, 100 * Math.abs(d) / max).toFixed(1)}%;background:${(INNT.has(r.nr) ? -d : d) > 0 ? 'var(--hi)' : 'var(--mute)'}"></i></div></div><span class="n">${budDelta(r, r.alt[p])}</span></li>`).join('')}</ul>
+  $('bpout').innerHTML = `<h3>${esc(pname(p))} mot regjeringens forslag</h3><ul class="feed">${L.map(({ r, d }) => `<li><div class="grow">${bLink(bRamme(r.nr), r.navn)}<div class="dubar"><i style="width:${Math.max(0.5, 100 * Math.abs(d) / max).toFixed(1)}%;background:${(INNT.has(r.nr) ? -d : d) > 0 ? 'var(--hi)' : 'var(--mute)'}"></i></div></div><span class="n">${budDelta(r, r.alt[p])}</span></li>`).join('')}</ul>
   ${B.merknader?.[p] ? `<p>${esc(B.merknader[p].t)} <a href="${url(B.merknader[p].u)}" rel="noopener">${esc(B.merknader[p].k)}</a></p>` : ''}<p class="meta">Gul stolpe: mer penger til området, eller høyere inntekt. Grå stolpe: mindre.${same ? ` ${same} ${same === 1 ? 'ramme er' : 'rammer er'} uendret.` : ''}</p>`;
+}
+
+/* ---------- statsbudsjettet: én side per ramme, utgift og inntekt (content/budsjett-forklart.json) ---------- */
+const BF = () => D.budsjettForklart || { sider: {}, lenker: {}, kilder: {} };
+const bLink = (slug, t) => BF().sider[slug] ? `<a href="#budsjett-${slug}">${esc(t)}</a>` : `<b>${esc(t)}</b>`;
+const bRamme = nr => Object.keys(BF().sider).find(k => BF().sider[k].type === 'ramme' && BF().sider[k].ref === nr) || '';
+const BSTAT = { f: 'Regjeringens forslag', a: 'Budsjettavtalen', v: 'Sats for 2027', o: 'Vedtatt' };
+const BREL = { mediene: 'Hvem eier mediene', dommere: 'Dommerne', havbruk: 'Havbruk og fiske', oljefondet: 'Oljefondet', staten: 'Statens selskaper', svingdora: 'Svingdøra' };
+/** Skatt på lønn for én lønnstaker uten andre inntekter eller fradrag, med årets satser. */
+function lonnsskatt(w, s) {
+  const alm = Math.max(0, w - Math.min(w * s.minst[0], s.minst[1]) - s.person) * 0.22;
+  const trinn = s.trinn.reduce((a, [fra, sats], i) => a + Math.max(0, Math.min(w, s.trinn[i + 1]?.[0] ?? Infinity) - fra) * sats, 0);
+  return alm + trinn + Math.max(0, Math.min(w * s.trygd, (w - s.trygdMin) * 0.25));
+}
+const formuesskatt = (f, s) => s.formue.reduce((a, [fra, sats], i) => a + Math.max(0, Math.min(f, s.formue[i + 1]?.[0] ?? Infinity) - fra) * sats, 0);
+const calcHtml = () => { const k = BF().kilder?.[BF().skatt?.kilde]; return k ? `<section class="block"><div class="bh"><h2>Regn ut for deg selv</h2></div>
+  <p>Skriv inn lønn og formue, så ser du skatten med satsene for 2026 og 2027. Tallene blir i nettleseren din.</p>
+  <div class="row bcalc"><label>Årslønn før skatt<input data-bl type="text" inputmode="numeric" value="650 000" autocomplete="off"></label><label>Skattepliktig formue<input data-bf type="text" inputmode="numeric" value="0" autocomplete="off"></label></div>
+  <div data-bout aria-live="polite"></div>
+  <p class="meta">Forenklet: én lønnstaker, samme lønn begge år, bare vanlige fradrag, ikke rentefradrag eller egne satser i Finnmark og Nord-Troms. Grensene i skatten øker omtrent like mye som lønningene, så får du lønnsøkning, sparer du mindre enn dette. Skattepliktig formue er det som er igjen etter gjeld og rabatter. Kilde: <a href="${url(k.url)}" rel="noopener">${esc(k.navn)}</a>.</p></section>` : ''; };
+function calcRun(root) {
+  const o = root.querySelector('[data-bout]'); if (!o) return;
+  const num = s => Math.min(1e12, Number(String(root.querySelector(s).value).replace(/\D/g, '')) || 0), w = num('[data-bl]'), f = num('[data-bf]'), S = BF().skatt;
+  const rows = [['Skatt på lønn', lonnsskatt(w, S[2026]), lonnsskatt(w, S[2027])], ...(f ? [['Formuesskatt', formuesskatt(f, S[2026]), formuesskatt(f, S[2027])]] : [])];
+  const d = Math.round(rows.reduce((a, r) => a + r[2] - r[1], 0)), k = n => nf(Math.round(n));
+  o.innerHTML = `<div class="tw"><table class="list"><thead><tr><th></th><th class="n">2026</th><th class="n">2027</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r[0]}</td><td class="n">${k(r[1])} kr</td><td class="n"><b>${k(r[2])} kr</b></td></tr>`).join('')}</tbody></table></div><p>${d ? `Du betaler <b>${k(Math.abs(d))} kroner ${d < 0 ? 'mindre' : 'mer'}</b> i skatt i 2027 enn i 2026.` : 'Skatten blir den samme.'}</p>`;
+}
+const calcWire = root => { if (!root.querySelector('[data-bout]')) return; for (const i of root.querySelectorAll('.bcalc input')) i.addEventListener('input', () => calcRun(root)); calcRun(root); };
+/** Politikere som har oppgitt eller handlet aksjer i ett av selskapene. Bare hele selskapsnavn gir treff. */
+function budgetPeople(sel) {
+  const L = sel.map(n => ({ n, re: new RegExp(`(^|[^\\p{L}])${n.replace(/\s+(ASA|AS|SF|RHF)$/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}])`, 'iu') })), by = new Map();
+  const add = (key, x, n, how) => { const o = by.get(key) || { ...x, m: new Map() }; if (!o.m.has(n) || how === 'handlet') o.m.set(n, how); by.set(key, o); };
+  for (const h of holdings) if (h.eier && (h.rid || h.gid)) for (const x of L) if (x.re.test(h.tekst)) add(h.rid || h.gid, { navn: h.navn, parti: h.parti, href: h.h ? '#rep-' + h.h : '#statsrad-' + h.g, rid: h.rid, gid: h.gid }, x.n, 'oppgitt');
+  for (const t of trades) if (!t.tid) for (const x of L) if (x.re.test(t.sel)) { const r = byId[t.rep], g = govById[t.pep]; if (r || g) add(t.rep || t.pep, { navn: t.r.navn, parti: t.r.parti, href: r ? '#rep-' + r.h : '#statsrad-' + hid(t.pep), rid: r?.id, gid: g?.id }, x.n, 'handlet'); }
+  return [...by.values()];
+}
+function budgetItem(slug) {
+  const S = BF().sider[slug], B = D.statsbudsjett, el = $('v-budgetitem'), K = BF().kilder;
+  const r = S.type === 'ramme' ? B.rammer.find(x => x.nr === S.ref) : null, row = S.type === 'ramme' ? null : B[S.type === 'utgift' ? 'utgifter' : 'inntekter'].find(x => x[0] === S.ref);
+  const inh = (D.tall || []).find(t => t.id === 'befolkning')?.verdi, kr0 = r ? Math.abs(r.vedtatt) * 1000 : row[1] * 1e9;
+  const inn = S.type === 'inntekt' || INNT.has(r?.nr) || r?.vedtatt < 0;
+  const pts = L => `<ul class="blist bpts">${L.map(x => `<li>${esc(x.t)}${x.k && K[x.k] ? `<div class="meta">${BSTAT[x.s] || ''} · <a href="${url(K[x.k].url)}" rel="noopener">${esc(K[x.k].navn)}</a></div>` : ''}</li>`).join('')}</ul>`;
+  const min = govs.filter(g => S.dep.some(d => d.toLowerCase() === String(g.dep || '').toLowerCase())), kom = S.kom ? reps.filter(x => (x.kom || []).includes(S.kom)).sort((a, b) => a.parti.localeCompare(b.parti, 'nb') || a.navn.localeCompare(b.navn, 'nb')) : [];
+  const folk = budgetPeople(S.sel), ik = x => (x.rid && byId[x.rid]?.kom?.includes(S.kom)) || min.some(g => g.id === x.gid);
+  folk.sort((a, b) => ik(b) - ik(a) || b.m.size - a.m.size || a.navn.localeCompare(b.navn, 'nb'));
+  const coL = n => { const st = stockByName(n), s = ST().eierskap?.selskaper.find(x => x.navn === n), h = st ? 'aksje-' + st.k : s?.nr ? 'org-' + s.nr : ''; return `<li><div class="grow">${h ? `<a href="#${h}">${esc(n)}</a>` : `<b>${esc(n)}</b>`}</div>${s ? `<span class="meta">staten eier ${pctx(s.andel)}</span>` : ''}</li>`; };
+  const keys = Object.keys(BF().sider).filter(k => BF().sider[k].type === S.type), i = keys.indexOf(slug), nav = d => { const k = keys[i + d]; return k ? `<a href="#budsjett-${k}">${d < 0 ? 'Forrige' : 'Neste'}: ${esc(BF().sider[k].navn)}</a>` : '<span></span>'; };
+  const rel = S.se.map(k => BF().sider[k] ? `<a href="#budsjett-${k}">${esc(BF().sider[k].navn)}</a>` : BREL[k] ? `<a href="#${k}">${BREL[k]}</a>` : '').filter(Boolean);
+  el.innerHTML = `<a class="back" href="#statsbudsjettet">← Hele statsbudsjettet</a>
+  <div class="kicker">${{ ramme: `Ramme ${S.ref} av 22`, utgift: 'Hva pengene går til', inntekt: 'Hvor pengene kommer fra' }[S.type]} · Statsbudsjettet ${B.aar}</div><h1>${esc(S.navn)}</h1><p class="lede">${esc(S.hva)}</p>
+  ${kort([
+    r ? `Stortinget vedtok <b>${mrd1(Math.abs(r.vedtatt))} milliarder kroner</b>${inn ? ' i netto inntekt' : ''}. Regjeringen foreslo ${mrd1(Math.abs(r.forslag))}.` : `Regjeringen foreslo <b>${fmtNum(row[1], 1)} milliarder kroner</b>, ${fmtNum(100 * row[1] / B.hovedtall.utgifterUtenOlje, 1)} % av budsjettet uten oljevirksomhet.`,
+    r && r.vedtatt !== r.forslag ? `Endringen fra forslaget er ${budDelta(r, r.vedtatt).replace(/^(.*?(?:mrd|mill)\.) (.*)$/, '$1 kroner $2')}.` : r ? 'Stortinget endret ikke beløpet.' : '',
+    inh > 1e6 ? `Det tilsvarer om lag ${nf(Math.round(kr0 / inh / 100) * 100)} kroner per innbygger.` : '',
+  ])}
+  <div class="cols2 even"><section class="block"><div class="bh"><h2>For vanlige folk</h2></div>${pts(S.folk)}</section>
+  <section class="block"><div class="bh"><h2>For dem med makt</h2></div>${pts(S.makt)}</section></div>
+  ${['skatt', 'skatter', 'trygdeavgift'].includes(slug) ? calcHtml() : ''}
+  ${r ? `<section class="block"><div class="bh"><h2>Hva partiene ville</h2></div><p class="meta">Sammenlignet med regjeringens forslag. Trykk på et parti for å lese mer om det.</p><ul class="feed">${B.partier.map(p => `<li><div class="grow">${dot(p)}<a href="#parti-${p}">${esc(pname(p))}</a></div><span class="n">${budDelta(r, r.alt[p])}</span></li>`).join('')}</ul></section>` : ''}
+  ${min.length || kom.length ? `<section class="block"><div class="bh"><h2>Hvem bestemmer</h2></div>
+  ${min.length ? `<p>${min.map(g => `<a href="#statsrad-${hid(g.id)}">${esc(g.navn)}</a> (${esc(g.tittel.toLowerCase())})`).join(', ')} har ansvaret i regjeringen.</p>` : ''}
+  ${kom.length ? `<details class="more"><summary>${esc(D.kom?.[S.kom] || 'Komiteen')} behandler saken på Stortinget. Se de ${kom.length} medlemmene</summary><ul class="feed">${kom.map(x => `<li>${avatar(['rep:' + x.id], x.navn, x.parti)}<div class="grow"><a href="#rep-${x.h}">${esc(x.navn)}</a><div class="meta">${dot(x.parti)}${esc(pname(x.parti))}, ${esc(x.fylke)}</div></div></li>`).join('')}</ul></details>` : ''}</section>` : ''}
+  ${S.sel.length ? `<div class="cols2 even"><section class="block"><div class="bh"><h2>Selskaper som berøres</h2></div><ul class="feed">${S.sel.map(coL).join('')}</ul><p class="meta">Et utvalg gjort av Maktkartet, ikke en full liste.</p></section>
+  <section class="block"><div class="bh"><h2>Politikere med aksjer i dem</h2></div>${folk.length ? `<ul class="feed">${folk.slice(0, 12).map(x => `<li>${avatar([(x.rid ? 'rep:' : 'gov:') + (x.rid || x.gid)], x.navn, x.parti)}<div class="grow"><a href="${hashLink(x.href)}">${esc(x.navn)}</a><div class="meta">${esc([...x.m].map(([n, how]) => `${n.replace(/\s+(ASA|AS)$/, '')} (${how})`).join(', '))}${ik(x) ? `<br><b>${x.rid && byId[x.rid]?.kom?.includes(S.kom) ? 'Sitter i komiteen' : 'Har ansvaret i regjeringen'}</b>` : ''}</div></div></li>`).join('')}</ul>${folk.length > 12 ? `<p class="meta">Og ${folk.length - 12} til.</p>` : ''}` : '<p>Ingen har oppgitt aksjer i disse selskapene.</p>'}
+  <p class="meta">Fra interesseregisteret. «Oppgitt» betyr at selskapet er nevnt under aksjer, «handlet» at en handel er meldt. Det kan være solgt siden, og det betyr ikke at noe er galt.</p></section></div>` : ''}
+  ${rel.length ? `<p>Se også ${orList(rel, 'og')}.</p>` : ''}
+  <p class="meta">Punkter uten kilde er Maktkartets egen forklaring av hvordan ordningen virker.${r ? ` Beløp: <a href="${url(B.kilder.vedtak.url)}" rel="noopener">${esc(B.kilder.vedtak.navn)}</a>.` : ` Beløp: <a href="${url(B.kilder.forslag.url)}" rel="noopener">${esc(B.kilder.forslag.navn)}</a>.`} Forslag kan ha blitt endret av Stortinget. <a href="#ansvar">Meld feil</a></p>
+  <nav class="bnav" aria-label="Flere deler av budsjettet">${nav(-1)}${nav(1)}</nav>`;
+  calcWire(el);
+  document.title = `${S.navn} – Statsbudsjettet ${B.aar} – Maktkartet`;
 }
 
 /* ---------- oljefondet (NBIM og Finansdepartementet) ---------- */
@@ -3065,7 +3137,8 @@ function extraSearch(words) {
   const seen = new Set(), dr = (ST().karantene?.vedtak || []).filter(v => !v.merknad && has(v.navn + ' ' + (v.til || '')) && !seen.has(v.navn) && seen.add(v.navn)).slice(0, 4).map(v => `<a href="#svingdora"><span>${esc(v.navn)}</span><span class="meta">${esc(v.til || 'Karantenenemnda')} · ${sdate(v.d)}</span></a>`);
   const av = (D.medier?.aviser || []).filter(a => has(a.navn + ' ' + a.eier.join(' '))).slice(0, 3).map(a => `<a href="#mediene"><span>${esc(a.navn)}</span><span class="meta">${esc(a.eier.join(', ') || 'Avis')}</span></a>`);
   const mk = arAll().filter(x => x.href.startsWith('#makt-') && has(x.navn + ' ' + x.rolle)).slice(0, 4).map(x => `<a href="${x.href}"><span>${esc(x.navn)}</span><span class="meta">${esc(cut(x.rolle || x.gruppe, 50))}</span></a>`);
-  return grp('Dommere', ju) + grp('Andre med makt', mk) + grp('Statens selskaper', sc) + grp('Svingdøra', dr) + grp('Aviser', av);
+  const bu = Object.entries(BF().sider).filter(([, x]) => has(x.navn + ' statsbudsjettet')).slice(0, 4).map(([k, x]) => `<a href="#budsjett-${k}"><span>${esc(x.navn)}</span><span class="meta">${{ ramme: 'Ramme', utgift: 'Utgift', inntekt: 'Inntekt' }[x.type]} i statsbudsjettet</span></a>`);
+  return grp('Statsbudsjettet', bu) + grp('Dommere', ju) + grp('Andre med makt', mk) + grp('Statens selskaper', sc) + grp('Svingdøra', dr) + grp('Aviser', av);
 }
 function goLive() {
   const q = $('gq').value.trim(); $('lq').value = q; closeSearch();

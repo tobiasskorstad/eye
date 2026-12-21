@@ -323,6 +323,7 @@ export async function buildData() {
   try { oljefondet = (await fetchFund({ warnings })) || oljefondet; if (oljefondet) log('oljefondet', oljefondet.beholdning?.antall, oljefondet.utelukket?.length, 'utelukket'); }
   catch (e) { warnings.push('Oljefondet feilet: ' + e.message); }
   const statsbudsjett = await readJson(path.join(config.contentDir, 'statsbudsjett.json'));
+  const budsjettForklart = await readJson(path.join(config.contentDir, 'budsjett-forklart.json'));
   if (oljefondet) oljefondet.budsjett = await readJson(path.join(config.contentDir, 'oljefondet.json'));
 
   // 6d. Full biografi for representanter og statsråder (lastes av nettleseren bare når en profil åpnes)
@@ -351,7 +352,7 @@ export async function buildData() {
   const pub = {
     hentet: new Date().toISOString(), regDato, regUrl, sessions, parti, kom,
     reps: reps.map(({ fodselsdato, fornavn, etternavn, ...r }) => r),
-    trades, tidligere, forrige, aksjonaer, radar, cos, pep, innside, flagging, aksjer, borsledelse, storeSelskaper, regnskap, profiler, partier, stemmer, lofter, faktasjekk, tall, dummies, partifin, fiskeri, short, dommere, oljefondet, statsbudsjett, staten, medier, kopier, bio, godtgjoring, warnings, byggetid: Math.round((Date.now() - t0) / 1000),
+    trades, tidligere, forrige, aksjonaer, radar, cos, pep, innside, flagging, aksjer, borsledelse, storeSelskaper, regnskap, profiler, partier, stemmer, lofter, faktasjekk, tall, dummies, partifin, fiskeri, short, dommere, oljefondet, statsbudsjett, budsjettForklart, staten, medier, kopier, bio, godtgjoring, warnings, byggetid: Math.round((Date.now() - t0) / 1000),
   };
   pub.endringer = merge(previous?.endringer, diff(previous, pub));
   await writeJsonAtomic(files.internal(), internal);
