@@ -195,7 +195,9 @@ input[type=checkbox]{min-height:0;width:18px;height:18px;accent-color:var(--hi)}
 .card>summary::after{content:"+";font-weight:700;color:var(--mute)}
 .card[open]>summary::after{content:"–"}
 .callout{border-left:2px solid var(--hi);padding:12px 16px;background:var(--tint);margin:0 0 20px;line-height:1.55}
-.callout b{font-size:1.06em}.callout a{display:block;font-size:13.5px;margin-top:4px}
+.callout b{font-size:1.06em}.callout a{display:block;font-size:13.5px;margin-top:4px}.callout a.inl{display:inline;font-size:inherit;margin:0}
+.budseg{margin:0 0 14px}.budseg button{min-width:104px}#bpout .feed .n{text-align:right;font-size:14.5px;max-width:46%}
+@media(max-width:720px){.seg.budseg{display:grid;grid-template-columns:1fr 1fr}.seg.budseg button{min-width:0}#budTable td:last-child{white-space:normal}}
 .warnbox{border-color:light-dark(#ecd5a3,#5a4a1c);background:light-dark(#fff8eb,#1a1a12)}
 .warnbox ul{margin:8px 0 0;padding-left:20px}.warnbox li{margin:4px 0;font-size:14.5px}
 

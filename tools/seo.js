@@ -208,6 +208,10 @@ ${body}
       () => facts([['Markedsverdi', v ? nf(v[1]) + ' mrd. kr' : null], ['Selskaper med aksjer', o.beholdning?.antall?.aksjer ? nf(o.beholdning.antall.aksjer) : null], ['Utelukkede selskaper', o.utelukket?.length || null], [`Bruk av fondsmidler ${o.budsjett?.budsjettaar || ''}`.trim(), o.budsjett ? `${String(o.budsjett.bruk).replace('.', ',')} mrd. kr` : null]])
         + block('Største aksjeposter', ul((o.beholdning?.aksjer || []).slice(0, 20).map(x => li(esc(x[0]), '', nf(Math.round(x[2] / 1e9)) + ' mrd.'))))); }
 
+  if (data.statsbudsjett) { const B = data.statsbudsjett, m = x => (x / 1e6).toLocaleString('nb-NO', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' mrd. kr';
+    listPage('statsbudsjettet', '#statsbudsjettet', `Statsbudsjettet ${B.aar}`, cut(`Statsbudsjettet ${B.aar}: rammene Stortinget vedtok, hva som ble endret fra regjeringens forslag, og partienes alternative budsjetter.`), 'Hva Stortinget vedtok, sammenlignet med regjeringens forslag. Beløpene er netto: inntekter på området er trukket fra.',
+      () => block('Vedtatte rammer', ul(B.rammer.map(r => li(esc(r.navn), `forslag ${m(r.forslag)}`, m(r.vedtatt))))) + `<p>Kilde: <a href="${esc(B.kilder.vedtak.url)}" rel="noopener">${esc(B.kilder.vedtak.navn)}</a>.</p>`); }
+
   if (data.staten?.eierskap) { const E = data.staten.eierskap;
     listPage('staten', '#staten', 'Statens selskaper', cut(`Staten eier ${E.selskaper.length} selskaper direkte, blant dem Equinor, DNB, Telenor, Statkraft og NRK. Se statens andel, departement og ledelse.`), `Staten eier ${E.selskaper.length} selskaper direkte. Her er statens andel, hvilket departement som forvalter eierskapet, og hvem som leder selskapet.`,
       p => ul(E.selskaper.map(s => li(used.has(`selskap/${s.nr}/`) ? link(p, `selskap/${s.nr}/`, s.navn) : `<a href="../#org-${esc(s.nr)}">${esc(s.navn)}</a>`, esc(s.dep + (s.ledere?.length ? ' · ' + s.ledere.map(l => `${l.navn} (${l.rolle.toLowerCase()})`).join(', ') : '')), String(s.andel).replace('.', ',') + ' %')))); }
@@ -231,7 +235,7 @@ ${body}
   // Alle sider
   { const p = 'alle/'; used.add(p); pages.push({ p, build: p => layout({ p, title: 'Alle sider | Maktkartet', desc: 'Oversikt over alle politikere, partier, selskaper og dommere på Maktkartet.', h1: 'Alle sider',
     body: [['stortinget', 'Stortinget'], ['regjeringen', 'Regjeringen'], ['partier', 'Partier'], ['aksjer', 'Børsselskaper'], ['selskap', 'Selskaper med politikere'], ['dommere', 'Dommere']].map(([d, t]) => block(t, `<p class="cols">${pages.filter(x => x.p.startsWith(d + '/') && x.p !== d + '/').map(x => link(p, x.p, x.label || x.p)).join(' · ')}</p>`)).join('')
-      + block('Temasider', ul(['stortinget', 'regjeringen', 'partier', 'aksjer', 'dommere', 'oljefondet', 'staten', 'folketrygdfondet', 'svingdora', 'mediene', 'rettelser'].filter(d => used.has(d + '/')).map(d => li(link(p, d + '/', d[0].toUpperCase() + d.slice(1)))))) }) }); }
+      + block('Temasider', ul(['stortinget', 'regjeringen', 'partier', 'aksjer', 'dommere', 'statsbudsjettet', 'oljefondet', 'staten', 'folketrygdfondet', 'svingdora', 'mediene', 'rettelser'].filter(d => used.has(d + '/')).map(d => li(link(p, d + '/', d[0].toUpperCase() + d.slice(1)))))) }) }); }
 
   // Skriv alt
   for (const x of pages) { await fs.mkdir(path.join(out, x.p), { recursive: true }); await fs.writeFile(path.join(out, x.p, 'index.html'), x.build(x.p)); }

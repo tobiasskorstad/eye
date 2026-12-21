@@ -110,6 +110,7 @@ test('profiler: offisielle bilder, kontrollert Wikipedia-omtale uten fødselsdat
   assert.deepEqual(pub.oljefondet.historikk.verdi.slice(-1)[0], [2025, 21000]);
   assert.equal(pub.oljefondet.utelukket[0].dato, '2016-04-14');
   assert.equal(pub.oljefondet.budsjett.bruk, 608.4);
+  assert.equal(pub.statsbudsjett.rammer.length, 22, 'statsbudsjettet følger med i bygget');
   // statens eierskap, Folketrygdfondet, Karantenenemnda
   const eq = pub.staten.eierskap.selskaper.find(s => s.nr === '923609016');
   assert.equal(eq.andel, 67); assert.deepEqual(eq.ledere, [{ navn: 'Jon Erik Reinhardsen', rolle: 'Styrets leder', fodt: 1956 }], 'bare styreleder/daglig leder, ikke ansattevalgte');

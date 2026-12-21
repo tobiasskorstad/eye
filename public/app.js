@@ -104,13 +104,13 @@ function prepare(d) {
 }
 
 /* ---------- visninger og faner ---------- */
-const VIEWS = ['home', 'radar', 'kart', 'nytt', 'eiendom', 'aksjonaerer', 'makt', 'questions', 'money', 'listed', 'short', 'sea', 'judges', 'judge', 'gov', 'minister', 'person', 'stock', 'owner', 'owners', 'flagging', 'insider', 'holdings', 'konto', 'personvern', 'reps', 'rep', 'votes', 'agree', 'parties', 'party', 'promises', 'news', 'dummies', 'trades', 'cos', 'org', 'facts', 'om', 'fund', 'fundinv', 'fundex', 'ansvar', 'state', 'ftf', 'door', 'media'];
+const VIEWS = ['home', 'radar', 'kart', 'nytt', 'eiendom', 'aksjonaerer', 'makt', 'questions', 'money', 'listed', 'short', 'sea', 'judges', 'judge', 'gov', 'minister', 'person', 'stock', 'owner', 'owners', 'flagging', 'insider', 'holdings', 'konto', 'personvern', 'reps', 'rep', 'votes', 'agree', 'parties', 'party', 'promises', 'news', 'dummies', 'trades', 'cos', 'org', 'facts', 'om', 'fund', 'budget', 'fundinv', 'fundex', 'ansvar', 'state', 'ftf', 'door', 'media'];
 const SECTIONS = {
   st: [['stortinget', 'Representanter'], ['sporsmal', 'Spørsmål'], ['voteringer', 'Voteringer'], ['enighet', 'Hvem stemmer med hvem']],
   pa: [['partier', 'Oversikt'], ['partipenger', 'Penger til partiene'], ['lofter', 'Løfter og resultater'], ['nyheter', 'Nyheter']],
   pe: [['handler', 'Aksjehandler'], ['aksjeposter', 'Aksjeposter'], ['aksjonaerer', 'Aksjer per 31.12'], ['eiendom', 'Eiendom'], ['selskaper', 'Selskaper']],
   ei: [['eiere', 'Oversikt'], ['borsselskaper', 'Selskaper'], ['innside', 'Innsidehandler'], ['storeeiere', 'Store eiere'], ['short', 'Shortsalg'], ['havbruk', 'Havbruk og fiske'], ['mediene', 'Mediene']],
-  of: [['oljefondet', 'Oljefondet'], ['fondinvesteringer', 'Oljefondets investeringer'], ['fondutelukket', 'Utelukkede selskaper'], ['staten', 'Statens selskaper'], ['folketrygdfondet', 'Folketrygdfondet']],
+  of: [['statsbudsjettet', 'Statsbudsjettet'], ['oljefondet', 'Oljefondet'], ['fondinvesteringer', 'Oljefondets investeringer'], ['fondutelukket', 'Utelukkede selskaper'], ['staten', 'Statens selskaper'], ['folketrygdfondet', 'Folketrygdfondet']],
   rg: [['regjeringen', 'Statsrådene'], ['svingdora', 'Svingdøra']],
   fa: [], om: [], du: [], ko: [], ov: [['oversikt', 'Forsiden'], ['nytt', 'Siste hendelser']],
   ka: [['kart', 'Hele kartet'], ['kart-x-staten', 'Staten'], ['kart-x-ftf', 'Folketrygdfondet']],
@@ -131,7 +131,7 @@ function sideNav() {
   $('side').addEventListener('click', e => { if (e.target.closest('a[href]') && document.body.classList.contains('mopen')) open(false); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('mopen')) open(false); });
 }
-const HASHVIEW = { oversikt: ['home', 'ov'], radar: ['radar', 'ra'], kart: ['kart', 'ka'], nytt: ['nytt', 'ov'], eiendom: ['eiendom', 'pe'], aksjonaerer: ['aksjonaerer', 'pe'], dommere: ['judges', 'do'], regjeringen: ['gov', 'rg'], stortinget: ['reps', 'st'], sporsmal: ['questions', 'st'], voteringer: ['votes', 'st'], enighet: ['agree', 'st'], partier: ['parties', 'pa'], partipenger: ['money', 'pa'], borsselskaper: ['listed', 'ei'], short: ['short', 'ei'], havbruk: ['sea', 'ei'], lofter: ['promises', 'pa'], nyheter: ['news', 'pa'], handler: ['trades', 'pe'], aksjeposter: ['holdings', 'pe'], innside: ['insider', 'ei'], eiere: ['owners', 'ei'], storeeiere: ['flagging', 'ei'], selskaper: ['cos', 'pe'], faktasjekk: ['facts', 'fa'], forklart: ['dummies', 'du'], om: ['om', 'om'], oljefondet: ['fund', 'of'], fondinvesteringer: ['fundinv', 'of'], fondutelukket: ['fundex', 'of'], konto: ['konto', 'ko'], personvern: ['personvern', 'ko'], ansvar: ['ansvar', 'om'], staten: ['state', 'of'], folketrygdfondet: ['ftf', 'of'], svingdora: ['door', 'rg'], mediene: ['media', 'ei'] };
+const HASHVIEW = { oversikt: ['home', 'ov'], radar: ['radar', 'ra'], kart: ['kart', 'ka'], nytt: ['nytt', 'ov'], eiendom: ['eiendom', 'pe'], aksjonaerer: ['aksjonaerer', 'pe'], dommere: ['judges', 'do'], regjeringen: ['gov', 'rg'], stortinget: ['reps', 'st'], sporsmal: ['questions', 'st'], voteringer: ['votes', 'st'], enighet: ['agree', 'st'], partier: ['parties', 'pa'], partipenger: ['money', 'pa'], borsselskaper: ['listed', 'ei'], short: ['short', 'ei'], havbruk: ['sea', 'ei'], lofter: ['promises', 'pa'], nyheter: ['news', 'pa'], handler: ['trades', 'pe'], aksjeposter: ['holdings', 'pe'], innside: ['insider', 'ei'], eiere: ['owners', 'ei'], storeeiere: ['flagging', 'ei'], selskaper: ['cos', 'pe'], faktasjekk: ['facts', 'fa'], forklart: ['dummies', 'du'], om: ['om', 'om'], statsbudsjettet: ['budget', 'of'], oljefondet: ['fund', 'of'], fondinvesteringer: ['fundinv', 'of'], fondutelukket: ['fundex', 'of'], konto: ['konto', 'ko'], personvern: ['personvern', 'ko'], ansvar: ['ansvar', 'om'], staten: ['state', 'of'], folketrygdfondet: ['ftf', 'of'], svingdora: ['door', 'rg'], mediene: ['media', 'ei'] };
 function show(v, sec, sub) {
   document.documentElement.dataset.sek = sec || 'ov';
   document.documentElement.dataset.v = v;
@@ -223,7 +223,7 @@ function route() {
   else if ((m = h.match(/^makt-([A-Za-z0-9-]+)$/)) && (AR()?.personer?.[m[1]] || (D.aksjonaerMeta && !AR()))) { if (AR()) renderMakt(m[1]); else { $('v-makt').innerHTML = '<p class="meta">Henter aksjene fra Aksjonærregisteret …</p>'; loadAR().then(a => { if (decodeURIComponent(location.hash.slice(1)) === h) { if (a?.personer?.[m[1]]) renderMakt(m[1]); else location.hash = 'aksjonaerer'; } }); } show('makt', 'pe', 'aksjonaerer'); }
   else if ((m = h.match(/^radar-(\w+)$/)) && byH[m[1]]) { radarWire(); radarView(byH[m[1]].id); show('radar', 'ra', 'radar'); document.title = 'Habilitetsradaren – Maktkartet'; }
   else if ((m = h.match(/^kart-([\wÅØÆåøæ~-]+)$/))) { kartView(m[1]); show('kart', 'ka', h); document.title = 'Kartet – Maktkartet'; }
-  else { const [v, s] = HASHVIEW[h] || HASHVIEW.oversikt; if (v === 'konto') kontoView(); if (v === 'judges') judgesView(); if (v.startsWith('fund')) fundView(v); if (v === 'ansvar') ansvarView(); if (v === 'state') stateView(); if (v === 'ftf') ftfView(); if (v === 'door') doorView(); if (v === 'media') mediaView(); if (v === 'kart') kartView(); if (v === 'radar') { radarWire(); radarView(''); } if (v === 'nytt') nyttView(); if (v === 'eiendom') safe(eiendomView); if (v === 'aksjonaerer') safe(aksjonaerView); if (v === 'home' && $('homeRecent')) $('homeRecent').innerHTML = safe(recentHtml); show(v, s, HASHVIEW[h] ? h : 'oversikt'); document.title = 'Maktkartet – makt og penger i Norge'; }
+  else { const [v, s] = HASHVIEW[h] || HASHVIEW.oversikt; if (v === 'konto') kontoView(); if (v === 'judges') judgesView(); if (v.startsWith('fund')) fundView(v); if (v === 'ansvar') ansvarView(); if (v === 'state') stateView(); if (v === 'ftf') ftfView(); if (v === 'budget') budgetView(); if (v === 'door') doorView(); if (v === 'media') mediaView(); if (v === 'kart') kartView(); if (v === 'radar') { radarWire(); radarView(''); } if (v === 'nytt') nyttView(); if (v === 'eiendom') safe(eiendomView); if (v === 'aksjonaerer') safe(aksjonaerView); if (v === 'home' && $('homeRecent')) $('homeRecent').innerHTML = safe(recentHtml); show(v, s, HASHVIEW[h] ? h : 'oversikt'); document.title = 'Maktkartet – makt og penger i Norge'; }
   // Tilbake og fram i nettleseren: tilbake til samme sted på siden. Nye sider starter øverst.
   // Inne i kartet (ny prikk eller ny vei) blir du stående der du er
   const y = history.state?.y ?? (/^#kart/.test(location.hash) && /^#kart/.test(route.last || '') ? scrollY : 0);
@@ -1539,6 +1539,7 @@ const TERMS = {
   mtb: ['MTB', 'Maksimalt tillatt biomasse: hvor mange tonn fisk et oppdrettsselskap kan ha i sjøen samtidig. Tillatelsene er begrenset av staten og verdt mye penger.'],
   ftf: ['Folketrygdfondet', 'Forvalter Statens pensjonsfond Norge, statens sparepenger i Norge og Norden. Fondet er en av de største eierne på Oslo Børs.'],
   oljefondet: ['Oljefondet', 'Statens pensjonsfond utland. Statens inntekter fra olje og gass spares her og investeres i utlandet. Regjeringen kan bruke rundt 3 prosent av fondet hvert år (handlingsregelen).'],
+  statsbudsjett: ['Statsbudsjettet', 'Statens plan for inntekter og utgifter neste år. Regjeringen foreslår det i oktober, og Stortinget vedtar det i desember. Uten flertall må regjeringen forhandle med andre partier.'],
   voteringer: ['Personlige voteringer', 'Avstemninger der hver representants stemme registreres. Ved mange vanlige voteringer stemmer bare rundt 101 representanter etter avtale mellom partiene, så lavt tall betyr ikke nødvendigvis fravær.'],
   driftsresultat: ['Driftsresultat', 'Inntekter minus kostnader fra den vanlige driften, før renter og skatt. Viser om selve virksomheten tjener penger.'],
   egenkapital: ['Egenkapital', 'Det selskapet eier, minus det det skylder. Høy egenkapital betyr at selskapet er solid.'],
@@ -1833,7 +1834,7 @@ function homeView() {
     tile('partier', 'pa', 'Partiene', nf(Object.keys(P?.partier || {}).length), 'partier', 'Hva de vil, hvordan de stemmer og hvem de samarbeider med.'),
     tile('handler', 'pe', 'Politikernes penger', nf(trades.length), 'aksjehandler', 'Aksjene politikerne eier, kjøper og selger.'),
     tile('eiere', 'ei', 'Børs og eiere', nf(listed.length), 'børsselskaper', `${nf(L.length)} innsidehandler siste 60 dager, store eiere og shortsalg.`),
-    tile('oljefondet', 'of', 'Statens penger', D.oljefondet?.verdi ? nf(D.oljefondet.verdi[1]) : '–', 'mrd. kr i oljefondet', 'Oljefondet, Folketrygdfondet og selskapene staten eier.'),
+    tile('oljefondet', 'of', 'Statens penger', D.oljefondet?.verdi ? nf(D.oljefondet.verdi[1]) : '–', 'mrd. kr i oljefondet', 'Statsbudsjettet, oljefondet, Folketrygdfondet og selskapene staten eier.'),
     tile('dommere', 'do', 'Dommere', nf(D.dommere?.liste?.length || D.dommereAntall || 0), 'dommere', 'Dommernes aksjer, verv og oppdrag ved siden av jobben.'),
     tile('svingdora', 'rg', 'Svingdøra', nf((ST().karantene?.vedtak || []).filter(v => !v.merknad).length), 'vedtak', 'Når politikere og byråkrater går til nye jobber, og karantenene.'),
     tile('partipenger', 'pa', 'Penger til partiene', pfSum >= 1e6 ? nf(Math.round(pfSum / 1e6)) : pfSum ? nf(pfSum) : '–', pfSum >= 1e6 ? `mill. kr i ${pfLast}` : 'kr', 'Hvem som gir penger, og til hvem.'),
@@ -2032,6 +2033,7 @@ function omView() {
     card('Medietilsynet', D.medier?.pressestotte?.url || 'https://www.medietilsynet.no/', 'Produksjonstilskudd (pressestøtte) til hver avis.', D.medier?.pressestotte ? `${D.medier.pressestotte.mottakere.length} medier` : '', 'Hvert år'),
     card('Norges Bank Investment Management', 'https://www.nbim.no/no/', 'Oljefondets investeringer i hvert selskap, markedsverdi, avkastning siden 1998 og listen over utelukkede selskaper.', D.oljefondet?.antall ? `${nf(D.oljefondet.antall.aksjer)} selskaper` : '', 'Hver dag'),
     card('Finansdepartementet: statsbudsjettet', D.oljefondet?.budsjett?.url || 'https://www.regjeringen.no/', 'Hvor mye av oljefondet regjeringen foreslår å bruke, og handlingsregelen.', '', 'Hvert budsjett'),
+    D.statsbudsjett ? card('Stortinget: statsbudsjettet', D.statsbudsjett.kilder.vedtak.url, 'Rammene Stortinget vedtok, regjeringens forslag og partienes alternative budsjetter.', `${D.statsbudsjett.rammer.length} rammer`, 'Hvert budsjett') : '',
     card('Faktisk.no', 'https://www.faktisk.no/', 'Faktasjekker fra den uavhengige redaksjonen Faktisk.no.', `${nf(D.faktasjekk?.sjekker?.length || 0)} saker`, 'Hver tredje time'),
     card('Poll of polls', 'https://www.pollofpolls.no/', 'Gjennomsnitt av meningsmålingene for stortingsvalg.', '', 'Hver tredje time'),
   ])}
@@ -2688,6 +2690,67 @@ function seaView() {
   <p class="meta">MTB (maksimalt tillatt biomasse) er hvor mye fisk et selskap kan ha i sjøen samtidig. Landbaserte anlegg holdes utenfor rangeringen og vises på selskapssidene. Konsernene eier ofte tillatelsene gjennom flere datterselskaper. Fartøy eid av privatpersoner er ikke med. Kilde: Fiskeridirektoratet, oppdatert ${D.fiskeri?.havbruk ? date(D.fiskeri.havbruk.hentet) : '–'}.</p>`;
 }
 
+/* ---------- statsbudsjettet (Stortinget og Finansdepartementet, content/statsbudsjett.json) ---------- */
+// Rammene er netto i 1000 kroner. Ramme 21 og 22 er inntekter og står som negative tall: høyere tall = lavere inntekt.
+let BUDP = '';
+const mrd1 = x => fmtNum(x / 1e6, 1).replace(/^-/, '−');
+const INNT = new Set([21, 22]);
+/** Endring fra regjeringens forslag i ord: utgiftsrammer øker/reduseres, skatt og utbytte blir høyere/lavere inntekt. */
+function budDelta(r, x) {
+  const d = x - r.forslag; if (!d) return 'uendret';
+  const n = Math.abs(d), a = n >= 1e6 ? `${fmtNum(n / 1e6, 1)} mrd.` : `${nf(Math.round(n / 1e3))} mill.`;
+  if (r.nr === 21) return `${a} ${d > 0 ? 'lavere' : 'høyere'}`;
+  if (r.nr === 22) return `${a} ${d > 0 ? 'lavere' : 'høyere'} inntekt`;
+  return `${a} ${d > 0 ? 'mer' : 'mindre'}`;
+}
+function budgetView() {
+  const B = D.statsbudsjett, el = $('v-budget');
+  if (!B) { el.innerHTML = '<h1>Statsbudsjettet</h1><p class="empty">Ikke hentet.</p>'; return; }
+  if ($('bpseg')) return;
+  const H = B.hovedtall, K = B.kilder, a = (k, t) => `<a href="${url(K[k].url)}" rel="noopener">${esc(t || K[k].navn)}</a>`;
+  const R = B.rammer, tax = R.find(r => r.nr === 21), up = R.filter(r => !INNT.has(r.nr)).sort((x, y) => (y.vedtatt - y.forslag) - (x.vedtatt - x.forslag));
+  const list = (rows, tot) => `<ul class="feed">${rows.map(([n, v, om]) => `<li><div class="grow"><b>${esc(n)}</b>${om ? `<div class="meta">${esc(om)}</div>` : ''}<div class="dubar"><i style="width:${(100 * v / rows[0][1]).toFixed(1)}%;background:var(--hi)"></i></div></div><b class="n">${fmtNum(v, 1)} mrd.<div class="meta">${fmtNum(100 * v / tot, 1)} %</div></b></li>`).join('')}</ul>`;
+  const bruk = H.brukForslag + H.brukEndring;
+  el.innerHTML = `<h1>Statsbudsjettet ${B.aar}${term('statsbudsjett')}</h1><p class="lede">Hva staten skal bruke penger på neste år, hvor pengene kommer fra, hva Stortinget endret, og hva partiene ville gjort annerledes.</p>
+  ${kort([
+    `Regjeringen foreslo å bruke <b>${nf(H.utgifter)} milliarder kroner</b> i ${B.aar}. Folketrygden er den klart største utgiften.`,
+    `${esc(andList(B.avtale.partier.map(pname)))} ble enige om budsjettet, og Stortinget vedtok rammene ${date('2026-12-07', true)}.`,
+    `Mest ekstra i forhold til forslaget fikk <b>${esc(up[0].navn.replace(/ mv\.$/, '').toLowerCase())}</b> (${budDelta(up[0], up[0].vedtatt)}) og <b>${esc(up[1].navn.toLowerCase())}</b> (${budDelta(up[1], up[1].vedtatt)}).`,
+    `Rammen for skatter og avgifter er ${fmtNum((tax.vedtatt - tax.forslag) / 1e6, 1)} milliarder lavere enn i forslaget.`,
+    `Bruken av oljepenger økte fra ${fmtNum(H.brukForslag, 1)} til om lag ${fmtNum(bruk, 1)} milliarder kroner i budsjettavtalen.`,
+  ])}
+  <section class="block"><div class="bh"><h2>Hva Stortinget vedtok</h2></div>
+  <p>Stortinget deler budsjettet i 22 rammer og vedtar dem først. Etterpå kan komiteene bare flytte penger innenfor hver ramme. Beløpene er milliarder kroner, og er <b>netto</b>: inntekter på området er trukket fra. Derfor er olje og energi, skatt og utbytte negative tall.</p>
+  <div class="tw"><table class="list" id="budTable"><thead><tr><th>Ramme</th><th class="n hide-s">Forslag</th><th class="n">Vedtatt</th><th class="n">Endring</th></tr></thead><tbody>${R.map(r => `<tr><td>${esc(r.navn)}</td><td class="n hide-s" data-v="${r.forslag}">${mrd1(r.forslag)}</td><td class="n" data-v="${r.vedtatt}"><b>${mrd1(r.vedtatt)}</b></td><td class="n" data-v="${r.vedtatt - r.forslag}">${budDelta(r, r.vedtatt)}</td></tr>`).join('')}</tbody></table></div>
+  <p class="meta">Oljepengebruken er forslaget (${fmtNum(H.brukForslag, 1)} mrd.) pluss økningen i budsjettavtalen (${fmtNum(H.brukEndring, 1)} mrd.). I avtalen mellom Ap, SV, Sp og Rødt var skatteøkningene og skattekuttene omtrent like store, 3,7 mrd. hver. Kilde: ${a('vedtak')} og ${a('innstilling')}. Hentet ${date(B.hentet, true)}.</p></section>
+
+  <section class="block"><div class="bh"><h2>Hva partiene ville endret</h2></div>
+  <p>Partiene legger fram egne, alternative budsjetter. Velg et parti for å se hvor mye det ville endret i forhold til regjeringens forslag.</p>
+  <div class="seg budseg" id="bpseg" role="group" aria-label="Velg parti">${B.partier.map(p => `<button type="button" data-bp="${esc(p)}" aria-pressed="false">${esc(pname(p))}</button>`).join('')}</div>
+  <div id="bpout" aria-live="polite"></div>
+  <p class="meta">Arbeiderpartiet står bak forslaget det sammenlignes med. Senterpartiet og Rødt har ingen egen kolonne i innstillingen, bare den felles avtalen med Ap og SV. Skatt på oljeselskapene er med i rammen for skatter og avgifter, men går inn i oljefondet og kan ikke brukes direkte. Begrunnelsene står i partienes merknader i ${a('innstilling', 'innstillingen')}.</p></section>
+
+  <div class="cols2 even">
+  <section class="block"><div class="bh"><h2>Hva pengene går til</h2></div>${list(B.utgifter, H.utgifterUtenOlje)}</section>
+  <section class="block"><div class="bh"><h2>Hvor pengene kommer fra</h2></div>${list(B.inntekter, H.utgifterUtenOlje)}</section></div>
+  <p class="meta">Disse to listene viser regjeringens forslag, uten oljevirksomhet og lån. Stortinget har ikke publisert det vedtatte budsjettet fordelt på denne måten ennå. Tallene er avrundet. Kilde: ${a('forslag')}.</p>
+
+  <section class="block"><div class="bh"><h2>Slik ble budsjettet til</h2></div>
+  <ul class="feed">${B.tidslinje.map(x => `<li><div class="grow"><b>${esc(x.t)}</b><div class="meta">${date(x.d, true)} · <a href="${url(x.u)}" rel="noopener">${esc(x.k)}</a></div></div></li>`).join('')}</ul>
+  <p>Se også <a href="#oljefondet">oljefondet</a>, som dekker underskuddet, og <a href="#voteringer">hvordan representantene stemte</a> i andre saker.</p></section>
+  <p class="meta">Last ned alle rammene og partienes forslag: <a href="data/statsbudsjettet.csv" download>statsbudsjettet.csv</a>. Alle innstillingene ligger hos ${a('oversikt')}.</p>`;
+  $('bpseg').addEventListener('click', e => { const b = e.target.closest('[data-bp]'); if (b) { BUDP = b.dataset.bp; budgetParty(); } });
+  budgetParty();
+}
+function budgetParty() {
+  const B = D.statsbudsjett, p = B.partier.includes(BUDP) ? BUDP : B.partier[0];
+  for (const b of $('bpseg').children) b.setAttribute('aria-pressed', String(b.dataset.bp === p));
+  const L = B.rammer.map(r => ({ r, d: r.alt[p] - r.forslag })).filter(x => x.d).sort((x, y) => Math.abs(y.d) - Math.abs(x.d)), max = Math.abs(L[0]?.d || 1);
+  const same = B.rammer.length - L.length;
+  $('bpout').innerHTML = `<h3>${esc(pname(p))} mot regjeringens forslag</h3><ul class="feed">${L.map(({ r, d }) => `<li><div class="grow"><b>${esc(r.navn)}</b><div class="dubar"><i style="width:${Math.max(0.5, 100 * Math.abs(d) / max).toFixed(1)}%;background:${(INNT.has(r.nr) ? -d : d) > 0 ? 'var(--hi)' : 'var(--mute)'}"></i></div></div><span class="n">${budDelta(r, r.alt[p])}</span></li>`).join('')}</ul>
+  ${B.merknader?.[p] ? `<p>${esc(B.merknader[p].t)} <a href="${url(B.merknader[p].u)}" rel="noopener">${esc(B.merknader[p].k)}</a></p>` : ''}<p class="meta">Gul stolpe: mer penger til området, eller høyere inntekt. Grå stolpe: mindre.${same ? ` ${same} ${same === 1 ? 'ramme er' : 'rammer er'} uendret.` : ''}</p>`;
+}
+
 /* ---------- oljefondet (NBIM og Finansdepartementet) ---------- */
 // Hele investeringslisten ligger i oljefondet.json og lastes først når fanen åpnes.
 let FUND = null, fundP = null;
@@ -2745,7 +2808,7 @@ function fundMain(F) {
     <li><b>Norges Bank investerer i utlandet</b><span>Finansdepartementet gir mandatet, og Norges Bank Investment Management kjøper aksjer, obligasjoner, eiendom og fornybar energi i land utenfor Norge.</span></li>
     <li><b>Handlingsregelen styrer bruken</b><span>Over tid skal bruken av fondsmidler følge den forventede realavkastningen, anslått til ${Bu?.forventetRealavkastning ?? 3} % i året. Penger kan bare flyttes til statsbudsjettet etter vedtak i Stortinget.</span></li>
   </ol>
-  ${Bu ? `<div class="callout"><b>${fmtNum(Bu.bruk, 1)} mrd. kroner</b> foreslår regjeringen å bruke fra fondet i ${Bu.budsjettaar}${Bu.ukraina ? `, medregnet ${Bu.ukraina} mrd. i støtte til Ukraina` : ''}. Det tilsvarer ${fmtNum(Bu.andelFond, 1)} % av fondets verdi og ${fmtNum(Bu.andelBnp, 1)} % av trend-BNP for Fastlands-Norge. <a href="${url(Bu.url)}" rel="noopener">${esc(Bu.kilde)}</a></div>` : ''}
+  ${Bu ? `<div class="callout"><b>${fmtNum(Bu.bruk, 1)} mrd. kroner</b> foreslår regjeringen å bruke fra fondet i ${Bu.budsjettaar}${Bu.ukraina ? `, medregnet ${Bu.ukraina} mrd. i støtte til Ukraina` : ''}.${D.statsbudsjett?.aar === Bu.budsjettaar ? ` I budsjettavtalen på Stortinget økte bruken til om lag ${fmtNum(D.statsbudsjett.hovedtall.brukForslag + D.statsbudsjett.hovedtall.brukEndring, 1)} mrd. (<a class="inl" href="#statsbudsjettet">se statsbudsjettet</a>).` : ''} Det tilsvarer ${fmtNum(Bu.andelFond, 1)} % av fondets verdi og ${fmtNum(Bu.andelBnp, 1)} % av trend-BNP for Fastlands-Norge. <a href="${url(Bu.url)}" rel="noopener">${esc(Bu.kilde)}</a></div>` : ''}
   <div class="cols2 even"><div><h3>Hvem bestemmer</h3><ul class="blist">
     <li><b>Stortinget</b> vedtar loven om fondet og hvor mye som tas ut hvert år.</li>
     <li><b>Finansdepartementet</b> eier fondet på vegne av staten og bestemmer rammene: hvor mye som skal være i aksjer, hvilke land og hvor mye risiko.</li>

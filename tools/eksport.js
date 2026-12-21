@@ -53,6 +53,10 @@ export async function buildExports({ data, out, site, lenker = {} }) {
   // Flagging (bare organisasjoner)
   await write('store-eiere.csv', 'Store eiere (flaggemeldinger)', 'Flaggemeldinger siste 90 dager. Eiere som ikke ser ut som en organisasjon, er utelatt.', ['dato', 'selskap', 'eier', 'retning', 'andel_prosent', 'melding'],
     (data.flagging || []).filter(f => f.eier && isOwnerName(f.eier)).map(f => [f.d, f.sel, f.eier, f.retning || '', f.pst ?? '', f.u || '']));
+  // Statsbudsjettet: rammene, netto i 1000 kroner
+  const SB = data.statsbudsjett;
+  if (SB?.rammer?.length) await write('statsbudsjettet.csv', `Statsbudsjettet ${SB.aar}`, 'De 22 rammene i statsbudsjettet: regjeringens forslag, det Stortinget vedtok og partienes alternative budsjetter. Netto, i 1000 kroner.', ['nr', 'ramme', 'forslag', 'vedtatt', ...SB.partier.map(p => 'alternativ_' + p)],
+    SB.rammer.map(r => [r.nr, r.navn, r.forslag, r.vedtatt, ...SB.partier.map(p => r.alt[p])]));
   // Statens selskaper og Folketrygdfondet
   const S = data.staten || {};
   if (S.eierskap?.selskaper?.length) await write('statens-selskaper.csv', 'Statens selskaper', 'Selskaper staten eier direkte, med andel, departement og ledelse.', ['selskap', 'orgnr', 'statens_andel_prosent', 'departement', 'kategori', 'styreleder_og_daglig_leder'],
