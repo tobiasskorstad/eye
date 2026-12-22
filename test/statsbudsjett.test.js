@@ -44,3 +44,11 @@ test('skattekalkulatoren regner riktig', async () => {
   assert.equal(f(1990000, F.skatt[2027]), 0);
   assert.equal(Math.round(f(31500000, F.skatt[2027])), 195100 + 110000);
 });
+test('budsjettsøket finner hverdagsord', async () => {
+  const src = await fs.readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const code = src.slice(src.indexOf('const BORD ='), src.indexOf('// «For deg»'));
+  const find = new Function('BF', code + ';return { budgetSearch, BORD }')(() => F);
+  for (const k of Object.keys(find.BORD)) assert.ok(F.sider[k], `ukjent side i BORD: ${k}`);
+  for (const [q, k] of [['tannlege', 'helse'], ['barnehage', 'kommunene'], ['buss', 'samferdsel'], ['Forsvar', 'forsvar'], ['nav', 'arbeid-sosial']]) assert.equal(find.budgetSearch(q)[0]?.k, k, q);
+  assert.equal(find.budgetSearch('xyzq').length, 0);
+});
