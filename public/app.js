@@ -1073,7 +1073,7 @@ function homeMap() {
 
 /* ================= Pro: bakgrunnsrapport, sjekk en liste og vaktliste ================= */
 // Åpent mens vi tester. En ekte betalingsmur krever at dataene ligger bak innlogging (Supabase), se KONTOER.md.
-const PRO = { pris: 99 };
+const PRO = { pris: 50 };
 /** Pro-verktøyene bruker hele kartet: Aksjonærregisteret og dommerne må være lastet først, ellers mangler koblinger. */
 async function proGraph() { await Promise.all([loadAR(), loadJudges()].map(p => Promise.resolve(p).catch(() => null))); return kartGraph(); }
 const proFind = `<form class="kfind" data-prof><input type="search" list="kartNames" placeholder="Person, selskap eller parti" aria-label="Hvem skal rapporten handle om?" autocomplete="off" required><button type="submit" class="btn">Lag rapport</button></form><p class="meta" data-prom role="status"></p>`;
