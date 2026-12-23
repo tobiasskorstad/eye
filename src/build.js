@@ -341,7 +341,7 @@ export async function buildData() {
     if (radarGrunnlag?.saker?.length) {
       radar = buildRadar({ ...radarGrunnlag, reps, trades, cos, aksjer, kom });
       // Hvem møtte på høring i komiteen om sakene (bare organisasjoner)
-      try { const hor = await fetchHearings(sessions, radar.saker.map(x => x.id), { warnings }); for (const x of radar.saker) if (hor[x.id]) x.horinger = hor[x.id]; radar.antall.horinger = Object.keys(hor).length; }
+      try { const hor = await fetchHearings(sessions, radar.saker.flatMap(x => x.ider || [x.id]), { warnings }); for (const x of radar.saker) { const id = (x.ider || [x.id]).find(i => hor[i]); if (id) x.horinger = hor[id]; } radar.antall.horinger = Object.keys(hor).length; }
       catch (e) { warnings.push('Høringer feilet: ' + e.message); }
       log('habilitetsradar', radar.antall);
     }
