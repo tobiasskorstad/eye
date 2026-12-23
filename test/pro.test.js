@@ -29,3 +29,14 @@ test('vaktliste: nytt, borte og endret', () => {
   const d = F.watchDiff({ 'a|c|eide|5': 'eide 5', 'b|c|leder|x': 'leder' }, { 'a|c|eide|7': 'eide 7', 'd|c|eide|1': 'eide 1' });
   assert.deepEqual(d.nye, ['eide 7', 'eide 1']); assert.deepEqual(d.borte, ['leder'], 'en endret kobling meldes ikke som borte');
 });
+test('selskapsnavn: AS-er og andre org.nr. kobles ikke til børsselskaper som ligner', () => {
+  const stocks = new Map([['ShaMaran Petroleum Ltd.', ''], ['Pareto Bank ASA', '910000001'], ['Orkla ASA', '910747711'], ['Kongsberg Gruppen ASA', '943753709'], ['Kongsberg Automotive ASA', '942593821'], ['Yara International ASA', '986228608']].map(([navn, nr], i) => ['k' + i, { k: 'k' + i, navn, nr }]));
+  const f = new Function('stocks', 'D', `const SBN = new Map();${konst('coKey')}${konst('coWords')}${fn('stockByName')}return stockByName;`)(stocks, {});
+  for (const [n, nr] of [['SHAMA AS', '882788172'], ['Pareto AS', '987654321'], ['Orkla Eiendom AS'], ['Orkla ASA', '111111111'], ['Kongsberg']]) assert.equal(f(n, nr), null, n);
+  for (const [n, nr, e] of [['Yara', '', 'Yara International ASA'], ['Orkla', '', 'Orkla ASA'], ['ORKLA ASA', '910747711', 'Orkla ASA'], ['Kongsberg Gruppen', '', 'Kongsberg Gruppen ASA'], ['Et gammelt navn', '910747711', 'Orkla ASA']]) assert.equal(f(n, nr)?.navn, e, n);
+});
+test('ingen faste id-er brukes to ganger', () => {
+  const alt = src + fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8'), n = {};
+  for (const [, id] of alt.matchAll(/\bid="([A-Za-z][\w-]*)"/g)) n[id] = (n[id] || 0) + 1;
+  assert.deepEqual(Object.keys(n).filter(k => n[k] > 1), []);
+});

@@ -54,3 +54,37 @@ test('høringer: bare organisasjoner, ikke personnavn', () => {
   const d = { horingsprogram_liste: [{ horingsprogram_element_liste: [{ tekst: 'mandag 20. oktober' }, { tekst: 'Felles høring med 3 instanser' }, { tekst: 'NÆRINGSLIVETS HOVEDORGANISASJON (NHO);Anne Test, viseadm. direktør' }, { tekst: 'NORGES BONDELAG;Per Test' }, { tekst: 'KARI NORDMANN' }, { tekst: 'BELLONA' }, { tekst: 'NHO;Ny person' }] }] };
   assert.deepEqual(programOrgs(d), ['Næringslivets hovedorganisasjon (NHO)', 'Norges bondelag', 'Bellona', 'NHO']);
 });
+
+/* Presisjon: tittlene under er ekte saker som ga feil treff på siden 23.12.2026 */
+const sak = (id, korttittel, tittel, x = {}) => compactSak({ id, status: 1, korttittel, tittel, komite: { id: 'K' }, emne_liste: [], saksordfoerer_liste: [], ...x });
+const folk2 = [{ id: 'MK', navn: 'Mímir Kristjánsson', parti: 'R', kom: ['K'], reg: {} }, { id: 'VV', navn: 'Kari Valderhaug', parti: 'A', kom: ['K'], reg: {} }, { id: 'DD', navn: 'Dag D', parti: 'H', kom: ['K'], reg: {} }];
+const alt = [['1', 'Mímir Kristjánsson', ''], ['2', 'Valderhaug AS', ''], ['3', 'Prøvebanken AS', 'Bankvirksomhet, sparebank'], ['4', 'Kraftverket AS', 'Produksjon av elektrisitet fra vannkraft'], ['5', 'Hytte AS', 'Utleie av egen fast eiendom'], ['6', 'Oljeservice AS', 'Utvinning av råolje'], ['7', 'Skipet AS', 'Rederi'], ['8', 'Kontroll AS', '']].map(([n, navn, nar]) => ({ nr: '90000000' + n, navn, nar, roles: { DD: ['Styreleder'] }, decl: [] }));
+const kjor = saker => buildRadar({ saker, reps: folk2, cos: alt, today: '2026-12-23' }).saker;
+
+test('presisjon: forslagsstillere og personnavn er ikke selskaper', () => {
+  assert.equal(kjor([sak(1, 'Representantforslag om å bekjempe bostedsløshet blant barnefamilier', 'Representantforslag fra stortingsrepresentantene Mímir Kristjánsson, Kari Valderhaug og Dag D om å bekjempe bostedsløshet blant barnefamilier')]).length, 0);
+  assert.equal(kjor([sak(1, 'Interpellasjon fra Valderhaug og Mímir Kristjánsson')]).length, 0);
+  assert.deepEqual(kjor([sak(1, 'Statens kjøp av Valderhaug AS')])[0].grunn.navn, ['Valderhaug'], 'med selskapsform er det selskapet');
+});
+test('presisjon: vanlige ord er ikke selskapsnavn', () => {
+  assert.equal(kjor([sak(1, 'Kontroll av ordningen')]).length, 0);
+  assert.equal(kjor([sak(1, 'Bedre kontroll over eksporten')]).length, 0);
+});
+test('presisjon: bransjen må være det saken gjelder', () => {
+  const sek = t => kjor([sak(1, t)])[0]?.grunn.sektorer || [];
+  assert.deepEqual(sek('Representantforslag om å styrke private barnehagers rettssikkerhet gjennom endringer i finansieringsforskriften'), []);
+  assert.deepEqual(sek('Endringer i regnskapsloven mv. (forenkling)'), []);
+  assert.deepEqual(sek('Ikrafttredelse og kraftige kutt i flyktningstrømmen'), []);
+  assert.deepEqual(sek('Tilfeldige utgifter og inntekter, finansadministrasjon, utbytte, 90-poster, Statens pensjonsfond utland'), []);
+  assert.deepEqual(sek('Skatter og avgifter 2027'), []); assert.deepEqual(sek('Skatte- og avgiftsinntekter 2027'), []);
+  assert.deepEqual(sek('Endringer i verdipapirfondloven (adgang til å inngå inntektsdelingsavtaler)'), ['finans']);
+  assert.deepEqual(sek('Representantforslag om å sikre videre drift av gasskraftverket i Hammerfest').sort(), ['kraft', 'olje']);
+  assert.deepEqual(sek('Representantforslag om å skattelegge ekstraordinære overskudd i olje- og gasselskaper'), ['olje']);
+  assert.deepEqual(sek('Representantforslag om midlertidig stans av økt strømforbruk til datasentre (S-delen)'), ['kraft']);
+});
+test('S-delen og L-delen vises som én sak med alle voteringene', () => {
+  const s = [sak(1, 'Petroleumsskattelovgivningen – teknisk revisjon (S-delen)'), sak(2, 'Petroleumsskattelovgivningen – teknisk revisjon (L-delen)')];
+  const R = buildRadar({ saker: s, reps: folk2, cos: alt, stemmer: [{ sak: 1, d: '2026-12-14', res: [['DD', 'H', 'for']] }, { sak: 2, d: '2026-12-08', res: [['DD', 'H', 'mot']] }], today: '2026-12-23' }).saker;
+  assert.equal(R.length, 1); assert.equal(R[0].t, 'Petroleumsskattelovgivningen – teknisk revisjon'); assert.equal(R[0].voteringer, 2);
+  assert.deepEqual(R[0].pers.find(p => p.id === 'DD').st, { for: 1, mot: 1, borte: 0 });
+});
