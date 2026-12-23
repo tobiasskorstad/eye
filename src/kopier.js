@@ -11,6 +11,7 @@ export const KOPIER = [
   { fil: 'ftf-snapshot.json', navn: 'Folketrygdfondets aksjer (reserve)', dato: d => d.dato, maks: 240, hvordan: 'Ny porteføljeoversikt kommer i februar og august.' },
   { fil: 'medier.json', navn: 'Pressestøtte (Medietilsynet)', dato: d => d.pressestotte?.dato, maks: 380, hvordan: 'Ny fordeling kommer i oktober.' },
   { fil: 'oljefondet.json', navn: 'Bruk av oljepenger (statsbudsjettet)', dato: d => d.dato, maks: 240, hvordan: 'Oppdateres ved revidert budsjett (mai) og nytt budsjett (oktober).' },
+  { fil: 'statsbudsjett.json', navn: 'Statsbudsjettet (Stortinget)', dato: d => d.hentet, maks: 330, hvordan: 'Nytt forslag kommer i oktober og nye rammer i desember. Rammene står i finansinnstillingen (Innst. 2 S), kapittel 3.2.' },
   { fil: 'godtgjoring.json', navn: 'Godtgjøring til politikerne', dato: d => d.fra, maks: 400, hvordan: 'Ny sats gjelder fra 1. mai hvert år.' },
   { fil: 'aksjonaerer.json', navn: 'Aksjonærregisteret (Skatteetaten)', dato: d => d.hentet, maks: 400, hvordan: 'Bestill nytt uttrekk for «Alle aksjeselskap» i mai og kjør tools/aksjonaer.js lokalt.' },
   { fil: 'statssek-snapshot.json', navn: 'Statssekretærer (regjeringen.no)', dato: d => d.dato, maks: 90, hvordan: 'Kopier listen over statssekretærer fra regjeringen.no.' },

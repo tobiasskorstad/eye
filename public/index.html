@@ -30,7 +30,6 @@
   </div>
   <nav aria-label="Hovedmeny" id="mainnav">
     <a href="#oversikt" data-s="ov">Oversikt</a>
-    <a href="#radar" data-s="ra">Habilitetsradaren</a>
     <a href="#kart" data-s="ka">Kartet</a>
     <a href="#stortinget" data-s="st">Stortinget</a>
     <a href="#regjeringen" data-s="rg">Regjeringen</a>
@@ -41,6 +40,7 @@
     <a href="#dommere" data-s="do">Dommere</a>
     <a href="#faktasjekk" data-s="fa">Faktasjekk</a>
     <a href="#forklart" data-s="du">Politikk forklart</a>
+    <a href="#pro" data-s="ra">Pro</a>
   </nav>
   <div class="side-f">
     <a href="#om">Kilder og metode</a><a href="#ansvar">Ansvar og retting</a><a href="#personvern">Personvern</a><a href="feed.xml">RSS</a>
@@ -75,21 +75,24 @@
       </div>
       <figure class="h0sal" id="homeSal" hidden></figure>
     </section>
-    <div class="front">
-      <div class="spot" id="homeSpot"></div>
-      <aside class="latest" aria-labelledby="latestH">
-        <h2 id="latestH">Siste hendelser <a href="#nytt">Alle hendelser</a></h2>
-        <ul class="ev" id="homeEv"></ul>
-      </aside>
-    </div>
-    <div class="ftitle"><h2>Alt på Maktkartet</h2></div>
-    <div class="tiles" id="homeTiles"></div>
-    <div class="ftitle"><h2>Sammenhenger</h2><a href="#kart">Åpne kartet</a></div>
+    <div class="ftitle"><h2>Selskapene der flest tråder møtes</h2><a href="#kart">Åpne kartet</a></div>
     <div class="fmap" id="homeMap"></div>
-    <div class="ftitle"><h2>Siste fra registrene</h2></div>
-    <div class="hls" id="homeHl"></div>
-    <p class="meta" id="homeMeta"></p>
+    <div class="front">
+      <section aria-labelledby="latestH">
+        <h2 id="latestH">Siste hendelser</h2>
+        <ul class="ev" id="homeEv"></ul>
+        <p><a href="#nytt">Alle hendelser</a></p>
+      </section>
+      <section aria-labelledby="tilesH">
+        <h2 id="tilesH">Finn fram</h2>
+        <div class="tiles" id="homeTiles"></div>
+      </section>
+    </div>
   </section>
+  <section id="v-pro" class="view" hidden></section>
+  <section id="v-rapport" class="view" hidden></section>
+  <section id="v-sjekk" class="view" hidden></section>
+  <section id="v-vakt" class="view" hidden></section>
   <section id="v-radar" class="view" hidden></section>
   <section id="v-kart" class="view" hidden></section>
   <section id="v-nytt" class="view" hidden></section>
@@ -170,6 +173,7 @@
       <li><b>Det du følger:</b> hvilke politikere, partier og selskaper du har trykket «Følg» på.</li>
       <li><b>Varsler:</b> om du vil ha e-post når noe nytt skjer.</li>
       <li><b>Svar i Politikk forklart:</b> bare hvis du selv krysser av for det. Svarene viser politiske meninger, som er særlig sensitive opplysninger etter personvernforordningen (artikkel 9). Derfor lagres de bare med ditt uttrykkelige samtykke, og de slettes med en gang du trekker samtykket.</li>
+      <li><b>Vaktlisten:</b> ligger bare i nettleseren din. Navn du limer inn i «Sjekk en liste», lagres ikke og sendes ikke noe sted.</li>
     </ul>
     <h2>Hvorfor og hvor</h2>
     <p>Grunnlaget er samtykket ditt (artikkel 6 nr. 1 a og artikkel 9 nr. 2 a). Dataene lagres hos Supabase i EU (Frankfurt). Vi selger ikke data, viser ikke reklame og bruker ingen sporing eller analyseverktøy. Svar i Politikk forklart som ikke lagres, forlater aldri nettleseren din.</p>
@@ -269,6 +273,8 @@
   <section id="v-judges" class="view" hidden></section>
   <section id="v-judge" class="view" hidden></section>
   <section id="v-sea" class="view" hidden></section>
+  <section id="v-budget" class="view" hidden></section>
+  <section id="v-budgetitem" class="view" hidden></section>
   <section id="v-fund" class="view" hidden></section>
   <section id="v-state" class="view" hidden></section>
   <section id="v-ftf" class="view" hidden></section>
