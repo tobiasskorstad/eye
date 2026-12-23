@@ -32,7 +32,7 @@ const PLACE = /^(kongsberg|bergen|oslo|stavanger|trondheim|tromsø|bodø|hafslun
 const nameRe = n => { let b = coBase(n); if (PLACE.test(b)) { const full = String(n).replace(/\s+\b(ASA|AS)\b\.?$/i, '').trim(); if (full.toLowerCase() === b.toLowerCase()) return null; b = full; } if (b.length < 4 || /^(norsk|norge|norway|nordic|scandinavian|first|bank|group)$/i.test(b)) return null; return new RegExp(`(^|[^\\wæøå])${esc(b).replace(/\s+/g, '\\s+')}s?(?![\\wæøå])`, 'i'); };
 const flat = s => String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 /** Hvem som fremmer et forslag, er ikke det saken handler om: «Representantforslag fra stortingsrepresentantene A, B og C om …». */
-export const utenForslagsstillere = t => String(t || '').replace(/\s+(?:fra|av)\s+(?:stortings)?representant(?:en|ene)\s+.*?\s+om\s+/giu, ' om ');
+export const utenForslagsstillere = t => String(t || '').replace(/\s+(?:fra|av)\s+(?:stortings)?representant(?:en|ene)?\s+.*?\s+om\s+/giu, ' om ');
 /** Navnene på folk i salen. Et selskap som heter det samme som en person, må stå med selskapsform for å telle. */
 export function personNavn(reps) { const hele = new Set(), etter = new Set(); for (const r of reps) { const w = flat(r.navn).split(' '); hele.add(w.join(' ')); if (w.length > 1) { hele.add(w[0] + ' ' + w.at(-1)); etter.add(w.at(-1)); } } return { hele, etter }; }
 /** Nevner teksten selskapet? Navnet må stå med stor forbokstav, og navn som også er personnavn må ha AS, ASA eller lignende bak. */
@@ -106,7 +106,7 @@ export function buildRadar({ saker = [], stemmer = [], reps = [], trades = [], c
   const votesBySak = new Map(); for (const v of stemmer) { if (!votesBySak.has(v.sak)) votesBySak.set(v.sak, []); votesBySak.get(v.sak).push(v); }
   const out = [];
   for (const s of slaaSammen(saker)) {
-    const tittel = s.korttittel || s.tittel || ''; if (!tittel) continue;
+    const tittel = s.korttittel || s.tittel || ''; if (!tittel || /^(?:meddelelse|anmodning) fra/i.test(tittel)) continue; // beskjeder om saken, ikke saken selv
     const emner = (s.emne_liste || []).map(e => e?.navn).filter(Boolean);
     const titler = [tittel, s.tittel].filter(Boolean).map(utenForslagsstillere), text = [...titler, ...emner].join(' · ');
     const alle = BRED.test(titler.join(' ')) ? [] : SEKTORER.filter(x => x[2].test(text)).map(x => x[0]), sek = alle.length > MAXSEK ? [] : alle;

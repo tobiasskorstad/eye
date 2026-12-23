@@ -85,7 +85,7 @@ export async function buildData() {
         candidates.get(c).add(rep.id);
       }
     }
-    if (unmatched) warnings.push(`${unmatched} representanter ble ikke funnet i registeret`);
+    if (unmatched) warnings.push(`${unmatched} ${unmatched === 1 ? 'representant' : 'representanter'} ble ikke funnet i registeret`);
     log('register', r.entries.length, 'personer,', trades.length, 'handler,', candidates.size, 'selskapskandidater');
   } catch (e) {
     warnings.push('Interesseregisteret feilet: ' + e.message + ' – bruker forrige versjon');
