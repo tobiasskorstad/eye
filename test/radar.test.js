@@ -88,3 +88,11 @@ test('S-delen og L-delen vises som én sak med alle voteringene', () => {
   assert.equal(R.length, 1); assert.equal(R[0].t, 'Petroleumsskattelovgivningen – teknisk revisjon'); assert.equal(R[0].voteringer, 2);
   assert.deepEqual(R[0].pers.find(p => p.id === 'DD').st, { for: 1, mot: 1, borte: 0 });
 });
+test('selskapets bransje: fiskeolje er ikke oljebransjen, og et investeringsselskap er ikke en bank', () => {
+  const sek = om => interests({ reps: folk2, cos: [{ nr: '1', navn: 'X AS', nar: om, roles: { DD: ['Styreleder'] }, decl: [] }] }).get('DD').get('x').sektorer;
+  assert.deepEqual(sek('Salmon farming, fishmeal and fish oil'), ['sjomat']);
+  assert.deepEqual(sek('Porteføljeinvesteringer i verdipapirer'), []);
+  assert.deepEqual(sek('Online marketplaces for jobs, cars and real estate classifieds'), []);
+  assert.deepEqual(sek('An international oil and gas company'), ['olje']);
+  assert.equal(interests({ reps: folk2, trades: [{ rep: 'DD', d: '2026-01-01', k: 'K', sel: 'TELENOR ASA' }] }).get('DD').get('telenor').navn, 'Telenor');
+});

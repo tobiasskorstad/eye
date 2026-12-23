@@ -7,10 +7,10 @@
 // og «strong financial position» i en børsmelding gjør ikke selskapet til en bank.
 export const SEKTORER = [
   ['sjomat', 'Sjømat og havbruk', /havbruk|oppdrett|\blaks|akvakultur|\bfiskeri|fiskeflåte|sjømat|kvotesystem/i, /salmon|seafood|aquacultur|fishing|fishery|havbruk|akvakultur|fiske|sjømat|oppdrett|\blaks/i],
-  ['olje', 'Olje og gass', /petroleum|\bolje(?!fond|penge)|\bgass|\bsokkel|kontinentalsokkel|leteaktivitet|feltutbygging|bensin|diesel/i, /\boil\b|\bgas\b|petroleum|offshore drilling|seismic|subsea|råolje|\bolje/i],
+  ['olje', 'Olje og gass', /petroleum|\bolje(?!fond|penge)|\bgass|\bsokkel|kontinentalsokkel|leteaktivitet|feltutbygging|bensin|diesel/i, /\boil (?:and|&) (?:natural )?gas|\boil (?:compan|field|service|product|explor|major)|crude oil|natural gas|petroleum|offshore drilling|drilling (?:rig|contractor|compan)|seismic|subsea|råolje|\bolje(?!r\b|maling)/i],
   ['kraft', 'Kraft og energi', /(?:\b|vind|vann|kjerne|gass|sol|atom|sjø)kraft(?!ig|full|tak|fôr|for\b|anstreng|sentrum)|\bstrøm(?!ning|lin)|norgespris|havvind|nettleie|elektrisitet|\benergi(?!sk)/i, /power (?:plant|generation|production|producer|compan|sector|grid)|renewable|hydropower|electricit|(?:\b|vann|vind)kraft|elektrisitet/i],
-  ['finans', 'Bank og finans', /\bbank(?!kort)|sparebank|\bfinans(?:foretak|marked|institusjon|tilsyn|næring|avtale)|kredittinstitusjon|\bforsikring|verdipapir|kapitalmarked|boliglån/i, /\bbank(?:s|ing)?\b|insurance|financial services|asset manage|forsikring|sparebank|kredittforetak|verdipapir/i],
-  ['eiendom', 'Bolig og eiendom', /\bbolig|\beiendom|\bhusleie|plan- og bygningsloven|tomtefeste/i, /real estate|property (?:develop|manage|invest|compan)|\beiendom|boligbygg/i],
+  ['finans', 'Bank og finans', /\bbank(?!kort)|sparebank|\bfinans(?:foretak|marked|institusjon|tilsyn|næring|avtale)|kredittinstitusjon|\bforsikring|verdipapir|kapitalmarked|boliglån/i, /\bbank(?:s|ing)?\b|insurance|financial services|asset manage|forsikring|sparebank|kredittforetak/i],
+  ['eiendom', 'Bolig og eiendom', /\bbolig|\beiendom|\bhusleie|plan- og bygningsloven|tomtefeste/i, /real estate(?! (?:market|classif|listing|portal|ad))|property (?:develop|manage|invest|compan)|\beiendom|boligbygg/i],
   ['shipping', 'Skipsfart', /skipsfart|\brederi|sjøfart|tonnasjeskatt|\bskip\b|\bskipene\b/i, /shipping|\btankers?\b|dry bulk|\blng carrier|container ship|\brederi|sjøfart/i],
   ['forsvar', 'Forsvar', /\bforsvars(?!lig|dyktig|advokat)|våpen|ammunisjon|militær/i, /defen[cs]e (?:indus|compan|system|contract|tech)|weapon|ammunition|missile|\bforsvars/i],
   ['tele', 'Telekom og teknologi', /\bekom(?!m)|telekom|bredbånd|mobilnett|datasent|kunstig intelligens/i, /telecom|mobile network|broadband|semiconductor|data cent|telekom/i],
@@ -25,6 +25,7 @@ const BRED = /budsjett|bevilgning|omprioritering|nysaldering|årsmelding|riksrev
 const MAXSEK = 3; // treffer en sak flere bransjer enn dette, er den for bred til at bransjen sier noe
 const SUFFIX = /\s+\b(ASA|AS|SA|AB|LTD|PLC|INC|HOLDING|GROUP|GRUPPEN)\b\.?$/i;
 export const coBase = s => String(s || '').replace(/[«»"]/g, '').replace(SUFFIX, '').replace(SUFFIX, '').trim();
+const pen = s => /[a-zæøå]/.test(s) || String(s).length < 5 ? s : String(s).toLowerCase().replace(/(^|[\s\-/&])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
 const key = s => coBase(s).toLowerCase().replace(/[^a-z0-9æøå]+/g, ' ').trim();
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** Regex som finner et selskapsnavn som eget ord (også «Equinors»). Korte og vanlige navn gir ikke treff. */
@@ -71,7 +72,7 @@ export function interests({ reps = [], trades = [], cos = [], aksjer = {} }) {
   const add = (rep, navn, patch) => {
     if (!rep || !navn) return; const k = key(navn); if (!k) return;
     const m = out.get(rep) || out.set(rep, new Map()).get(rep);
-    const x = m.get(k) || { navn: coBase(navn), handler: [], roller: [] };
+    const x = m.get(k) || { navn: pen(coBase(navn)), handler: [], roller: [] };
     if (patch.handel) x.handler.push(patch.handel);
     if (patch.roller) x.roller.push(...patch.roller.filter(r => !x.roller.includes(r)));
     if (patch.eier) x.eier = true; if (patch.oppgitt) x.oppgitt = true;
