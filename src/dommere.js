@@ -59,7 +59,8 @@ export async function fetchJudges({ warnings = [], perBuild = 150 } = {}) {
     const raw = {};
     try {
       for (const [k, p] of [['stilling', 'stilling'], ['investering', 'investering/dommer'], ['selskapsverv', 'selskapsverv/dommer'], ['foreningsverv', 'foreningsverv/dommer'], ['representantskap', 'representantskap/dommer'], ['virksomhet', 'virksomhet/dommer'], ['politiskverv', 'politiskverv/dommer']]) {
-        raw[k] = await getJson(`${API}/api/${p}/${j.id}`).catch(e => (/404/.test(e.message) ? null : Promise.reject(e)));
+        // Registeret svarer med tom side når dommeren ikke har noe på punktet. Det er ikke en feil.
+        raw[k] = await getJson(`${API}/api/${p}/${j.id}`).catch(e => (/404|Unexpected end of JSON/.test(e.message) ? null : Promise.reject(e)));
         await sleep(config.delayMs / 2);
       }
       cache.judges[j.id] = { t: now, d: compactJudge(raw) };
