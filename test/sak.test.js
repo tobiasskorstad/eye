@@ -26,3 +26,22 @@ test('klikk-merkene i appen finnes ikke fra før på selve siden', () => {
   const rot = [...html.match(/<html[^>]*>/)[0].matchAll(/data-[a-z]+/g)].map(m => m[0]);
   for (const r of rot) assert.ok(!src.includes(`closest('[${r}]')`), `${r} står på <html> og ville truffet hele siden`);
 });
+const F = new Function(`const cut = (s, n) => s.length > n ? s.slice(0, n) : s, nf = String, pl = (n, a, b) => n + ' ' + (n === 1 ? a : b);${src.slice(src.indexOf('function snakkMed('), src.indexOf('const avvLi ='))}return { snakkMed, allianser, paaVeiOpp };`)();
+test('avvikere: bare når partiet er klart samlet, og samme votering én gang', async () => {
+  const { avvikere } = await import('../src/votes.js');
+  const res = [...'abcd'].map(x => [x, 'A', 'for']).concat([['e', 'A', 'mot'], ['h', 'H', 'for'], ['i', 'H', 'mot']]);
+  assert.deepEqual(avvikere([{ id: 1, sak: 5, d: '2026-12-01', tema: 'x', res }, { id: 1, sak: 6, d: '2026-12-01', tema: 'x', res }]), [['e', 5, '2026-12-01', 'x', 'M']]);
+});
+test('snakk med: saksordføreren først, med grunner', () => {
+  const b = sakBrief(A, 'strøm og kraft'); b.apne[0].o = ['z']; b.apne[0].ki = 'E';
+  const L = F.snakkMed(b, A, [{ id: 'a', navn: 'A A', kom: [] }, { id: 'z', navn: 'Z Z', kom: ['E'] }, { id: 'q', navn: 'Q Q', kom: [] }]);
+  assert.deepEqual(L.map(x => x.r.id), ['z', 'a']); assert.match(L[0].g[0], /^saksordfører for «Endringer i energiloven»/);
+});
+test('på vei opp: nytt ord fra flere representanter, vanlige ord hoppes over', () => {
+  const sp = (r, d, t, i) => [r, d, 0, 'S', i, t], L = [sp('a', '2026-12-01', 'Skabb på sykehjem', 1), sp('b', '2026-12-02', 'Utbrudd av skabb', 2), sp('c', '2026-12-03', 'Skabb i skolen', 3), sp('d', '2026-12-04', 'Regjeringens tiltak mot skabb', 4), sp('a', '2026-09-20', 'Bompenger', 5)];
+  assert.deepEqual(F.paaVeiOpp({ sp: L }).map(o => o.w), ['skabb']);
+});
+test('uvanlige allianser: bare når avviket er stort og det er nok voteringer', () => {
+  const vot = Array.from({ length: 10 }, (_, i) => ({ v: ['', '', 1, 1, 1, { A: 'F', FrP: i < 9 ? 'F' : 'M', H: i % 2 ? 'F' : 'M' }] }));
+  assert.deepEqual(F.allianser({ vot }, { A: { FrP: 53, H: 50 }, FrP: { H: 45 } }).map(x => [x.a, x.b, x.her]), [['A', 'FrP', 90]]);
+});
