@@ -1,6 +1,7 @@
 # Slå på brukerkontoer (Google og Apple)
 
-Koden ligger klar. Kontoer slås på når tre ting er gjort:
+Koden ligger klar. Prosjektet `maktkartet` (Frankfurt) ble opprettet i Supabase 24.12.2026: `https://htwqiqtqatrvwxupgsgy.supabase.co`.
+Kontoer slås på når tre ting er gjort:
 
 ## 1. Supabase-prosjekt (gratis, data i EU)
 1. Lag konto på https://supabase.com og trykk **New project**.
@@ -29,5 +30,7 @@ Knappen vises automatisk når Apple er slått på i Supabase.
 Krever eget domene (f.eks. eye.no) verifisert hos https://resend.com.
 - Secrets: `SUPABASE_SECRET_KEY` (Supabase secret key), `RESEND_API_KEY`
 - Variable: `EPOST_FRA` (f.eks. `Maktkartet <varsler@maktkartet.no>`)
+
+Med e-post på plass sendes daglige varsler og et ukesbrev hver mandag om temaene brukeren følger (av til brukeren slår det på).
 
 Uten dette fungerer «Følg» og «Nytt siden sist» på Min side, men det sendes ingen e-post.

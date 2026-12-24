@@ -45,3 +45,17 @@ test('uvanlige allianser: bare når avviket er stort og det er nok voteringer', 
   const vot = Array.from({ length: 10 }, (_, i) => ({ v: ['', '', 1, 1, 1, { A: 'F', FrP: i < 9 ? 'F' : 'M', H: i % 2 ? 'F' : 'M' }] }));
   assert.deepEqual(F.allianser({ vot }, { A: { FrP: 53, H: 50 }, FrP: { H: 45 } }).map(x => [x.a, x.b, x.her]), [['A', 'FrP', 90]]);
 });
+test('ukesbrev: samme temasøk som i appen, bare når noe har skjedd, og trygg HTML', async () => {
+  const { ordRe, ukesbrev, isoUke } = await import('../src/tema.js');
+  for (const q of ['skatt', 'tog', 'plan- og bygningslov, bolig', 'ki']) assert.equal(ordRe(q).source, temaRe(q).source);
+  const arkiv = { saker: [{ id: 1, t: 'Forslag om <b>nettleie</b>', d: '2026-12-20', s: 0, k: 'Energikomiteen' }], sp: [['a', '2026-12-21', 0, 'S', 9, 'Nettleie i nord']] };
+  const x = ukesbrev({ arkiv, temaer: [{ tema: 'strøm', ord: 'nettleie' }], navn: { a: 'Kari (H)' }, fra: '2026-12-15', site: 'https://x.no/' });
+  assert.match(x.html, /&lt;b&gt;nettleie/); assert.match(x.html, /Kari \(H\): Nettleie i nord/); assert.match(x.html, /Slå det av/);
+  assert.equal(ukesbrev({ arkiv, temaer: [{ tema: 'strøm', ord: 'nettleie' }], fra: '2026-12-25', site: '' }), null);
+  assert.equal(isoUke(new Date('2026-12-28')), '2026-53'); assert.equal(isoUke(new Date('2027-01-04')), '2027-01');
+});
+test('store kjøp: samme handel meldt for to personer telles én gang, flere kjøp summeres', () => {
+  const f = new Function(`${src.slice(src.indexOf('function storeKjop('), src.indexOf('async function pulsView('))}return storeKjop;`)();
+  const r = f([{ sel: 'S', d: '1', ver: 9e6, navn: 'A' }, { sel: 'S', d: '1', ver: 9e6, navn: 'B' }, { sel: 'P', d: '1', ver: 3e6, navn: 'C' }, { sel: 'P', d: '2', ver: 4e6, navn: 'C' }]);
+  assert.deepEqual(r.map(x => [x.hvem.join('+'), x.ver, x.n]), [['A+B', 9e6, 1], ['C', 7e6, 2]]);
+});
