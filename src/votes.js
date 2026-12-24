@@ -83,10 +83,26 @@ export function compactSak(x) {
     saksordfoerer_liste: (x.saksordfoerer_liste || []).map(r => ({ id: r.id })).filter(r => r.id) };
 }
 
+/** Stortinget stemmer ofte over flere saker på én gang. Da kommer samme votering (samme id) én gang per sak.
+ *  Den skal telle én gang: saken med kortest tittel står først, resten ligger i `flere`. */
+export function slaaSammenVoteringer(votes) {
+  const m = new Map();
+  for (const v of votes) {
+    const k = v.id ?? Symbol(), x = m.get(k);
+    if (!x) m.set(k, { ...v, saker: [{ sak: v.sak, tittel: v.tittel }] });
+    else if (!x.saker.some(s => s.sak === v.sak)) x.saker.push({ sak: v.sak, tittel: v.tittel });
+  }
+  return [...m.values()].map(({ saker, ...v }) => {
+    if (saker.length < 2) return v;
+    const [forst, ...flere] = saker.sort((a, b) => a.tittel.length - b.tittel.length || a.tittel.localeCompare(b.tittel, 'nb'));
+    return { ...v, ...forst, flere };
+  });
+}
+
 /** Partienes standpunkt per votering, enighet mellom partier og oppmøte per representant. */
 export function summarize(votes) {
   const parties = new Set(), att = {};
-  const list = votes.map(v => {
+  const list = slaaSammenVoteringer(votes).map(v => {
     const by = {};
     for (const [rep, p, val] of v.res) {
       if (!rep) continue;
@@ -96,7 +112,7 @@ export function summarize(votes) {
     }
     const pos = {};
     for (const [p, c] of Object.entries(by)) pos[p] = c.for && !c.mot ? 'F' : c.mot && !c.for ? 'M' : c.for || c.mot ? 'D' : '-';
-    return { d: isoDateOslo(parseMsDate(v.tid)), sak: v.sak, tittel: v.tittel, tema: v.tema, vedtatt: !!v.vedtatt, for: v.for, mot: v.mot, borte: v.borte, pos };
+    return { d: isoDateOslo(parseMsDate(v.tid)), sak: v.sak, tittel: v.tittel, tema: v.tema, vedtatt: !!v.vedtatt, for: v.for, mot: v.mot, borte: v.borte, pos, ...(v.flere ? { flere: v.flere } : {}) };
   });
   const P = [...parties].filter(Boolean);
   const enighet = {};

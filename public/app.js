@@ -1981,7 +1981,7 @@ function partyVotes(p) {
   const won = S().voteringer.filter(v => v.pos[p] === 'F' && v.vedtatt || v.pos[p] === 'M' && !v.vedtatt).length, n = S().voteringer.filter(v => v.pos[p] === 'F' || v.pos[p] === 'M').length;
   const most = PORDER().filter(q => q !== p && S().enighet[p]?.[q] != null).sort((a, b) => S().enighet[p][b] - S().enighet[p][a]);
   return `<h2 id="p-stem">Slik stemmer partiet</h2><p>På vinnende side i ${n ? Math.round(100 * won / n) : 0} % av ${n} voteringer.${most.length >= 2 ? ` Stemmer oftest likt med ${most.slice(0, 2).map(q => `${esc(pname(q))} (${num(S().enighet[p][q])} %)`).join(' og ')}, sjeldnest med ${esc(pname(most.at(-1)))} (${num(S().enighet[p][most.at(-1)])} %).` : ''}</p>
-  ${(() => { const rowf = v => `<tr><td class="n">${sdate(v.d)}</td><td>${esc(v.tittel)}<div class="meta">${esc(v.tema)}</div></td><td>${posCell(p, v.pos[p])}</td><td class="${v.vedtatt ? 'k' : 's'}">${v.vedtatt ? 'Vedtatt' : 'Forkastet'}</td></tr>`; const tbl = l => `<div class="tw"><table><thead><tr><th>Dato</th><th>Sak</th><th>Stemte</th><th>Utfall</th></tr></thead><tbody>${l.map(rowf).join('')}</tbody></table></div>`; return tbl(vs.slice(0, 6)) + (vs.length > 6 ? `<details class="more"><summary>Vis ${vs.length - 6} til</summary>${tbl(vs.slice(6))}</details>` : ''); })()}<p class="meta"><a href="#voteringer">Alle voteringer</a></p>`;
+  ${(() => { const rowf = v => `<tr><td class="n">${sdate(v.d)}</td><td>${esc(v.tittel)}<div class="meta">${esc(temaTxt(v.tema))}</div>${flereSaker(v)}</td><td>${stemteTxt(v.pos[p])}</td><td class="${v.vedtatt ? 'k' : 's'}">${v.vedtatt ? 'Vedtatt' : 'Forkastet'}</td></tr>`; const tbl = l => `<div class="tw"><table><thead><tr><th>Dato</th><th>Sak</th><th>Stemte</th><th>Utfall</th></tr></thead><tbody>${l.map(rowf).join('')}</tbody></table></div>`; return tbl(vs.slice(0, 6)) + (vs.length > 6 ? `<details class="more"><summary>Vis ${vs.length - 6} til</summary>${tbl(vs.slice(6))}</details>` : ''); })()}<p class="meta"><a href="#voteringer">Alle voteringer</a></p>`;
 }
 function partyPromises(p) {
   const L = D.lofter; if (!L) return '';
@@ -2016,13 +2016,25 @@ function renderParty(p) {
 /* ---------- voteringer ---------- */
 const S = () => D.stemmer;
 const posCell = (p, x) => `<span class="pos pos-${{ F: 'F', M: 'M', D: 'D' }[x] || '-'}" title="${esc(pname(p))}: ${x === 'F' ? 'for' : x === 'M' ? 'mot' : x === 'D' ? 'delt' : 'ikke med'}">${esc(short(p))}</span>`;
+const STEMTE = { F: 'For', M: 'Mot', D: 'Delt' };
+const stemteTxt = x => `<b class="${x === 'F' ? 'k' : x === 'M' ? 's' : ''}">${STEMTE[x] || 'Ikke med'}</b>`;
+/** Stortingets korte tekst om hva det ble stemt over, skrevet så den kan forstås. */
+function temaTxt(t) {
+  const s = String(t || '').trim().replace(/\.$/, '');
+  if (/^((komiteens |innstillingens )?tilråding(en)?|innstillingen)$/i.test(s)) return 'Forslaget fra komiteen';
+  const m = s.match(/^(stor bokstav|romertall(?:ene|et)?)\s+([A-ZÆØÅ][A-ZÆØÅ, ]*(?:og [A-ZÆØÅ]+)?)$/i);
+  if (!m) return String(t || '');
+  const d = [...new Set(m[2].split(/,|\bog\b/).map(x => x.trim()).filter(Boolean))];
+  return `Forslaget fra komiteen, ${d.length > 6 ? `${d.length} deler (${d[0]} til ${d.at(-1)})` : `del ${andList(d)}`}`;
+}
+const flereSaker = v => v.flere?.length ? `<details class="more vflere"><summary>Felles votering for ${v.flere.length + 1} saker</summary><ul>${v.flere.map(s => `<li><a href="https://www.stortinget.no/no/Saker-og-publikasjoner/Saker/Sak/?p=${encodeURIComponent(s.sak)}" rel="noopener">${esc(s.tittel)}</a></li>`).join('')}</ul></details>` : '';
 const PORDER = () => [...new Set([...ORDER, ...Object.keys(D.parti)])];
 function votesView() {
   if (!S()) { $('v-votes').innerHTML = '<h1>Voteringer</h1><p class="empty">Voteringsdata mangler.</p>'; return; }
   $('votesLede').textContent = `Slik stemte partiene i de siste ${S().antall} personlige voteringene i Stortinget (${date(S().fra)} – ${date(S().til)}). Velg et parti for å se hvordan det stemte.`;
   const p = $('vp').value, f = $('vf').value;
   const list = S().voteringer.filter(v => (!p || v.pos[p]) && (f !== 'vedtatt' || v.vedtatt) && (f !== 'tapt' || !v.vedtatt) && (f !== 'tett' || Math.abs(v.for - v.mot) < 10));
-  $('voteTable').tBodies[0].innerHTML = list.map(v => `<tr><td class="n">${sdate(v.d)}</td><td><a href="https://www.stortinget.no/no/Saker-og-publikasjoner/Saker/Sak/?p=${encodeURIComponent(v.sak)}" rel="noopener">${esc(v.tittel)}</a><div class="meta">${esc(v.tema)}</div>${p ? `<div style="margin-top:4px">${posCell(p, v.pos[p])} stemte ${v.pos[p] === 'F' ? 'for' : v.pos[p] === 'M' ? 'mot' : 'delt'}</div>` : ''}</td><td><b class="${v.vedtatt ? 'k' : 's'}">${v.vedtatt ? 'Vedtatt' : 'Forkastet'}</b><div class="meta">${num(v.for)}–${num(v.mot)}</div></td><td class="hide-s">${PORDER().filter(x => v.pos[x]).map(x => posCell(x, v.pos[x])).join('')}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Ingen voteringer.</td></tr>';
+  $('voteTable').tBodies[0].innerHTML = list.map(v => `<tr><td class="n">${sdate(v.d)}</td><td><a href="https://www.stortinget.no/no/Saker-og-publikasjoner/Saker/Sak/?p=${encodeURIComponent(v.sak)}" rel="noopener">${esc(v.tittel)}</a><div class="meta">${esc(temaTxt(v.tema))}</div>${flereSaker(v)}${p ? `<div style="margin-top:4px">${posCell(p, v.pos[p])} stemte ${v.pos[p] === 'F' ? 'for' : v.pos[p] === 'M' ? 'mot' : 'delt'}</div>` : ''}</td><td><b class="${v.vedtatt ? 'k' : 's'}">${v.vedtatt ? 'Vedtatt' : 'Forkastet'}</b><div class="meta">${num(v.for)}–${num(v.mot)}</div></td><td class="hide-s">${PORDER().filter(x => v.pos[x]).map(x => posCell(x, v.pos[x])).join('')}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Ingen voteringer.</td></tr>';
 }
 function agreeView() {
   if (!S()) return;
@@ -2036,7 +2048,7 @@ const STCLS = { 'Innfridd': 'ok', 'Delvis': 'part', 'Pågår': 'go', 'Bak skjema
 const stPill = s => `<span class="st st-${STCLS[s] || 'go'}">${esc(s)}</span>`;
 const srcLinks = ks => ks.map(k => `<a href="${url(k.u)}" rel="noopener">${esc(k.t)}</a>`).join(' · ');
 let promStatus = '';
-const promLatest = x => (x.siste?.length || x.voteringer?.length) ? `<details><summary>Siste om dette (oppdateres automatisk)</summary>${x.siste?.length ? newsList(x.siste) : ''}${x.voteringer?.length ? `<ul class="news">${x.voteringer.map(v => `<li>${esc(v.tittel)} – ${esc(v.tema)}<div class="meta">${sdate(v.d)} · <b class="${v.vedtatt ? 'k' : 's'}">${v.vedtatt ? 'Vedtatt' : 'Forkastet'}</b> ${num(v.for)}–${num(v.mot)}</div></li>`).join('')}</ul>` : ''}</details>` : '';
+const promLatest = x => (x.siste?.length || x.voteringer?.length) ? `<details><summary>Siste om dette (oppdateres automatisk)</summary>${x.siste?.length ? newsList(x.siste) : ''}${x.voteringer?.length ? `<ul class="news">${x.voteringer.map(v => `<li>${esc(v.tittel)} – ${esc(temaTxt(v.tema))}<div class="meta">${sdate(v.d)} · <b class="${v.vedtatt ? 'k' : 's'}">${v.vedtatt ? 'Vedtatt' : 'Forkastet'}</b> ${num(v.for)}–${num(v.mot)}</div></li>`).join('')}</ul>` : ''}</details>` : '';
 function promisesView() {
   const L = D.lofter; if (!L) { $('v-promises').innerHTML = '<h1>Løfter og resultater</h1><p class="empty">Mangler innhold.</p>'; return; }
   $('promLede').textContent = `${L.regjering.tittel}. ${L.metode}`;
@@ -2184,7 +2196,7 @@ function duTest() {
   <aside class="qside" aria-label="Resultat så langt">${duMini()}</aside></div>`;
 }
 function duQuestion(t, i, n) {
-  const votes = (S()?.voteringer || []).filter(v => new RegExp(t.sok, 'i').test(v.tittel + ' ' + v.tema)).slice(0, 3);
+  const votes = (S()?.voteringer || []).map(v => { const re = new RegExp(t.sok, 'i'), s = re.test(v.tittel + ' ' + v.tema) ? v : (v.flere || []).find(s => re.test(s.tittel)); return s && { ...v, tittel: s.tittel }; }).filter(Boolean).slice(0, 3);
   const byPos = SCALE.map(([v, l]) => `<div><b>${l}</b>${ABC().filter(p => t.partier[p] === v).map(p => `<span title="${esc(pname(p))}${t.merk?.[p] ? ': ' + esc(t.merk[p]) : ''}">${dot(p)}${esc(short(p))}</span>`).join('') || '<span class="meta">–</span>'}</div>`).join('');
   return `<article class="q" id="du-${esc(t.id)}"><h2>${esc(t.navn)}</h2><p class="qintro">${esc(t.kort)}</p>
   <div class="pc2"><div><span class="lbl">For</span>${esc(t.for)}</div><div><span class="lbl">Mot</span>${esc(t.mot)}</div></div>
