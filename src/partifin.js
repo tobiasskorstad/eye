@@ -12,7 +12,7 @@ import { getJson, allowHosts } from './http.js';
 
 const BASE = config.partifinUrl;
 allowHosts([BASE]);
-const DAY = 864e5, VERSJON = 3; // øk når summeringen endres, så gammel cache leses på nytt
+const DAY = 864e5, VERSJON = 4; // øk når summeringen endres, så gammel cache leses på nytt
 
 // Partiets kode på partifinansiering.no → partikoden Stortinget bruker
 export const PARTIES = { A: 'A', FRP: 'FrP', H: 'H', SV: 'SV', SP: 'Sp', 'RØDT': 'R', MDG: 'MDG', KRF: 'KrF', V: 'V' };
@@ -85,7 +85,10 @@ export function summarize(rows) {
     }
   }
   slaaSammenVarianter(givere, partier);
-  for (const [k, g] of private_) if (g.sum >= PRIVAT_GRENSE) { givere.set('p|' + k, g); for (const [p, s] of Object.entries(g.partier)) partier[p].givere['p|' + k] = s; }
+  // Samme navn, samme parti og over grensen hver for seg: samme giver ført med ulik adresse
+  const store = new Map();
+  for (const [k, g] of private_) { if (g.sum < PRIVAT_GRENSE) continue; const o = [...store.values()].find(o => o.navn.toLowerCase() === g.navn.toLowerCase() && Object.keys(g.partier).some(p => o.partier[p])); if (!o) { store.set(k, g); continue; } o.sum += g.sum; o.n += g.n; if (g.siste > o.siste) o.siste = g.siste; for (const f of ['partier', 'aar']) for (const [x, s] of Object.entries(g[f])) o[f][x] = (o[f][x] || 0) + s; }
+  for (const [k, g] of store) { givere.set('p|' + k, g); for (const [p, s] of Object.entries(g.partier)) partier[p].givere['p|' + k] = s; }
   // Per parti: de største giverne
   for (const p of Object.values(partier)) {
     p.topp = Object.entries(p.givere).sort((a, b) => b[1] - a[1]).slice(0, 40).map(([k, sum]) => ({ navn: givere.get(k).navn, sum }));

@@ -73,7 +73,7 @@ export async function fetchVotes(sessions, max = 150) {
   await fs.mkdir(config.dataDir, { recursive: true });
   await fs.writeFile(cacheFile, JSON.stringify(cache));
   const med = votes.filter(v => cache[`v:${v.id}`]).map(v => ({ ...v, res: cache[`v:${v.id}`] }));
-  return { ...summarize(med), diag, radar: { saker: alle, stemmer: med.map(v => ({ sak: v.sak, d: isoDateOslo(parseMsDate(v.tid)), tema: v.tema, vedtatt: !!v.vedtatt, res: v.res })) } };
+  return { ...summarize(med), diag, radar: { saker: alle, stemmer: med.map(v => ({ id: v.id, sak: v.sak, d: isoDateOslo(parseMsDate(v.tid)), tema: v.tema, vedtatt: !!v.vedtatt, res: v.res })) } };
 }
 /** Det radaren trenger fra en sak: tittel, komité, emner, saksordførere og status. */
 export function compactSak(x) {
@@ -101,6 +101,17 @@ export function slaaSammenVoteringer(votes) {
 
 const standpunkt = by => Object.fromEntries(Object.entries(by).map(([p, c]) => [p, c.for && !c.mot ? 'F' : c.mot && !c.for ? 'M' : c.for || c.mot ? 'D' : '-']));
 
+/** Representanter som stemte mot flertallet i eget parti. Partiet må ha minst tre stemmer og være klart samlet. */
+export function avvikere(stemmer) {
+  const ut = [], sett = new Set();
+  for (const v of stemmer) {
+    if (v.id != null) { if (sett.has(v.id)) continue; sett.add(v.id); }
+    const by = {}; for (const [rep, p, val] of v.res) if (rep && p && (val === 'for' || val === 'mot')) (by[p] ||= { for: [], mot: [] })[val].push(rep);
+    for (const c of Object.values(by)) { const n = c.for.length + c.mot.length, mind = c.for.length < c.mot.length ? 'for' : 'mot'; if (n >= 3 && c[mind].length && c[mind].length <= n * 0.25) for (const rep of c[mind]) ut.push([rep, v.sak, v.d, v.tema || '', mind === 'for' ? 'F' : 'M']); }
+  }
+  return ut;
+}
+
 /** Alle sakene med komité, saksordførere og hva partiene stemte, og alle spørsmålene. Brukes av «Hvem avgjør saken?» (Pro). */
 export function sakarkiv({ saker = [], stemmer = [] } = {}, questions = [], kom = {}) {
   const per = new Map();
@@ -114,7 +125,7 @@ export function sakarkiv({ saker = [], stemmer = [] } = {}, questions = [], kom 
   return {
     saker: saker.map(s => ({ id: s.id, t: String(s.korttittel || s.tittel || '').trim(), l: s.tittel || undefined, k: s.komite?.navn || kom[s.komite?.id] || undefined, ki: s.komite?.id, s: s.status === 1 ? 1 : 0, d: isoDateOslo(parseMsDate(s.sist_oppdatert_dato)) || '',
       o: s.saksordfoerer_liste?.length ? s.saksordfoerer_liste.map(r => r.id) : undefined, e: s.emne_liste?.length ? s.emne_liste.map(e => e.navn) : undefined, v: per.get(s.id) })).filter(s => s.t),
-    til, sp: questions.filter(q => q.fra && q.tit).map(q => [q.fra, q.d, min(q.til), q.t, q.id, q.tit]),
+    avv: avvikere(stemmer), til, sp: questions.filter(q => q.fra && q.tit).map(q => [q.fra, q.d, min(q.til), q.t, q.id, q.tit]),
   };
 }
 
