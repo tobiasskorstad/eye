@@ -1380,9 +1380,11 @@ function flertall() {
   const rest = B.filter(b => !on.includes(b) && n + +b.dataset.n >= m).map(b => b.querySelector('b').textContent);
   $('flT').innerHTML = !n ? 'Ingen partier valgt.' : n >= m ? `<b>Flertall.</b> ${nf(n)} av ${nf(tot)} mandater, ${nf(n - m)} mer enn nødvendig.` : `${nf(n)} av ${nf(tot)} mandater. Mangler ${nf(m - n)}.${rest.length ? ` ${esc(orList(rest))} alene ville gitt flertall.` : ' Du trenger minst to partier til.'}`;
 }
+/** Lagrer eller fjerner temaet på kontoen, hvis du er logget inn. */
+const temaKonto = (q, on) => KO.s ? (on ? api('temaer', { method: 'POST', headers: { prefer: 'return=minimal,resolution=ignore-duplicates' }, body: JSON.stringify({ tema: q, ord: temaOrd(q).join(', ').slice(0, 400) }) }) : api(`temaer?tema=eq.${encodeURIComponent(q)}`, { method: 'DELETE' })).catch(() => null) : null;
 async function temaToggle(q, btn) {
   const L = temaList(), i = L.findIndex(x => x.q === q); if (i >= 0) L.splice(i, 1); else { const b = sakBrief(await loadSaker(), q); L.unshift({ q, t: new Date().toISOString(), ids: b.saker.map(s => String(s.id) + s.s) }); }
-  store.set(TEMAL, L.length ? L.slice(0, 30) : null); if (btn) btn.textContent = i >= 0 ? 'Følg temaet' : 'Slutt å følge temaet';
+  store.set(TEMAL, L.length ? L.slice(0, 30) : null); temaKonto(q, i < 0); if (btn) btn.textContent = i >= 0 ? 'Følg temaet' : 'Slutt å følge temaet';
 }
 /** Temaene du følger, med det som er nytt siden sist. Vises på vaktlisten. */
 async function temaHtml() {
@@ -2611,7 +2613,10 @@ async function login(provider) {
 }
 async function logout() { const s = KO.s; saveSession(null); KO.profil = null; KO.folger.clear(); KO.svar = null; if (s) fetch(AUTH.url + '/auth/v1/logout', { method: 'POST', headers: { apikey: AUTH.key, authorization: 'Bearer ' + s.access_token }, credentials: 'omit' }).catch(() => { }); kontoChanged(); }
 async function loadMine() {
-  const [p, f] = await Promise.all([api('profiles?select=*'), api('folger?select=type,ref')]);
+  const [p, f, t] = await Promise.all([api('profiles?select=*'), api('folger?select=type,ref'), api('temaer?select=tema').catch(() => [])]);
+  // Temaer fulgt før innlogging blir med på kontoen, og temaene på kontoen vises også her
+  const her = temaList(), der = new Set((t || []).map(x => x.tema)); for (const x of her) if (!der.has(x.q)) temaKonto(x.q, true);
+  const mangler = [...der].filter(q => !her.some(x => x.q === q)); if (mangler.length) { const A = await loadSaker(); store.set(TEMAL, [...her, ...mangler.map(q => ({ q, t: new Date().toISOString(), ids: (sakBrief(A, q)?.saker || []).map(s => String(s.id) + s.s) }))].slice(0, 30)); }
   KO.profil = p?.[0] || null; KO.folger = new Set((f || []).map(x => `${x.type}:${x.ref}`));
   if (KO.profil?.samtykke_svar) {
     KO.svar = await api('svar?select=tema,svar,viktig');
@@ -2669,6 +2674,7 @@ async function kontoView() {
   <div class="card"><h2>Nytt siden sist</h2>${!mine.length ? '<p class="empty">Du følger ingenting ennå. Trykk «☆ Følg» på en politiker, et parti eller et selskap.</p>' : feed.length ? `<ul class="news">${feed.map(e => `<li class="${e.d > seen.slice(0, 10) ? 'new' : ''}"><a href="${e.lenke?.startsWith('#') ? hashLink(e.lenke) : url(e.lenke)}">${esc(e.tekst)}</a><div class="meta">${date(e.d)}</div></li>`).join('')}</ul>` : '<p class="empty">Ingenting nytt de siste 60 dagene.</p>'}</div>
   <div class="card"><h2>Du følger</h2>${mine.length ? `<ul>${mine.map(([t, r]) => `<li><a href="${hashLink(followHref(t, r))}">${esc(followName(t, r))}</a> <button class="filterbtn" data-f="${esc(t + ':' + r)}">Slutt å følge</button></li>`).join('')}</ul>` : '<p class="empty">Ingenting ennå.</p>'}
   <label class="imp"><input type="checkbox" id="koEpost" ${KO.profil?.epostvarsler ? 'checked' : ''}> Send meg e-post når det skjer noe nytt (maks én om dagen)</label></div>
+  <div class="card"><h2>Temaer</h2>${temaList().length ? `<p>Du følger ${orList(temaList().map(x => `<a href="#sak-${encodeURIComponent(x.q)}">${esc(x.q)}</a>`), 'og')}.</p>` : '<p class="empty">Du følger ingen temaer ennå. Finn et under <a href="#sak">Hvem avgjør saken?</a></p>'}<label class="imp"><input type="checkbox" id="koUke" ${KO.profil?.ukesbrev ? 'checked' : ''}> Send meg et ukesbrev hver mandag om temaene jeg følger</label></div>
   <div class="card"><h2>Svar i Politikk forklart</h2>${KO.profil?.samtykke_svar ? `<p>Du har gitt samtykke ${date(KO.profil.samtykke_svar.slice(0, 10))}. ${KO.svar?.length || 0} svar er lagret.</p><button class="danger" id="koTrekk">Trekk samtykke og slett svarene</button>` : '<p>Svarene dine lagres ikke. Du kan slå på lagring nederst i <a href="#forklart">Politikk forklart</a>.</p>'}</div>
   <div class="card"><h2>Dine data</h2><p><button class="filterbtn" id="koEksport">Last ned alt vi har om deg</button> <button class="filterbtn" id="koUt">Logg ut</button></p><p><button class="danger" id="koSlett">Slett kontoen min</button></p><p class="meta"><a href="#personvern">Personvern</a></p></div>`;
   if (KO.profil) api(`profiles?id=eq.${KO.s.user.id}`, { method: 'PATCH', headers: { prefer: 'return=minimal' }, body: JSON.stringify({ sist_sett: new Date().toISOString() }) }).catch(() => { });
@@ -2679,7 +2685,7 @@ async function kontoClick(e) {
   if (t.closest('[data-f]')) return toggleFollow(t.closest('[data-f]').dataset.f);
   if (t.id === 'koUt') return logout();
   if (t.id === 'koEksport') {
-    const data = { konto: KO.s.user, profil: KO.profil, folger: [...KO.folger], svar: KO.profil?.samtykke_svar ? await api('svar?select=*') : [] };
+    const data = { konto: KO.s.user, profil: KO.profil, folger: [...KO.folger], temaer: await api('temaer?select=*').catch(() => []), svar: KO.profil?.samtykke_svar ? await api('svar?select=*') : [] };
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })); a.download = 'mine-eye-data.json'; a.click(); return;
   }
   if (t.id === 'koTrekk') { await setConsent(false); return; }
@@ -3609,8 +3615,8 @@ const FARGER = [['seksjon', 'Seksjonsfarger'], ['laks', 'Laks'], ['bla', 'Blå']
   document.addEventListener('click', e => { if (e.target.closest('#v-konto, [data-f], [data-login]')) kontoClick(e); });
   $('v-dummies').addEventListener('change', e => { if (e.target.id === 'duConsent' && e.target.checked) setConsent(true); });
   $('v-konto').addEventListener('change', async e => {
-    if (e.target.id !== 'koEpost') return;
-    try { await api(`profiles?id=eq.${KO.s.user.id}`, { method: 'PATCH', headers: { prefer: 'return=minimal' }, body: JSON.stringify({ epostvarsler: e.target.checked }) }); KO.profil.epostvarsler = e.target.checked; }
+    const felt = { koEpost: 'epostvarsler', koUke: 'ukesbrev' }[e.target.id]; if (!felt) return;
+    try { await api(`profiles?id=eq.${KO.s.user.id}`, { method: 'PATCH', headers: { prefer: 'return=minimal' }, body: JSON.stringify({ [felt]: e.target.checked }) }); KO.profil[felt] = e.target.checked; }
     catch (err) { e.target.checked = !e.target.checked; alertBox(err.message); }
   });
   [...new Set(holdings.map(x => x.gruppe))].forEach(g => $('hg').add(new Option(g, g)));

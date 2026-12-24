@@ -32,7 +32,7 @@ alter table public.folger   enable row level security;
 alter table public.svar     enable row level security;
 
 -- Ingen tilgang for anonyme i det hele tatt
-revoke all on public.profiles, public.folger, public.svar from anon;
+revoke all on public.profiles, public.folger, public.svar from anon, authenticated;
 grant select, update                 on public.profiles to authenticated;
 grant select, insert, delete         on public.folger   to authenticated;
 grant select, insert, update, delete on public.svar     to authenticated;
@@ -105,3 +105,34 @@ end $$;
 revoke all on function public.slett_meg() from public, anon;
 grant execute on function public.slett_meg() to authenticated;
 revoke all on function public.ny_bruker(), public.trekk_samtykke(), public.maks_folger() from public, anon, authenticated;
+
+-- Temaene kunden følger i Pro, med ordene det letes etter. Brukes til ukesbrevet.
+create table if not exists public.temaer (
+  bruker     uuid not null default auth.uid() references auth.users on delete cascade,
+  tema       text not null check (char_length(tema) between 2 and 110),
+  ord        text not null check (char_length(ord) between 2 and 400),
+  opprettet  timestamptz not null default now(),
+  primary key (bruker, tema)
+);
+alter table public.temaer enable row level security;
+revoke all on public.temaer from anon, authenticated;
+grant select, insert, delete on public.temaer to authenticated;
+drop policy if exists "egne temaer" on public.temaer;
+create policy "egne temaer" on public.temaer for all to authenticated
+  using (bruker = (select auth.uid())) with check (bruker = (select auth.uid()));
+
+create or replace function public.maks_temaer() returns trigger
+  language plpgsql security definer set search_path = '' as $$
+begin
+  if (select count(*) from public.temaer where bruker = new.bruker) >= 30 then
+    raise exception 'Du kan følge maks 30 temaer';
+  end if;
+  return new;
+end $$;
+revoke all on function public.maks_temaer() from public, anon, authenticated;
+drop trigger if exists maks_temaer on public.temaer;
+create trigger maks_temaer before insert on public.temaer for each row execute function public.maks_temaer();
+
+-- Ukesbrev om temaene: av til brukeren selv slår det på
+alter table public.profiles add column if not exists ukesbrev boolean not null default false;
+grant update (ukesbrev) on public.profiles to authenticated;
