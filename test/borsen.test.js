@@ -39,6 +39,11 @@ test('partifinansiering: organisasjoner med navn, privatpersoner bare som sum', 
   assert.equal(d.givere.length, 1);
   assert.deepEqual(d.givere[0].partier, { A: 7000000, SV: 500000 });
   assert.ok(!JSON.stringify(d).includes('Kari Nordmann'));
+  // Privatpersoner vises med navn først når de har gitt minst 100 000 kr til sammen, også når adressen er fullstendig
+  const g = (donator, sum, address = 'KVAM') => ({ parti: 'R', aar: 2025, donator, sum, address });
+  const e = summarize([g('Per Storgiver', 60000), g('Per Storgiver', 50000), g('Per Storgiver', 60000, 'OSLO'), g('Liv Litegiver', 90000, 'Gata 1 0150 OSLO'), g('Eva Fulladresse', 300000, 'Gata 2 0150 OSLO')]);
+  assert.deepEqual(e.givere.map(x => [x.navn, x.sum, x.privat]), [['Eva Fulladresse', 300000, 1], ['Per Storgiver', 110000, 1]]);
+  assert.equal(e.partier.R.aar[2025].priv, 560000); assert.ok(!JSON.stringify(e).includes('Litegiver'));
 });
 
 test('biografi: utdanning, verv og regjering, uten foreldre og fødested', () => {

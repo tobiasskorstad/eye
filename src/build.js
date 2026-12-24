@@ -23,7 +23,7 @@ import { fetchMedier } from './medier.js';
 import { checkCopies } from './kopier.js';
 import { fetchStats } from './stats.js';
 import { fetchNews, fetchFactchecks, tagParties } from './news.js';
-import { fetchVotes } from './votes.js';
+import { fetchVotes, sakarkiv } from './votes.js';
 import { diff, merge } from './changes.js';
 import { fetchInsider, fetchFlagging, tagPoliticians } from './insider.js';
 import { fetchGovernment, fetchStatssekRegister, buildPep } from './pep.js';
@@ -348,12 +348,17 @@ export async function buildData() {
     }
   } catch (e) { warnings.push('Habilitetsradaren feilet: ' + e.message); }
 
+  // 6f. Alle saker, voteringer og spørsmål til «Hvem avgjør saken?» (egen fil på nettstedet)
+  let arkiv = previous?.arkiv || null;
+  try { if (radarGrunnlag?.saker?.length) { arkiv = sakarkiv(radarGrunnlag, questions, kom); log('sakarkiv', arkiv.saker.length, 'saker,', arkiv.sp.length, 'spørsmål'); } }
+  catch (e) { warnings.push('Sakarkivet feilet: ' + e.message); }
+
   // 7. Lagre: offentlig fil uten fødselsdatoer; intern fil for live-matching
   const internal = { reps: reps.map(r => ({ id: r.id, navn: r.navn, parti: r.parti, etternavn: r.etternavn, fodselsdato: r.fodselsdato })) };
   const pub = {
     hentet: new Date().toISOString(), regDato, regUrl, sessions, parti, kom,
     reps: reps.map(({ fodselsdato, fornavn, etternavn, ...r }) => r),
-    trades, tidligere, forrige, aksjonaer, radar, cos, pep, innside, flagging, aksjer, borsledelse, storeSelskaper, regnskap, profiler, partier, stemmer, lofter, faktasjekk, tall, dummies, partifin, fiskeri, short, dommere, oljefondet, statsbudsjett, budsjettForklart, staten, medier, kopier, bio, godtgjoring, warnings, byggetid: Math.round((Date.now() - t0) / 1000),
+    trades, tidligere, forrige, aksjonaer, radar, arkiv, cos, pep, innside, flagging, aksjer, borsledelse, storeSelskaper, regnskap, profiler, partier, stemmer, lofter, faktasjekk, tall, dummies, partifin, fiskeri, short, dommere, oljefondet, statsbudsjett, budsjettForklart, staten, medier, kopier, bio, godtgjoring, warnings, byggetid: Math.round((Date.now() - t0) / 1000),
   };
   for (const f of kontroller(pub, previous)) { warnings.push('Kontroll: ' + f); log('KONTROLL', f); }
   pub.endringer = merge(previous?.endringer, diff(previous, pub));
