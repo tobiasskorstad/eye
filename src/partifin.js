@@ -2,8 +2,8 @@
 // Partiloven krever at bidrag over en viss grense offentliggjøres med navn på giveren.
 //
 // Personvern: bidrag fra privatpersoner viser politisk tilhørighet (særlig kategori etter GDPR art. 9). Vi viser derfor
-// bare navn på juridiske givere (selskaper, fagforeninger, organisasjoner). Privatpersoner telles og summeres, men
-// navnene publiseres ikke – de står fortsatt hos partifinansiering.no for den som vil se.
+// bare navn på juridiske givere (selskaper, fagforeninger, organisasjoner) og på privatpersoner som har gitt minst
+// 100 000 kr til sammen i årene vi viser (besluttet av eieren 24.12.2026). Andre privatpersoner telles og summeres.
 // Skillet: partifinansiering.no oppgir full adresse med postnummer for organisasjoner og bare kommune for privatpersoner.
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -12,13 +12,19 @@ import { getJson, allowHosts } from './http.js';
 
 const BASE = config.partifinUrl;
 allowHosts([BASE]);
-const DAY = 864e5, VERSJON = 2; // øk når summeringen endres, så gammel cache leses på nytt
+const DAY = 864e5, VERSJON = 3; // øk når summeringen endres, så gammel cache leses på nytt
 
 // Partiets kode på partifinansiering.no → partikoden Stortinget bruker
 export const PARTIES = { A: 'A', FRP: 'FrP', H: 'H', SV: 'SV', SP: 'Sp', 'RØDT': 'R', MDG: 'MDG', KRF: 'KrF', V: 'V' };
 
 /** Er giveren en organisasjon (adresse med postnummer) eller en privatperson (bare kommune)? */
 export const isOrg = x => /\b\d{4}\b/.test(String(x?.address || ''));
+
+/** Privatpersoner med minst så mye til sammen vises med navn. */
+export const PRIVAT_GRENSE = 100000;
+const ORGORD = /\d|\b(as|asa|sa|da|ans|ba|ks|nuf|sf|kf|iks|ab|ltd|llc|lo|ykf|sv|sp|frp|krf|mdg|nho|lag|laget|valg|boet|for|og|av|the|of|and)\b|forbund|forening|organisasjon|union|aksj|gruppe|parti|høyre|venstre|rødt|sosialist|senterungdom|kommun|fylke|fond\b|stiftelse|legat|norsk|norge|norway|nordisk|landsorg|landslag|landsråd|landbruk|bondelag|klubb|ungdom|holding|invest|eiendom|bank|kapital|capital|group|selskap|samvirke|fagforb|fagforen|arbeider|arbeids|studentlag|avdeling/i;
+/** Ser navnet ut som en person? Noen private givere er ført med full adresse, så adressen alene er ikke nok. */
+export const erPersonnavn = s => { const n = String(s || '').trim(); return /^\p{L}[\p{L}.'’-]*(?:,?\s+\p{L}[\p{L}.'’-]*){1,4}$/u.test(n) && !ORGORD.test(n); };
 
 const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
 const key = s => clean(s).toLowerCase().replace(/[.,]/g, '').replace(/\b(as|asa|sa)$/, '').trim();
@@ -53,14 +59,14 @@ function slaaSammenVarianter(givere, partier) {
  * rows: [{ parti: 'A', aar: 2025, kilde: 'valgår'|'år', ... rå felt }]
  */
 export function summarize(rows) {
-  const partier = {}, givere = new Map();
+  const partier = {}, givere = new Map(), private_ = new Map();
   for (const r of rows) {
     const p = partier[r.parti] ||= { aar: {}, givere: {} };
     const y = p.aar[r.aar] ||= { sum: 0, n: 0, org: 0, orgN: 0, priv: 0, privN: 0, sentral: 0 };
     const sum = Math.round(Number(r.sum) || 0); if (!sum) continue;
     y.sum += sum; y.n++;
     if (/sentral/i.test(r.partyUnit || '')) y.sentral += sum;
-    if (isOrg(r)) {
+    if (isOrg(r) && !erPersonnavn(r.donator)) {
       y.org += sum; y.orgN++;
       const k = key(r.donator); if (!k) continue;
       const g = givere.get(k) || { navn: clean(r.donator), sum: 0, n: 0, partier: {}, aar: {}, siste: '' };
@@ -68,10 +74,19 @@ export function summarize(rows) {
       if ((r.received || '') > g.siste) g.siste = r.received;
       givere.set(k, g);
       p.givere[k] = (p.givere[k] || 0) + sum;
-    } else { y.priv += sum; y.privN++; }
+    } else {
+      y.priv += sum; y.privN++;
+      // Navn og sted sammen, så to personer med samme navn ikke blir én
+      const navn = clean(r.donator); if (!navn) continue;
+      const k = navn.toLowerCase() + '|' + clean(r.address).toLowerCase(), g = private_.get(k) || { navn, privat: 1, sum: 0, n: 0, partier: {}, aar: {}, siste: '' };
+      g.sum += sum; g.n++; g.partier[r.parti] = (g.partier[r.parti] || 0) + sum; g.aar[r.aar] = (g.aar[r.aar] || 0) + sum;
+      if ((r.received || '') > g.siste) g.siste = r.received;
+      private_.set(k, g);
+    }
   }
   slaaSammenVarianter(givere, partier);
-  // Per parti: de største organisasjonsgiverne
+  for (const [k, g] of private_) if (g.sum >= PRIVAT_GRENSE) { givere.set('p|' + k, g); for (const [p, s] of Object.entries(g.partier)) partier[p].givere['p|' + k] = s; }
+  // Per parti: de største giverne
   for (const p of Object.values(partier)) {
     p.topp = Object.entries(p.givere).sort((a, b) => b[1] - a[1]).slice(0, 40).map(([k, sum]) => ({ navn: givere.get(k).navn, sum }));
     delete p.givere;

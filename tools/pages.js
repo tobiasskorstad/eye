@@ -51,7 +51,7 @@ for (const f of await fs.readdir(path.join(root, 'public/fonts')).catch(() => []
 // Én vanlig HTML-side per politiker, parti, selskap og dommer, så søkemotorer finner dem og lenker kan deles
 const stat = await buildStatic({ data, out, site: SITE, csp: CSP, cssName, favicon, kontakt });
 // Store tilleggsdata lastes bare når de trengs: full biografi (åpnes på profilsider)
-const { bio = {}, dommere = null, oljefondet = null, radar = null, aksjonaer = null, ...lean } = data;
+const { bio = {}, dommere = null, oljefondet = null, radar = null, aksjonaer = null, arkiv = null, ...lean } = data;
 if (dommere) lean.dommereAntall = dommere.liste?.length || 0;
 // Aksjonærregisteret er stort: egen fil som hentes i bakgrunnen, bare oppsummeringen ligger i data.json
 if (aksjonaer?.personer) lean.aksjonaerMeta = { hentet: aksjonaer.hentet, aar: aksjonaer.aar, grupper: aksjonaer.grupper, antall: Object.keys(aksjonaer.personer).length };
@@ -66,6 +66,7 @@ await fs.writeFile(path.join(out, 'oljefondet.json'), JSON.stringify(oljefondet 
 if (oljefondet) lean.oljefondet = { hentet: oljefondet.hentet, dato: oljefondet.beholdning?.dato, antall: oljefondet.beholdning?.antall, verdi: oljefondet.historikk?.verdi?.slice(-1)[0] || null, budsjett: oljefondet.budsjett };
 await fs.writeFile(path.join(out, 'bio.json'), JSON.stringify(bio));
 await fs.writeFile(path.join(out, 'dommere.json'), JSON.stringify(dommere || { liste: [] }));
+await fs.writeFile(path.join(out, 'saker.json'), JSON.stringify(arkiv || { saker: [], sp: [], til: [] }));
 await fs.writeFile(path.join(out, 'radar.json'), JSON.stringify(radar || { saker: [] }));
 if (aksjonaer?.personer) await fs.writeFile(path.join(out, 'aksjonaer.json'), JSON.stringify(aksjonaer));
 await fs.writeFile(path.join(out, 'data.json'), JSON.stringify(lean));

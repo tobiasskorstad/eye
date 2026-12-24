@@ -99,6 +99,25 @@ export function slaaSammenVoteringer(votes) {
   });
 }
 
+const standpunkt = by => Object.fromEntries(Object.entries(by).map(([p, c]) => [p, c.for && !c.mot ? 'F' : c.mot && !c.for ? 'M' : c.for || c.mot ? 'D' : '-']));
+
+/** Alle sakene med komité, saksordførere og hva partiene stemte, og alle spørsmålene. Brukes av «Hvem avgjør saken?» (Pro). */
+export function sakarkiv({ saker = [], stemmer = [] } = {}, questions = [], kom = {}) {
+  const per = new Map();
+  for (const v of stemmer) {
+    const by = {}; let f = 0, m = 0;
+    for (const [, p, val] of v.res) { if (!p) continue; (by[p] ||= { for: 0, mot: 0, borte: 0 })[val in { for: 1, mot: 1 } ? val : 'borte']++; if (val === 'for') f++; if (val === 'mot') m++; }
+    if (!per.has(v.sak)) per.set(v.sak, []);
+    per.get(v.sak).push([v.d, v.tema || '', v.vedtatt ? 1 : 0, f, m, standpunkt(by)]);
+  }
+  const til = [], ti = new Map(), min = s => { if (!ti.has(s)) { ti.set(s, til.length); til.push(s); } return ti.get(s); };
+  return {
+    saker: saker.map(s => ({ id: s.id, t: String(s.korttittel || s.tittel || '').trim(), l: s.tittel || undefined, k: s.komite?.navn || kom[s.komite?.id] || undefined, ki: s.komite?.id, s: s.status === 1 ? 1 : 0, d: isoDateOslo(parseMsDate(s.sist_oppdatert_dato)) || '',
+      o: s.saksordfoerer_liste?.length ? s.saksordfoerer_liste.map(r => r.id) : undefined, e: s.emne_liste?.length ? s.emne_liste.map(e => e.navn) : undefined, v: per.get(s.id) })).filter(s => s.t),
+    til, sp: questions.filter(q => q.fra && q.tit).map(q => [q.fra, q.d, min(q.til), q.t, q.id, q.tit]),
+  };
+}
+
 /** Partienes standpunkt per votering, enighet mellom partier og oppmøte per representant. */
 export function summarize(votes) {
   const parties = new Set(), att = {};
@@ -110,8 +129,7 @@ export function summarize(votes) {
       (by[p] ||= { for: 0, mot: 0, borte: 0 })[val in { for: 1, mot: 1, borte: 1 } ? val : 'borte']++;
       const a = (att[rep] ||= { n: 0, borte: 0 }); a.n++; if (val === 'borte') a.borte++;
     }
-    const pos = {};
-    for (const [p, c] of Object.entries(by)) pos[p] = c.for && !c.mot ? 'F' : c.mot && !c.for ? 'M' : c.for || c.mot ? 'D' : '-';
+    const pos = standpunkt(by);
     return { d: isoDateOslo(parseMsDate(v.tid)), sak: v.sak, tittel: v.tittel, tema: v.tema, vedtatt: !!v.vedtatt, for: v.for, mot: v.mot, borte: v.borte, pos, ...(v.flere ? { flere: v.flere } : {}) };
   });
   const P = [...parties].filter(Boolean);

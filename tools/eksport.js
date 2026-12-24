@@ -63,10 +63,10 @@ export async function buildExports({ data, out, site, lenker = {} }) {
     S.eierskap.selskaper.map(s => [s.navn, s.nr, s.andel ?? '', s.dep || '', s.kat ?? '', (s.ledere || []).map(l => `${l.navn} (${l.rolle})`).join(', ')]));
   if (S.ftf?.aksjer?.length) await write('folketrygdfondet.csv', 'Folketrygdfondets aksjer', 'Aksjeposter i Statens pensjonsfond Norge.', ['selskap', 'land', 'sektor', 'eierandel_prosent', 'verdi_mill_kr', 'andel_av_fondet_prosent'],
     S.ftf.aksjer.map(x => [x.navn, x.land, x.sektor, x.eier ?? '', x.verdi ?? '', x.andel ?? '']));
-  // Penger til partiene (bare organisasjoner og selskaper; private givere finnes ikke i dataene)
+  // Penger til partiene (bare organisasjoner og selskaper; private givere holdes utenfor filen)
   const PF = data.partifin;
   if (PF?.givere?.length) await write('partibidrag.csv', 'Bidrag til partiene', `Bidrag fra organisasjoner og selskaper ${PF.aar[0]}–${PF.aar.at(-1)}, per parti.`, ['giver', 'parti', 'sum_kr'],
-    PF.givere.flatMap(g => Object.entries(g.partier).map(([p, s]) => [g.navn, parti(p), s])));
+    PF.givere.filter(g => !g.privat).flatMap(g => Object.entries(g.partier).map(([p, s]) => [g.navn, parti(p), s])));
   // Dommernes aksjer og verv i selskaper
   const J = data.dommere?.liste || [];
   if (J.length) await write('dommere-selskaper.csv', 'Dommernes aksjer og selskapsverv', 'Aktive investeringer og selskapsverv fra Sidegjøremålsregisteret.', ['dommer', 'domstol', 'type', 'selskap', 'orgnr', 'verv'],
