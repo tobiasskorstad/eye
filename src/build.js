@@ -275,7 +275,9 @@ export async function buildData() {
   if (faktasjekk) {
     try {
       const leaders = partier ? Object.fromEntries(Object.entries(partier.partier).map(([k, v]) => [k, v.leder])) : {};
-      const auto = tagParties(await fetchFactchecks(), leaders);
+      const nye = await fetchFactchecks(), sett = new Set(nye.map(x => x.u));
+      // Svarer én av sidene ikke, mangler mange saker. Da beholder vi dem vi hadde fra før.
+      const auto = tagParties([...nye, ...(previous?.faktasjekk?.sjekker || []).filter(x => x.u && x.t && !sett.has(x.u))], leaders);
       const known = new Set(faktasjekk.sjekker.map(s => s.u));
       faktasjekk.sjekker = [...faktasjekk.sjekker.map(s => ({ type: 'faktasjekk', ...s })), ...auto.filter(a => !known.has(a.u))].sort((a, b) => (b.d || '').localeCompare(a.d || ''));
       faktasjekk.nyeste = faktasjekk.sjekker.find(s => s.d)?.d || null; // så siden kan si fra når kilden er stille
