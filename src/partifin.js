@@ -12,7 +12,7 @@ import { getJson, allowHosts } from './http.js';
 
 const BASE = config.partifinUrl;
 allowHosts([BASE]);
-const DAY = 864e5;
+const DAY = 864e5, VERSJON = 2; // øk når summeringen endres, så gammel cache leses på nytt
 
 // Partiets kode på partifinansiering.no → partikoden Stortinget bruker
 export const PARTIES = { A: 'A', FRP: 'FrP', H: 'H', SV: 'SV', SP: 'Sp', 'RØDT': 'R', MDG: 'MDG', KRF: 'KrF', V: 'V' };
@@ -22,6 +22,31 @@ export const isOrg = x => /\b\d{4}\b/.test(String(x?.address || ''));
 
 const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
 const key = s => clean(s).toLowerCase().replace(/[.,]/g, '').replace(/\b(as|asa|sa)$/, '').trim();
+
+/** Antall tegn som må endres for å få b av a; stopper når det er flere enn maks. */
+function avstand(a, b, maks) {
+  if (Math.abs(a.length - b.length) > maks) return maks + 1;
+  let forrige = [...Array(b.length + 1).keys()];
+  for (let i = 1; i <= a.length; i++) {
+    const rad = [i];
+    for (let j = 1; j <= b.length; j++) rad[j] = Math.min(forrige[j] + 1, rad[j - 1] + 1, forrige[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (Math.min(...rad) > maks) return maks + 1;
+    forrige = rad;
+  }
+  return forrige[b.length];
+}
+/** Samme giver kan være skrevet litt ulikt fra år til år («Aksjins for …» og «Aksjon for …»). Bare lange navn med samme tall slås sammen. */
+function slaaSammenVarianter(givere, partier) {
+  const tall = s => (s.match(/\d+/g) || []).join(), lange = [...givere.entries()].filter(([k]) => k.length >= 22).sort((a, b) => b[1].n - a[1].n || b[1].sum - a[1].sum);
+  for (let i = 0; i < lange.length; i++) for (let j = lange.length - 1; j > i; j--) {
+    const [k, g] = lange[i], [k2, g2] = lange[j];
+    if (tall(k) !== tall(k2) || avstand(k, k2, 2) > 2) continue;
+    g.sum += g2.sum; g.n += g2.n; if (g2.siste > g.siste) g.siste = g2.siste;
+    for (const f of ['partier', 'aar']) for (const [x, s] of Object.entries(g2[f])) g[f][x] = (g[f][x] || 0) + s;
+    for (const p of Object.values(partier)) if (p.givere[k2]) { p.givere[k] = (p.givere[k] || 0) + p.givere[k2]; delete p.givere[k2]; }
+    givere.delete(k2); lange.splice(j, 1);
+  }
+}
 
 /**
  * Slår sammen rader fra partifinansiering.no til én oversikt per parti og år.
@@ -45,6 +70,7 @@ export function summarize(rows) {
       p.givere[k] = (p.givere[k] || 0) + sum;
     } else { y.priv += sum; y.privN++; }
   }
+  slaaSammenVarianter(givere, partier);
   // Per parti: de største organisasjonsgiverne
   for (const p of Object.values(partier)) {
     p.topp = Object.entries(p.givere).sort((a, b) => b[1] - a[1]).slice(0, 40).map(([k, sum]) => ({ navn: givere.get(k).navn, sum }));
@@ -61,7 +87,7 @@ export function summarize(rows) {
 export async function fetchPartifin({ years, warnings = [] } = {}) {
   const file = path.join(config.dataDir, 'partifin-cache.json');
   let cache = null; try { cache = JSON.parse(await fs.readFile(file, 'utf8')); } catch { }
-  if (cache && Date.now() - cache.t < DAY) return cache.d;
+  if (cache && cache.v === VERSJON && Date.now() - cache.t < DAY) return cache.d;
   const now = new Date().getFullYear();
   years ||= [now - 4, now - 3, now - 2, now - 1, now];
   const rows = [], brukt = {};
@@ -79,6 +105,6 @@ export async function fetchPartifin({ years, warnings = [] } = {}) {
   if (!rows.length) { if (cache) return cache.d; throw new Error('fant ingen bidrag'); }
   const d = { ...summarize(rows), aar: Object.keys(brukt).map(Number).sort(), kilder: brukt, url: `${BASE}/`, hentet: new Date().toISOString() };
   await fs.mkdir(config.dataDir, { recursive: true });
-  await fs.writeFile(file, JSON.stringify({ t: Date.now(), d }));
+  await fs.writeFile(file, JSON.stringify({ v: VERSJON, t: Date.now(), d }));
   return d;
 }

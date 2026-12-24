@@ -15,7 +15,13 @@ const ROLES = [
 const ROLE = `(?:(?:${ci('contracted|interim|acting|group|senior|executive|deputy|incoming|outgoing')})\\s+)*(?:C[A-Z]{1,3}O|EVP|SVP|${ROLES.join('|')})`;
 const NOT_NAME = /\b(ASA|AS|AB|Ltd|Limited|Company|Board|Group|Holding|Primary|Insider|Norway|Oslo|Reference|Following|Mandatory|Notification|Shares?|The|Chief|Officer|Director|Chair\w*|Member|Close|Associate|Pursuant|Market|Abuse|Regulation|November|December|January)\b/;
 
+// Selskapsnavn med selskapsform, for formuleringer som «vice chairman in Protector Forsikring ASA Arve Ree»
+const SELSKAP = `(?:[${U}0-9][\\p{L}0-9&.'’\\-]*\\s+){1,6}(?:ASA|AS|Ltd\\.?|Limited|plc|SE|AB)`;
 const WHO = [
+  // «AWC AS, a related party to vice chairman in Protector Forsikring ASA Arve Ree, has today …»
+  [new RegExp(`(?:related (?:party|company|person) (?:to|of)|close(?:ly)?[ -]associated?(?: person| party| company)? (?:of|to|with)|(?:closely )?related to|nærstående (?:til|av))\\s+(?:the\\s+)?(${ROLE})\\s+(?:in|of|i)\\s+${SELSKAP},?\\s+(${NAME})`, 'u'), 2, 1],
+  // «Stuart Winter, primary insider and Country Manager UK in Protector Forsikring ASA, has today …»
+  [new RegExp(`(${NAME}),\\s+(?:a |the )?(?:primary insider|primærinnsider)(?:\\s+(?:and|og)\\s+([\\p{L}][\\p{L} &\\-]{2,60}?)(?=\\s+(?:in|of|at|i)\\s|,))?`, 'u'), 1, 2],
   // «PBB Protection ApS, a close associate of CEO and primary insider Peter Bjørn Bertelsen»
   [new RegExp(`(?:close(?:ly)?[ -]associated?(?: person| party| company)?|nærstående)\\s+(?:of|to|til|av)\\s+(?:the\\s+|our\\s+|its\\s+)?(?:(${ROLE})(?:\\s+(?:and|og)\\s+(?:a\\s+)?(?:primary insider|primærinnsider)(?:\\s+in\\s+the\\s+[Cc]ompany)?)?[,]?\\s+)?(${NAME})`, 'u'), 2, 1],
   // «related to Mr. Tor Olav Trøim, a director of the Company»
@@ -69,6 +75,12 @@ export function about(body = '') {
   return t.length >= 60 ? t.slice(0, 700).replace(/\s\S*$/, t.length > 700 ? ' …' : '') : null;
 }
 
+/** Selskapet som handlet på vegne av en innsider: «AWC AS, a related party to …». */
+export function via(t = '') {
+  const m = String(t).match(/^(?:[^:]{0,60}:\s+)?([A-ZÆØÅ][^,:]{1,60}?\s(?:AS|ASA|ApS|A\/S|AB|Ltd\.?|Limited|LLC|Inc\.?|Corp\.?|S\.A\.|SA|Holding|Holdings)),?\s+(?:which is\s+)?(?:a|an)\s+(?:(?:legal entity|company|person|party)\s+)?(?:close(?:ly)?[ -](?:associated?|related)|related (?:party|company))/i);
+  return m ? m[1].trim() : null;
+}
+
 /** Plukker ut kjøp/salg, antall, kurs, valuta og hvem som handlet. */
 export function parseInsider(body = '', title = '') {
   const ps = paragraphs(body), first = ps[0] || '', lead = ps.slice(0, 3).join(' ');
@@ -85,7 +97,7 @@ export function parseInsider(body = '', title = '') {
   const kurs = cm ? dec(cm[2]) : null, cur = cm ? ((cm[1] || cm[3] || 'NOK').toUpperCase().replace(/^KR\.?$/, 'NOK')) : null;
   const w = who(first) || who(lead) || who(String(body).slice(0, 4000));
   return { k, ant: ant && ant < 1e10 ? ant : null, kurs: kurs && kurs < 1e6 ? kurs : null, cur, tekst: (first || lead).slice(0, 450),
-    ...(w ? { navn: w.navn, rolle: w.rolle } : {}), om: about(body) };
+    ...(w ? { navn: w.navn, rolle: w.rolle } : {}), ...(w && via(first) ? { via: via(first) } : {}), om: about(body) };
 }
 
 /** Flaggemeldinger: hvem passerte en eierandelsgrense, i hvilken retning, og ny andel. */

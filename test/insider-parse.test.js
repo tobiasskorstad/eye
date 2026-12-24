@@ -1,7 +1,7 @@
 // Tolking av ekte formuleringer fra Oslo Børs-meldinger (november 2026).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { who, parseInsider, parseFlagging, about } from '../src/insider-parse.js';
+import { who, via, parseInsider, parseFlagging, about } from '../src/insider-parse.js';
 
 test('hvem handlet: vanlige formuleringer', () => {
   const cases = [
@@ -12,10 +12,18 @@ test('hvem handlet: vanlige formuleringer', () => {
     ['Lola Bidco AS, a close associate of the board member and primary insider Ashkan Senobari, purchased a total of', 'Ashkan Senobari', 'board member'],
     ['Kathleen Offman Mathisen, CHRO in Grieg Seafood ASA, has on 26 November 2026 acquired', 'Kathleen Offman Mathisen', 'CHRO'],
     ['Mr. Lars-Christian Svensen, Contracted CEO, has purchased 6,800 shares', 'Lars-Christian Svensen', 'Contracted CEO'],
+    ['AWC AS, a related party to vice chairman in Protector Forsikring ASA Arve Ree, has today acquired', 'Arve Ree', 'vice chairman'],
+    ['Stuart Winter, primary insider and Country Manager UK in Protector Forsikring ASA, has today', 'Stuart Winter', 'Country Manager UK'],
     ['Ola Nordmann, styreleder i Equinor ASA, har kjøpt 1 000 aksjer', 'Ola Nordmann', 'styreleder'],
   ];
   for (const [t, navn, rolle] of cases) assert.deepEqual(who(t), { navn, rolle }, t);
   assert.equal(who('The Company has today been notified that the Board of Directors has approved'), null, 'ingen falske navn');
+});
+
+test('handler gjort av et selskap knyttet til innsideren', () => {
+  assert.equal(via('A.P. Møller Maritime ApS, a company closely related to Erik Bergöö, Vice Chairperson of DOF Group ASA'), 'A.P. Møller Maritime ApS');
+  assert.equal(via('AWC AS, a related party to vice chairman in Protector Forsikring ASA Arve Ree, has'), 'AWC AS');
+  assert.equal(via('Kathleen Offman Mathisen, CHRO in Grieg Seafood ASA, has acquired'), null);
 });
 
 test('innsidehandel: topplinje hoppes over, beløp, kurs og valuta', () => {

@@ -203,7 +203,8 @@ function accBlock(b, first) {
   const bh = b.querySelector(':scope > .bh'), h = bh?.querySelector('h2'); if (!h || b.classList.contains('acc')) return;
   const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'accb';
   btn.append(...[...h.childNodes].filter(n => !n.classList?.contains('term'))); h.prepend(btn);
-  const n = [...b.querySelectorAll('tbody')].reduce((a, t) => a + t.rows.length, 0) || b.querySelectorAll('dl.reg dt').length;
+  // Aksjehandler og innsidere har både en oppsummering og alle handlene. De skal ikke legges sammen.
+  const T = [...b.querySelectorAll('tbody')].map(t => t.rows.length), n = (b.id === 's-tr' ? Math.max(0, ...T) : b.id === 'a-ins' ? T[0] : T.reduce((a, x) => a + x, 0)) || b.querySelectorAll('dl.reg dt').length;
   if (n && !/\(\d/.test(btn.textContent)) btn.insertAdjacentHTML('beforeend', ` <span class="meta">${nf(n)}</span>`);
   b.classList.add('acc'); accSet(b, ACC.get(b.id) ?? first);
 }
@@ -1980,7 +1981,7 @@ function partyVotes(p) {
   const vs = S().voteringer.filter(v => v.pos[p]).slice(0, 12);
   const won = S().voteringer.filter(v => v.pos[p] === 'F' && v.vedtatt || v.pos[p] === 'M' && !v.vedtatt).length, n = S().voteringer.filter(v => v.pos[p] === 'F' || v.pos[p] === 'M').length;
   const most = PORDER().filter(q => q !== p && S().enighet[p]?.[q] != null).sort((a, b) => S().enighet[p][b] - S().enighet[p][a]);
-  return `<h2 id="p-stem">Slik stemmer partiet</h2><p>På vinnende side i ${n ? Math.round(100 * won / n) : 0} % av ${n} voteringer.${most.length >= 2 ? ` Stemmer oftest likt med ${most.slice(0, 2).map(q => `${esc(pname(q))} (${num(S().enighet[p][q])} %)`).join(' og ')}, sjeldnest med ${esc(pname(most.at(-1)))} (${num(S().enighet[p][most.at(-1)])} %).` : ''}</p>
+  return `<h2 id="p-stem">Slik stemmer partiet</h2><p>På vinnende side i ${n ? Math.round(100 * won / n) : 0} % av de ${n} siste voteringene.${most.length >= 2 ? ` Stemmer oftest likt med ${most.slice(0, 2).map(q => `${esc(pname(q))} (${num(S().enighet[p][q])} %)`).join(' og ')}, sjeldnest med ${esc(pname(most.at(-1)))} (${num(S().enighet[p][most.at(-1)])} %).` : ''}</p>
   ${(() => { const rowf = v => `<tr><td class="n">${sdate(v.d)}</td><td>${esc(v.tittel)}<div class="meta">${esc(temaTxt(v.tema))}</div>${flereSaker(v)}</td><td>${stemteTxt(v.pos[p])}</td><td class="${v.vedtatt ? 'k' : 's'}">${v.vedtatt ? 'Vedtatt' : 'Forkastet'}</td></tr>`; const tbl = l => `<div class="tw"><table><thead><tr><th>Dato</th><th>Sak</th><th>Stemte</th><th>Utfall</th></tr></thead><tbody>${l.map(rowf).join('')}</tbody></table></div>`; return tbl(vs.slice(0, 6)) + (vs.length > 6 ? `<details class="more"><summary>Vis ${vs.length - 6} til</summary>${tbl(vs.slice(6))}</details>` : ''); })()}<p class="meta"><a href="#voteringer">Alle voteringer</a></p>`;
 }
 function partyPromises(p) {
@@ -2023,7 +2024,7 @@ function temaTxt(t) {
   const s = String(t || '').trim().replace(/\.$/, '');
   if (/^((komiteens |innstillingens )?tilråding(en)?|innstillingen)$/i.test(s)) return 'Forslaget fra komiteen';
   const m = s.match(/^(stor bokstav|romertall(?:ene|et)?)\s+([A-ZÆØÅ][A-ZÆØÅ, ]*(?:og [A-ZÆØÅ]+)?)$/i);
-  if (!m) return String(t || '');
+  if (!m) return String(t || '').replace(/\b([A-ZÆØÅ]{1,6})(?:, [A-ZÆØÅ]{1,6}){4,} og ([A-ZÆØÅ]{1,6})\b/g, '$1 til $2');
   const d = [...new Set(m[2].split(/,|\bog\b/).map(x => x.trim()).filter(Boolean))];
   return `Forslaget fra komiteen, ${d.length > 6 ? `${d.length} deler (${d[0]} til ${d.at(-1)})` : `del ${andList(d)}`}`;
 }
@@ -2080,7 +2081,7 @@ function omView() {
     card('Stortingets biografier', 'https://data.stortinget.no/', 'Utdanning, yrke, verv i parti, kommune og organisasjoner, stortingsperioder, komiteer og perioder i regjering. Foreldre og fødested vises ikke.', `${nf(Object.keys(BIO || {}).length || reps.length)} biografier`, 'Hver uke', 'NLOD'),
     card('Godtgjøring', D.godtgjoring?.url, 'Hva representanter, statsråder og statsministeren får i året, slik Stortinget har vedtatt.', D.godtgjoring ? 'Fra ' + date(D.godtgjoring.fra) : '', 'Hvert år'),
     card('Sidegjøremålsregisteret for dommere', 'https://sidegjoremal.domstol.no/', 'Dommeres verv, investeringer i enkeltselskaper, offentlige utvalg og annet arbeid. Navn på private oppdragsgivere og dommerforsikringer vises ikke.', '', 'Hver dommer hver 14. dag'),
-    card('Voteringer', 'https://www.stortinget.no/no/Saker-og-publikasjoner/Vedtak/Voteringer/', 'Hvordan hver representant stemte. «Hvem stemmer med hvem» og oppmøte regnes ut fra dette.', `${nf(S()?.voteringer?.length || 0)} voteringer`, 'Hver tredje time', 'NLOD'),
+    card('Voteringer', 'https://www.stortinget.no/no/Saker-og-publikasjoner/Vedtak/Voteringer/', 'Hvordan hver representant stemte. «Hvem stemmer med hvem» og oppmøte regnes ut fra dette.', `${nf(S()?.antall || 0)} voteringer`, 'Hver tredje time', 'NLOD'),
   ])}
   ${grp('Selskaper og børs', 'Børsmeldinger tolkes automatisk. Tallene kan derfor ha feil, og hver handel lenker til den originale meldingen.', [
     card('Enhetsregisteret', 'https://data.brreg.no/enhetsregisteret/oppslag/enheter', 'Selskapsopplysninger og alle registrerte roller. Søk på selskaper hentes direkte fra Brønnøysund.', `${nf(D.cos.length)} selskaper med politikere`, 'Hver tredje time', 'NLOD'),
@@ -2423,7 +2424,7 @@ function tradesView() {
   $('tTop').innerHTML = sec('t-top', 'Mest handlet av politikere', `<ul class="feed">${[...by.values()].sort((a, b) => b.who.size - a.who.size || b.n - a.n).slice(0, 8).map(g => `<li><div class="grow"><b>${stockLink(g.sel)}</b><div class="meta">${[...g.who].join(', ')}</div></div><b class="n">${g.n} ${g.n === 1 ? 'handel' : 'handler'}</b></li>`).join('')}</ul>`);
   const shown = trades.filter(x => (!t || x.k === t) && (!pf || x.r.parti === pf) && (!per || (per === 'na' ? !x.arkiv : x.arkiv)));
   $('tRegNote').innerHTML = regNote(shown);
-  $('tradeTable').tBodies[0].innerHTML = shown.map(x => `<tr${x.r.h ? ` data-go="rep-${x.r.h}"` : x.pep && govById[x.pep] ? ` data-go="statsrad-${hid(x.pep)}"` : ''}><td class="d">${tdate(x)}</td><td><div class="who">${avatar(x.tid ? [] : x.r.h ? ['rep:' + x.rep] : ['gov:' + x.pep], x.r.navn, x.r.parti)}<div>${x.r.h ? `<a href="#rep-${x.r.h}">${esc(x.r.navn)}</a>` : x.pep && govById[x.pep] ? `<a href="#statsrad-${hid(x.pep)}">${esc(x.r.navn)}</a>` : esc(x.r.navn)}<div class="meta">${dot(x.r.parti)}${esc(x.r.parti)}${x.r.rolle ? ' · ' + esc(x.r.rolle) : ''}</div></div></div></td><td class="hide-s">${trade(x.k)}</td><td><span class="show-s">${trade(x.k)} </span>${stockLink(x.sel)}</td><td class="n hide-s">${nf(x.ant)}</td><td class="n">${nf(x.ver)}</td></tr>`).join('')
+  $('tradeTable').tBodies[0].innerHTML = shown.map(x => `<tr${x.r.h ? ` data-go="rep-${x.r.h}"` : x.pep && govById[x.pep] ? ` data-go="statsrad-${hid(x.pep)}"` : ''}><td class="d">${tdate(x)}</td><td><div class="who">${avatar(x.tid ? [] : x.r.h ? ['rep:' + x.rep] : ['gov:' + x.pep], x.r.navn, x.r.parti)}<div>${x.r.h ? `<a href="#rep-${x.r.h}">${esc(x.r.navn)}</a>` : x.pep && govById[x.pep] ? `<a href="#statsrad-${hid(x.pep)}">${esc(x.r.navn)}</a>` : esc(x.r.navn)}<div class="meta">${dot(x.r.parti)}${esc(short(x.r.parti))}${x.r.rolle ? ' · ' + esc(x.r.rolle) : ''}</div></div></div></td><td class="hide-s">${trade(x.k)}</td><td><span class="show-s">${trade(x.k)} </span>${stockLink(x.sel)}</td><td class="n hide-s">${nf(x.ant)}</td><td class="n">${nf(x.ver)}</td></tr>`).join('')
     || '<tr><td colspan="6" class="empty">Ingen handler.</td></tr>';
 }
 
@@ -2680,8 +2681,8 @@ function bourseView() {
   const sum = l => l.reduce((a, x) => a + (x.ver || 0), 0), listed = [...stocks.values()].filter(s => s.notert);
   $('ok').innerHTML = `<a href="#borsselskaper"><b>${listed.length}</b><span>selskaper på børsen</span></a><a href="#innside"><b>${kr(sum(L.filter(x => x.k === 'K')))}</b><span>kjøpt av innsidere, 60 dager</span></a><a href="#innside"><b>${kr(sum(L.filter(x => x.k === 'S')))}</b><span>solgt av innsidere</span></a><a href="#storeeiere"><b>${F.length}</b><span>flaggemeldinger, 90 dager</span></a>`;
   const grp = new Map();
-  for (const x of L) if (x.ver && (x.k === 'K' || x.k === 'S')) { const k = `${x.navn || ''}|${x.sel}|${x.k}`, g = grp.get(k) || { ...x, sum: 0, n: 0 }; g.sum += x.ver; g.n++; if (x.d > g.d) g.d = x.d; grp.set(k, g); }
-  const row = x => `<li>${avatar(x.navn ? ['ins:' + slug(x.navn)] : [], x.navn || x.sel)}<div class="grow">${x.navn ? insiderLink(x.navn) : '–'}<div class="meta">${stockLink(x.sel)}${x.rolle ? ' · ' + esc(x.rolle) : ''}${x.n > 1 ? ` · ${x.n} handler` : ''}</div></div><b class="n">${kr(x.sum)}</b></li>`;
+  for (const x of L) if (x.ver && (x.k === 'K' || x.k === 'S')) { const k = `${x.navn || ''}|${x.via || ''}|${x.sel}|${x.k}`, g = grp.get(k) || { ...x, sum: 0, n: 0 }; g.sum += x.ver; g.n++; if (x.d > g.d) g.d = x.d; grp.set(k, g); }
+  const row = x => `<li>${avatar(x.navn ? ['ins:' + slug(x.navn)] : [], x.navn || '?')}<div class="grow">${x.navn ? insiderLink(x.navn) : '<span class="meta">Navn ikke lest ut</span>'}<div class="meta">${x.via ? `gjennom ${esc(x.via)} · ` : ''}${stockLink(x.sel)}${x.rolle ? ' · ' + esc(x.rolle) : ''}${x.n > 1 ? ` · ${x.n} handler` : ''}</div></div><b class="n">${kr(x.sum)}</b></li>`;
   const top = k => [...grp.values()].filter(x => x.k === k).sort((a, b) => b.sum - a.sum).slice(0, 6);
   const own = new Map(); for (const f of F.filter(f => f.eier)) { const o = own.get(f.eier) || { eier: f.eier, sel: new Set() }; o.sel.add(f.sel); own.set(f.eier, o); }
   const bk = sum(L.filter(x => x.k === 'K')), bs = sum(L.filter(x => x.k === 'S'));
@@ -3067,11 +3068,11 @@ async function judgesView() {
     const courts = [...new Set(J.liste.map(j => j.domstol).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'nb'));
     const withInv = J.liste.filter(j => jCount(j).inv).length;
     v.innerHTML = `<h1>Dommerne</h1><p class="lede">Dommere må registrere sidegjøremål${term('sidegjoremal')}: verv, investeringer i enkeltselskaper over 200 000 kroner og annet arbeid ved siden av dommerjobben. Det gjør det lettere å se om en dommer kan være inhabil i en sak.</p>
-    <div class="kpis"><div><b>${nf(J.liste.length)}</b><span>dommere i registeret</span></div><div><b>${nf(withInv)}</b><span>har aksjer i enkeltselskaper</span></div><div><b>${nf(J.liste.filter(j => jCount(j).sel).length)}</b><span>har verv i selskaper</span></div></div>
+    <div class="kpis"><div><b>${nf(J.liste.length)}</b><span>dommere i registeret</span></div><div><b>${nf(withInv)}</b><span>har aksjer i enkeltselskaper</span></div><div><b>${nf(J.liste.filter(j => jCount(j).sel).length)}</b><span>har verv i selskaper</span></div></div>${J.lest < J.liste.length ? `<p class="card">Bare ${nf(J.lest)} av ${nf(J.liste.length)} dommere er lest inn så langt. Tallene over gjelder dem. De andre er merket «ikke lest inn».</p>` : ''}
     <div class="row"><input id="jq" type="search" placeholder="Søk etter dommer, domstol eller selskap" aria-label="Søk i dommere"><select id="jc" aria-label="Domstol"><option value="">Alle domstoler</option>${courts.map(c => `<option>${esc(c)}</option>`).join('')}</select><select id="jf" aria-label="Vis"><option value="">Alle dommere</option><option value="inv">Med aksjer</option><option value="sel">Med verv i selskaper</option></select></div>
     <p class="meta" id="jk"></p>
     <div class="tw"><table class="list" id="jTable"><thead><tr><th>Dommer</th><th class="n">Aksjer</th><th class="n hide-s">Selskapsverv</th><th class="n hide-s">Andre verv og oppdrag</th></tr></thead><tbody></tbody></table></div>
-    <p class="meta">Kilde: <a href="${url(J.url || 'https://sidegjoremal.domstol.no/')}" rel="noopener">Sidegjøremålsregisteret</a> (Domstoladministrasjonen). ${J.lest < J.liste.length ? `${nf(J.lest)} av ${nf(J.liste.length)} dommere er lest inn så langt; resten kommer i løpet av døgnet. ` : ''}Størrelsen på investeringene registreres ikke. Navn på private oppdragsgivere vises ikke.</p>`;
+    <p class="meta">Kilde: <a href="${url(J.url || 'https://sidegjoremal.domstol.no/')}" rel="noopener">Sidegjøremålsregisteret</a> (Domstoladministrasjonen). ${J.lest < J.liste.length ? `${nf(J.lest)} av ${nf(J.liste.length)} dommere er lest inn så langt. Resten leses inn etter hvert som registeret svarer. ` : ''}Størrelsen på investeringene registreres ikke. Navn på private oppdragsgivere vises ikke.</p>`;
     ['jq', 'jc', 'jf'].forEach(id => $(id).addEventListener('input', judgesList));
   }
   judgesList();
@@ -3080,7 +3081,7 @@ function judgesList() {
   const q = $('jq').value.trim().toLowerCase(), c = $('jc').value, f = $('jf').value;
   const L = JUD.liste.filter(j => (!c || j.domstol === c) && (!f || jCount(j)[f]) && (!q || [j.navn, j.domstol, j.tittel, ...(j.inv || []).map(x => x.navn), ...(j.selskap || []).map(x => x.navn)].join(' ').toLowerCase().includes(q)));
   $('jk').textContent = `${L.length} dommere`;
-  $('jTable').tBodies[0].innerHTML = L.slice(0, 400).map(j => { const n = jCount(j); return `<tr data-go="dommer-${j.id}"><td><a href="#dommer-${j.id}"><b>${esc(j.navn)}</b></a><div class="meta">${esc([j.tittel, j.domstol].filter(Boolean).join(', '))}</div></td><td class="n">${n.inv || '<span class="zero">–</span>'}</td><td class="n hide-s">${n.sel || '<span class="zero">–</span>'}</td><td class="n hide-s">${n.andre || '<span class="zero">–</span>'}</td></tr>`; }).join('') + (L.length > 400 ? `<tr><td colspan="4" class="meta">Viser 400 av ${L.length}. Søk for å finne flere.</td></tr>` : '');
+  $('jTable').tBodies[0].innerHTML = L.slice(0, 400).map(j => { const n = jCount(j); return `<tr data-go="dommer-${j.id}"><td><a href="#dommer-${j.id}"><b>${esc(j.navn)}</b></a><div class="meta">${esc([j.tittel, j.domstol].filter(Boolean).join(', '))}</div></td><td class="n">${n.inv || (j.lest === false ? '<span class="meta">ikke lest inn</span>' : '<span class="zero">–</span>')}</td><td class="n hide-s">${n.sel || '<span class="zero">–</span>'}</td><td class="n hide-s">${n.andre || '<span class="zero">–</span>'}</td></tr>`; }).join('') + (L.length > 400 ? `<tr><td colspan="4" class="meta">Viser 400 av ${L.length}. Søk for å finne flere.</td></tr>` : '');
 }
 async function renderJudge(id) {
   const v = $('v-judge'); v.innerHTML = '<p class="loading">Henter …</p>';

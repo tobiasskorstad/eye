@@ -328,7 +328,7 @@ span.pos{display:inline-block}
 .hrow{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:2px 0 6px}
 .hrow h1{margin:0}
 .head{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
-.wiki{margin-top:16px;padding:2px 0 2px 16px;border-left:3px solid var(--line2);max-width:70ch}
+.wiki{margin-top:16px;padding:2px 0;max-width:70ch}
 .wiki p{margin:0 0 6px;font-family:var(--serif);font-size:17.5px;line-height:1.55;color:var(--ink2)}
 .people{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:0 28px;margin:18px 0;border-top:1px solid var(--line)}
 .person{display:flex;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}

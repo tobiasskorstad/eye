@@ -9,6 +9,7 @@ import * as reg from './register.js';
 import * as br from './brreg.js';
 import { fetchRegnskap } from './regnskap.js';
 import { fetchPartifin } from './partifin.js';
+import { kontroller } from './kontroll.js';
 import { fetchListed } from './borsen.js';
 import { buildRadar } from './radar.js';
 import { fetchHearings } from './horinger.js';
@@ -354,6 +355,7 @@ export async function buildData() {
     reps: reps.map(({ fodselsdato, fornavn, etternavn, ...r }) => r),
     trades, tidligere, forrige, aksjonaer, radar, cos, pep, innside, flagging, aksjer, borsledelse, storeSelskaper, regnskap, profiler, partier, stemmer, lofter, faktasjekk, tall, dummies, partifin, fiskeri, short, dommere, oljefondet, statsbudsjett, budsjettForklart, staten, medier, kopier, bio, godtgjoring, warnings, byggetid: Math.round((Date.now() - t0) / 1000),
   };
+  for (const f of kontroller(pub, previous)) { warnings.push('Kontroll: ' + f); log('KONTROLL', f); }
   pub.endringer = merge(previous?.endringer, diff(previous, pub));
   await writeJsonAtomic(files.internal(), internal);
   await writeJsonAtomic(files.public(), pub);
