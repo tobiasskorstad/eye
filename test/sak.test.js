@@ -54,3 +54,8 @@ test('ukesbrev: samme temasøk som i appen, bare når noe har skjedd, og trygg H
   assert.equal(ukesbrev({ arkiv, temaer: [{ tema: 'strøm', ord: 'nettleie' }], fra: '2026-12-25', site: '' }), null);
   assert.equal(isoUke(new Date('2026-12-28')), '2026-53'); assert.equal(isoUke(new Date('2027-01-04')), '2027-01');
 });
+test('store kjøp: samme handel meldt for to personer telles én gang, flere kjøp summeres', () => {
+  const f = new Function(`${src.slice(src.indexOf('function storeKjop('), src.indexOf('async function pulsView('))}return storeKjop;`)();
+  const r = f([{ sel: 'S', d: '1', ver: 9e6, navn: 'A' }, { sel: 'S', d: '1', ver: 9e6, navn: 'B' }, { sel: 'P', d: '1', ver: 3e6, navn: 'C' }, { sel: 'P', d: '2', ver: 4e6, navn: 'C' }]);
+  assert.deepEqual(r.map(x => [x.hvem.join('+'), x.ver, x.n]), [['A+B', 9e6, 1], ['C', 7e6, 2]]);
+});

@@ -69,7 +69,7 @@ test('RSS-tekst: tagger fjernes, ingen dobbel dekoding', async () => {
 test('kontoer: databasen har tilgangsregler på alle tabeller og ingenting for anonyme', () => {
   const sql = fs.readFileSync(new URL('../supabase/schema.sql', import.meta.url), 'utf8');
   const tables = [...sql.matchAll(/create table if not exists public\.(\w+)/g)].map(m => m[1]);
-  assert.deepEqual(tables.sort(), ['folger', 'profiles', 'svar']);
+  assert.deepEqual(tables.sort(), ['folger', 'profiles', 'svar', 'temaer']);
   for (const t of tables) {
     assert.match(sql, new RegExp(`alter table public\\.${t}\\s+enable row level security`), t + ' mangler RLS');
     assert.match(sql, new RegExp(`revoke all on [^;]*public\\.${t}[^;]* from anon`), t + ' er åpen for anonyme');
