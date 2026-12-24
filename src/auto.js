@@ -64,6 +64,13 @@ export function buildNow(auto, stemmer, days = 3, now = Date.now()) {
   return { oppdatert: new Date(now).toISOString().slice(0, 10), nyheter, vedtak };
 }
 
+/** Voteringen hvis den handler om søket. I en fellesvotering vises den saken som traff, ikke den som står først. */
+export function medSak(v, re) {
+  if (re.test(v.tittel + ' ' + v.tema)) return v;
+  const s = (v.flere || []).find(s => re.test(s.tittel));
+  return s ? { ...v, sak: s.sak, tittel: s.tittel } : null;
+}
+
 /** Siste nytt og siste voteringer som handler om hvert løfte (søkeord i lofter.json). */
 export function attachPromiseNews(lofter, auto, stemmer) {
   const all = [...new Map(Object.values(auto || {}).flat().map(n => [n.url, n])).values()];
@@ -71,7 +78,7 @@ export function attachPromiseNews(lofter, auto, stemmer) {
     if (!x.sok) continue;
     const re = new RegExp(x.sok, 'i');
     x.siste = all.filter(n => re.test(n.tittel)).sort((a, b) => b.dato.localeCompare(a.dato)).slice(0, 4);
-    x.voteringer = (stemmer?.voteringer || []).filter(v => re.test(v.tittel + ' ' + v.tema)).slice(0, 4).map(v => ({ d: v.d, sak: v.sak, tittel: v.tittel, tema: v.tema, vedtatt: v.vedtatt, for: v.for, mot: v.mot }));
+    x.voteringer = (stemmer?.voteringer || []).map(v => medSak(v, re)).filter(Boolean).slice(0, 4).map(v => ({ d: v.d, sak: v.sak, tittel: v.tittel, tema: v.tema, vedtatt: v.vedtatt, for: v.for, mot: v.mot }));
   }
   return lofter;
 }

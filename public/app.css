@@ -255,6 +255,7 @@ a.chip:hover{border-color:var(--ink)}
 .share::before{content:"↗ "}
 .more>summary,details.more>summary{font-weight:600;color:var(--ink);padding:8px 0;font-size:15px}
 details.more{margin-top:6px}
+details.vflere{margin-top:0}details.vflere>summary{font-size:14px;font-weight:500;padding:4px 0;cursor:pointer}details.vflere ul{margin:2px 0 8px}
 
 /* små stolper og fordelinger */
 .dubar{height:8px;border-radius:4px;background:var(--soft);overflow:hidden}
