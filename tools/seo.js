@@ -32,7 +32,7 @@ export async function buildStatic({ data, out, site, csp, cssName, favicon, kont
   // ---------- byggesteiner ----------
   const layout = ({ p, hash, title, desc, h1, kicker, body, type = 'article', ld, crumbs = [], foto }) => {
     const pre = '../'.repeat(p.split('/').filter(Boolean).length), url = site + '/' + p, app = pre + (hash || '#oversikt');
-    const meld = `https://github.com/tobiasskorstad/eye/issues/new?template=feil.yml&title=${encodeURIComponent('Feil på ' + h1)}&side=${encodeURIComponent(url)}`;
+    const meld = kontakt?.epost ? `mailto:${kontakt.epost}?subject=${encodeURIComponent('Feil på Maktkartet: ' + h1)}&body=${encodeURIComponent(`Side: ${url}\n\nHva er feil, og hva burde det stått?\n\n\nKilde, hvis du har en:\n`)}` : pre + '#ansvar';
     const ldAll = [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [['Maktkartet', site + '/'], ...crumbs, [h1, url]].map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: u })) }, ...(ld ? [ld] : [])];
     return `<!DOCTYPE html>
 <html lang="nb" data-tema="avis" data-farge="seksjon" data-sek="${hash ? ({ rep: 'st', statsrad: 'rg', parti: 'pa', aksje: 'ei', org: 'ei', dommer: 'do' }[hash.slice(1).split('-')[0]] || { '#staten': 'of', '#folketrygdfondet': 'of', '#oljefondet': 'of', '#mediene': 'ei', '#svingdora': 'rg', '#stortinget': 'st', '#regjeringen': 'rg', '#partier': 'pa', '#borsselskaper': 'ei', '#dommere': 'do' }[hash] || 'ov') : 'ov'}">
@@ -67,7 +67,7 @@ ${ldAll.map(x => `<script type="application/ld+json">${JSON.stringify(x).replace
 <div class="shead">${foto?.foto ? `<figure><img src="${pre}${esc(foto.foto)}" alt="${esc(h1)}" width="120" height="150"><figcaption>Foto: ${esc(foto.fotoKilde || '')}</figcaption></figure>` : ''}<div>${kicker ? `<p class="kicker">${kicker}</p>` : ''}<h1>${esc(h1)}</h1></div></div>
 ${body}
 <p class="cta"><a class="btn" href="${app}">Se hele siden i Maktkartet</a></p>
-<p class="meta">Alle opplysninger er hentet fra offentlige registre, sist ${date(data.hentet)}. Ser du noe som er feil? <a href="${esc(meld)}" rel="noopener">Meld feil</a>${kontakt?.epost ? ` eller skriv til <a href="mailto:${esc(kontakt.epost)}">${esc(kontakt.epost)}</a>` : ''}. Se også <a href="${pre}rettelser/">rettelser</a>.</p>
+<p class="meta">Alle opplysninger er hentet fra offentlige registre, sist ${date(data.hentet)}. Ser du noe som er feil? <a href="${esc(meld)}">Meld feil</a>${kontakt?.epost ? ` til ${esc(kontakt.epost)}` : ''}. Se også <a href="${pre}rettelser/">rettelser</a>.</p>
 </main>
 <footer><div class="fwrap"><div><b class="fbrand">Maktkartet</b><p>Makt og penger i Norge, fra offentlige kilder.</p></div><nav aria-label="Bunnmeny" class="flinks"><a href="${pre}#nytt">Siste hendelser</a><a href="${pre}feed.xml">RSS</a><a href="${pre}#om">Kilder og metode</a><a href="${pre}#personvern">Personvern</a><a href="${pre}rettelser/">Rettelser</a><a href="${pre}alle/">Alle sider</a></nav></div></footer>
 </body>
