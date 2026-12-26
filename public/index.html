@@ -29,18 +29,13 @@
     <button type="button" class="side-x" id="sideClose" aria-label="Lukk menyen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
   </div>
   <nav aria-label="Hovedmeny" id="mainnav">
-    <a href="#oversikt" data-s="ov">Oversikt</a>
-    <a href="#kart" data-s="ka">Kartet</a>
-    <a href="#stortinget" data-s="st">Stortinget</a>
-    <a href="#regjeringen" data-s="rg">Regjeringen</a>
-    <a href="#partier" data-s="pa">Partier</a>
-    <a href="#handler" data-s="pe">Politikernes penger</a>
-    <a href="#eiere" data-s="ei">Børs og eiere</a>
-    <a href="#oljefondet" data-s="of">Statens penger</a>
-    <a href="#dommere" data-s="do">Dommere</a>
-    <a href="#faktasjekk" data-s="fa">Faktasjekk</a>
-    <a href="#forklart" data-s="du">Politikk forklart</a>
-    <a href="#pro" data-s="ra">Pro</a>
+    <a href="#oversikt">Forsiden</a>
+    <a href="#kart">Kartet</a>
+    <a href="#folk">Folk med makt</a>
+    <a href="#naeringsliv">Næringslivet</a>
+    <a href="#statspenger">Statens penger</a>
+    <a href="#forsta">Forstå politikken</a>
+    <a href="#pro">Pro</a>
   </nav>
   <div class="side-f">
     <a href="#om">Kilder og metode</a><a href="#ansvar">Ansvar og retting</a><a href="#personvern">Personvern</a><a href="feed.xml">RSS</a>
@@ -59,7 +54,7 @@
     <div class="dateline" id="dateline"></div>
     <a id="kontoLink" class="konto" href="#konto" hidden>Logg inn</a>
   </div>
-  <nav aria-label="Undermeny" id="subnav" class="sub"></nav>
+  <nav aria-label="Sidene i dette emnet" id="subnav" class="sub"></nav>
 </header>
 
 <main id="main" tabindex="-1">
@@ -75,20 +70,18 @@
       </div>
       <figure class="h0sal" id="homeSal" hidden></figure>
     </section>
+    <section class="finn" aria-labelledby="tilesH">
+      <h2 id="tilesH">Finn fram</h2>
+      <div class="tiles" id="homeTiles"></div>
+    </section>
     <div class="ftitle"><h2>Selskapene der flest tråder møtes</h2><a href="#kart">Åpne kartet</a></div>
     <div class="fmap" id="homeMap"></div>
-    <div class="front">
-      <section aria-labelledby="latestH">
-        <h2 id="latestH">Siste hendelser</h2>
-        <ul class="ev" id="homeEv"></ul>
-        <p><a href="#nytt">Alle hendelser</a></p>
-      </section>
-      <section aria-labelledby="tilesH">
-        <h2 id="tilesH">Finn fram</h2>
-        <div class="tiles" id="homeTiles"></div>
-      </section>
-    </div>
+    <section class="siste" aria-labelledby="latestH">
+      <div class="ftitle"><h2 id="latestH">Siste hendelser</h2><a href="#nytt">Alle hendelser</a></div>
+      <ul class="ev" id="homeEv"></ul>
+    </section>
   </section>
+  <section id="v-tema" class="view" hidden></section>
   <section id="v-pro" class="view" hidden></section>
   <section id="v-sak" class="view" hidden></section>
   <section id="v-puls" class="view" hidden></section>
@@ -236,7 +229,7 @@
     <p class="lede">Sjekk påstander mot offisielle tall, og les faktasjekkene fra Faktisk.no. Maktkartet feller ingen dom selv: vi viser tallene, utviklingen og kilden.</p>
     <nav class="toc" aria-label="På denne siden"><button type="button" data-jump="f-tall">Tall i debatten</button><button type="button" data-jump="f-sjekk">Faktasjekker</button><button type="button" data-jump="f-selv">Sjekk selv</button></nav>
     <section class="block" id="f-tall"><div class="bh"><h2>Tall i debatten</h2><span class="meta" id="tallOppd"></span></div>
-      <p class="meta">De mest omstridte tallene i politikken, rett fra SSB og Norges Bank. Oppdateres automatisk. Trykk på et tall for å gå til kilden.</p>
+      <p class="meta">De mest omstridte tallene i politikken, rett fra SSB og Norges Bank. Oppdateres automatisk. Åpne «Forklaring og kilde» for å se hva tallet betyr.</p>
       <div class="stats" id="tallGrid"></div>
     </section>
     <section class="block" id="f-sjekk"><div class="bh"><h2>Faktasjekker fra Faktisk.no</h2></div>
