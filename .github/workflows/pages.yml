@@ -1,4 +1,5 @@
-# Bygger EYE hver natt fra offentlige kilder og publiserer som statisk nettsted på GitHub Pages.
+# Bygger Maktkartet hver tredje time fra offentlige kilder og publiserer det som statisk nettsted: til Cloudflare Pages når
+# hemmeligheten CLOUDFLARE_API_TOKEN finnes, og til GitHub Pages så lenge lageret er åpent.
 # Ingen server og ingen database i drift – det finnes ingenting å bryte seg inn i utenom GitHub selv.
 name: publiser
 on:
@@ -17,6 +18,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    outputs:
+      privat: ${{ steps.lager.outputs.privat }}
+    env:
+      CF: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+      # Nettstedets faste adresse: egen variabel (eget domene), ellers Cloudflare når den er i bruk
+      SITE_URL: ${{ vars.SITE_URL || (secrets.CLOUDFLARE_API_TOKEN != '' && 'https://maktkartet.pages.dev' || '') }}
+      KONTAKT_EPOST: ${{ vars.KONTAKT_EPOST }}
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }
@@ -39,13 +47,9 @@ jobs:
       - run: node src/build.js
         env:
           DATA_DIR: data/
-          SITE_URL: ${{ vars.SITE_URL }}
-          KONTAKT_EPOST: ${{ vars.KONTAKT_EPOST }}
       - run: node tools/notify.js data
         continue-on-error: true
         env:
-          SITE_URL: ${{ vars.SITE_URL }}
-          KONTAKT_EPOST: ${{ vars.KONTAKT_EPOST }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
@@ -63,14 +67,25 @@ jobs:
           key: eye-data-${{ github.run_id }}
       - run: node tools/pages.js data/eye.json site
         env:
-          SITE_URL: ${{ vars.SITE_URL }}
-          KONTAKT_EPOST: ${{ vars.KONTAKT_EPOST }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+      - name: Publiser til Cloudflare
+        if: env.CF == 'true'
+        run: npx --yes wrangler@4.177.0 pages deploy site --project-name maktkartet --branch main --commit-dirty=true --commit-message "Bygg ${{ github.run_number }}"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: fe9bdd8af4416fbb0c59738dd768988d
+          WRANGLER_SEND_METRICS: 'false'
+      - id: lager
+        run: echo "privat=$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/upload-pages-artifact@v5
+        if: steps.lager.outputs.privat != 'true'
         with: { path: site }
   deploy:
     needs: build
+    if: needs.build.outputs.privat != 'true'
     runs-on: ubuntu-latest
     permissions:
       pages: write

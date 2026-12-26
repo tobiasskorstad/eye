@@ -99,4 +99,22 @@ await fs.writeFile(path.join(out, '.nojekyll'), '');
 await fs.writeFile(path.join(out, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
 await fs.mkdir(path.join(out, '.well-known'), { recursive: true });
 await fs.writeFile(path.join(out, '.well-known/security.txt'), `Contact: ${kontakt.epost ? 'mailto:' + kontakt.epost : SITE + '/#ansvar'}\nPreferred-Languages: no, en\nExpires: 2027-12-31T23:00:00.000Z\n`);
+// Cloudflare Pages: 404-side (ellers svarer alle ukjente adresser med forsiden) og sikkerhetshoder som ikke kan settes i HTML-en
+await fs.writeFile(path.join(out, '404.html'), `<!DOCTYPE html>
+<html lang="nb"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${CSP}"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Fant ikke siden | Maktkartet</title><link rel="stylesheet" href="${SITE}/${cssName}"></head>
+<body class="static"><main><h1>Vi fant ikke siden</h1><p class="lede">Adressen er feil, eller siden er flyttet.</p><p><a class="btn" href="${SITE}/">Til forsiden</a> <a href="${SITE}/alle/">Alle sider</a></p></main></body></html>\n`);
+await fs.writeFile(path.join(out, '_headers'), `/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Strict-Transport-Security: max-age=31536000
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+/${cssName}
+  Cache-Control: public, max-age=31536000, immutable
+/${jsName}
+  Cache-Control: public, max-age=31536000, immutable
+`);
 console.log('skrev', out, `(${stat.antall} statiske sider, ${eks.filer.length} CSV-filer, ${eks.rss} hendelser i RSS)`);
