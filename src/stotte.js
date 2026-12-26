@@ -12,7 +12,7 @@ allowHosts([config.stotteUrl]);
 const DAY = 864e5, VERSJON = 1;
 /** Støtten er av ulikt slag og kan ikke legges sammen: et tilskudd er penger, en garanti er bare et løfte. */
 export const GRUPPER = ['tilskudd', 'skatt', 'garanti', 'annet'];
-const gruppe = s => (/^tilskudd|rentesubsid/i.test(s) ? 0 : /skatte|avgift/i.test(s) ? 1 : /garanti/i.test(s) ? 2 : 3);
+const gruppe = s => (/^(?:tilskudd|rentesubsid)/i.test(s) ? 0 : /skatte|avgift/i.test(s) ? 1 : /garanti/i.test(s) ? 2 : 3);
 
 /** «"a";"b"» → ['a', 'b']. Alle felt i filen har anførselstegn. */
 export function felt(l) { const s = l.replace(/\r$/, '').trim(); return s.length < 2 ? [] : s.slice(1, -1).split('";"').map(x => x.replace(/""/g, '"').trim()); }
