@@ -49,6 +49,7 @@ export function pickIssuers({ insider = [], flagging = [], reports = [] }) {
   return [...eq.values()].filter(e => e.marked).map(e => ({ tick: e.tick, navn: e.navn, marked: e.marked, rapport: latest.get(e.tick)?.messageId || null }));
 }
 
+const WD_V = 2; // øk når parseWikidata endres, så listen hentes på nytt med en gang
 const webPoeng = u => { let h = ''; try { h = new URL(u).hostname; } catch { return 0; } return (/\.no$/.test(h) ? 300 : /\.com$/.test(h) ? 200 : 100) - h.length; };
 
 /** Wikidata: selskaper notert på Oslo Børs eller Euronext Growth Oslo, med nettsted, stiftelsesår, bransje og org.nr. */
@@ -93,7 +94,7 @@ export async function fetchListed({ warnings = [], maxAbout = 120 } = {}) {
     if (liste.length && liste.length >= (cache.liste?.length || 0) * 0.6) Object.assign(cache, { t: now, liste });
     else warnings.push(`Børslisten ga bare ${liste.length} selskaper – bruker forrige`);
   }
-  try { if (!cache.wd || now - cache.wdT > 7 * DAY) { cache.wd = await fetchWikidataListed(); cache.wdT = now; } }
+  try { if (!cache.wd || cache.wdV !== WD_V || now - cache.wdT > 7 * DAY) { Object.assign(cache, { wd: await fetchWikidataListed(), wdT: now, wdV: WD_V }); } }
   catch (e) { warnings.push('Wikidata (børsselskaper) feilet: ' + e.message); }
   cache.om ||= {};
   let n = 0;

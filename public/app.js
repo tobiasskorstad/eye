@@ -2149,6 +2149,15 @@ const tradeBlock = list => {
   ${list.length > 5 ? `<details class="more"><summary>Vis alle ${list.length} handler</summary>${tradeTable(list)}</details>` : tradeTable(list)}`;
 };
 
+// Registerteksten på egne linjer der registeret selv har linjeskift (posisjoner i br), eller stjerner foran hvert punkt.
+function regTekst(t, br) {
+  const p = []; let i = 0;
+  for (const n of br || []) if (n > i) { p.push(t.slice(i, n)); i = n; }
+  p.push(t.slice(i));
+  const l = p.flatMap(x => /^[*•]\s/.test(x) ? x.split(/\s(?=[*•]\s)/) : [x]).map(x => x.replace(/^[-–•*·]\s*(?=\S)/, '').trim()).filter(Boolean);
+  return l.length > 1 ? `<ul class="rl">${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : esc(l[0] || '');
+}
+
 function renderRep(r) {
   const rg = r.reg, paras = PARA_ORDER.filter(k => rg[k]), g = govs.find(x => x.id === r.id);
   const coRows = [...r.cos].sort((a, b) => (b.roles?.[r.id] ? 1 : 0) - (a.roles?.[r.id] ? 1 : 0) || b.ans - a.ans).map(c => {
@@ -2169,7 +2178,7 @@ function renderRep(r) {
   <p class="meta">Selskapene representanten har oppgitt i interesseregisteret. Rolle hentes fra Brønnøysundregistrene. Eierandel leses automatisk fra § 9 i interesseregisteret – sjekk teksten under «Interesseregisteret».</p>`), pl(r.cos.length, 'selskap', 'selskaper')) : '',
     r.trades.length ? su(sec('s-tr', 'Aksjehandler', tradeBlock(r.trades)), pl(r.trades.length, 'handel', 'handler')) : '',
     safe(() => arBlock(r.id)),
-    su(sec('s-reg', 'Interesseregisteret' + term('interesseregister'), `${rg.ingen ? '<p>Har ingen registreringspliktige interesser.</p>' : paras.length ? `<dl class="facts reg">${paras.map(k => `<dt>§ ${k} ${PARA[k] || ''}</dt><dd>${esc(rg[k])}</dd>`).join('')}</dl>` : `<p class="empty">Ingen oppføringer.</p>`}
+    su(sec('s-reg', 'Interesseregisteret' + term('interesseregister'), `${rg.ingen ? '<p>Har ingen registreringspliktige interesser.</p>' : paras.length ? `<dl class="facts reg">${paras.map(k => `<dt>§ ${k} ${PARA[k] || ''}</dt><dd>${regTekst(rg[k], r.regBr?.[k])}</dd>`).join('')}</dl>` : `<p class="empty">Ingen oppføringer.</p>`}
   <p class="meta">Ordrett fra Stortingets register, ajourført ${date(D.regDato, true)}.</p>`), rg.ingen ? 'ingen' : paras.length ? pl(paras.length, 'punkt', 'punkter') : ''),
     netBlock(personNet({ navn: r.navn, parti: r.parti, cos: r.cos, trades: r.trades, id: r.id })))}
   ${gr('Bakgrunn og arbeid',
@@ -2298,7 +2307,7 @@ function renderMinister(g) {
   ${gr('Penger og verv',
     g.trades.length ? su(sec('s-tr', 'Aksjehandler', tradeBlock(g.trades)), pl(g.trades.length, 'handel', 'handler')) : '',
     safe(() => arBlock(g.id)),
-    su(sec('s-reg', 'Interesseregisteret' + term('interesseregister'), !reg ? '<p class="empty">Står ikke i registeret ennå.</p>' : reg.ingen ? '<p>Har ingen registreringspliktige interesser.</p>' : paras.length ? `<dl class="facts reg">${paras.map(k => `<dt>§ ${k} ${PARA[k] || ''}</dt><dd>${esc(reg[k])}</dd>`).join('')}</dl><p class="meta">Ordrett fra regjeringsdelen av Stortingets register, ajourført ${date(D.regDato, true)}.</p>` : '<p class="empty">Ingen oppføringer.</p>'), reg?.ingen ? 'ingen' : paras.length ? pl(paras.length, 'punkt', 'punkter') : ''),
+    su(sec('s-reg', 'Interesseregisteret' + term('interesseregister'), !reg ? '<p class="empty">Står ikke i registeret ennå.</p>' : reg.ingen ? '<p>Har ingen registreringspliktige interesser.</p>' : paras.length ? `<dl class="facts reg">${paras.map(k => `<dt>§ ${k} ${PARA[k] || ''}</dt><dd>${regTekst(reg[k], g.regBr?.[k])}</dd>`).join('')}</dl><p class="meta">Ordrett fra regjeringsdelen av Stortingets register, ajourført ${date(D.regDato, true)}.</p>` : '<p class="empty">Ingen oppføringer.</p>'), reg?.ingen ? 'ingen' : paras.length ? pl(paras.length, 'punkt', 'punkter') : ''),
     netBlock(personNet({ navn: g.navn, parti: g.parti, cos: r?.cos || [], trades: g.trades, id: g.id })))}
   ${gr('Møter og bakgrunn',
     safe(() => ministerMoter(g)),

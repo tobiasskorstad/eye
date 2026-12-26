@@ -61,6 +61,20 @@ export function parseRegisterSections(raw) {
   return out.length >= 100 ? out : parseRegister(raw).map(e => ({ ...e, seksjon: 'rep' }));
 }
 
+// Registeret setter hver opplysning på egen linje, men lange linjer brytes også. Dette skiller de to: et linjeskift
+// er ment når neste linje starter med listetegn, når forrige linje er avsluttet, eller når det var god plass igjen.
+const MERKE = /^[-–•*·]\s*(?=\S)/, STOR = /^[A-ZÆØÅ0-9«"]/, FORK = /(^|[\s(])(nr|gnr|bnr|brn|orgnr|kl|ca|pr|mv|m\.v|f\.eks|dr|st|jf|evt|inkl|mill)\.$/i;
+export function linjebrudd(linjer, bredde = 75) {
+  const merket = linjer.filter(l => MERKE.test(l)).length > 1, brudd = [];
+  let pos = 0;
+  linjer.forEach((l, i) => {
+    const f = linjer[i - 1];
+    if (i && (merket ? MERKE.test(l) : STOR.test(l) && !FORK.test(f) && (/[.;:)!?]$/.test(f) || f.length + 1 + l.split(' ')[0].length < bredde * 0.7))) brudd.push(pos);
+    pos += l.length + 1;
+  });
+  return brudd;
+}
+
 export function parseRegister(raw) {
   let R = raw
     .replace(/^\d+\s+Ajourført pr\.[^\n]*\n/gm, '')
@@ -74,15 +88,19 @@ export function parseRegister(raw) {
   const heads = [...R.matchAll(HEAD)];
   return heads.map((m, i) => {
     const body = R.slice(m.index + m[0].length, i + 1 < heads.length ? heads[i + 1].index : R.length).trim();
-    const secs = {};
+    const secs = {}, brudd = {};
     for (const part of body.split(/(?=^§\s?\d+\s?a?\s)/m)) {
       const mm = part.match(/^§\s?(\d+\s?a?)\s/);
       const text = part.replace(/^§\s?\d+\s?a?\s+/, '').replace(/\s*\n\s*/g, ' ').trim();
       if (!mm) { if (text) secs.x = (secs.x ? secs.x + ' ' : '') + text; continue; }
-      const k = mm[1].replace(/\s/g, '');
-      secs[k] = (secs[k] ? secs[k] + ' ' : '') + text.replace(LABEL, '').trim();
+      const k = mm[1].replace(/\s/g, ''), ren = text.replace(LABEL, '').trim(), foer = secs[k] ? secs[k].length + 1 : 0;
+      const linjer = part.replace(/^§\s?\d+\s?a?\s+/, '').split('\n').map(l => l.trim()).filter(Boolean);
+      if (linjer.length) linjer[0] = linjer[0].replace(LABEL, '').trim();
+      if (!linjer[0]) linjer.shift();
+      if (linjer.join(' ') === ren) (brudd[k] ||= []).push(...(foer ? [foer] : []), ...linjebrudd(linjer).map(n => n + foer));
+      secs[k] = (secs[k] ? secs[k] + ' ' : '') + ren;
     }
-    return { etternavn: m[1].trim(), fornavn: m[2].trim(), parti: m[3] || m[5], fylke: (m[4] || '').trim(), secs };
+    return { etternavn: m[1].trim(), fornavn: m[2].trim(), parti: m[3] || m[5], fylke: (m[4] || '').trim(), secs, brudd };
   });
 }
 
@@ -108,6 +126,24 @@ export function publicEntry(p) {
     if (t) out[k] = t;
   }
   return out;
+}
+
+/** Hvor i teksten fra publicEntry registeret starter på ny linje: { paragraf: [posisjon, …] }. Teksten selv endres ikke. */
+export function publicBreaks(p) {
+  const e = publicEntry(p), out = {};
+  for (const [k, l] of Object.entries(p?.brudd || {})) {
+    const b = typeof e[k] === 'string' && p.secs[k].startsWith(e[k]) ? [...new Set(l)].filter(n => n > 0 && n < e[k].length) : [];
+    if (b.length) out[k] = b;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** Deler registerteksten i enkeltopplysninger etter linjeskiftene. Samme regel som regTekst i public/app.js. */
+export function registerDeler(t, br) {
+  const p = []; let i = 0;
+  for (const n of br || []) if (n > i) { p.push(t.slice(i, n)); i = n; }
+  p.push(t.slice(i));
+  return p.flatMap(x => /^[*•]\s/.test(x) ? x.split(/\s(?=[*•]\s)/) : [x]).map(x => x.replace(/^[-–•*·]\s*(?=\S)/, '').trim()).filter(Boolean);
 }
 
 /** Leser tabellen over enkelttransaksjoner i aksjer. */
