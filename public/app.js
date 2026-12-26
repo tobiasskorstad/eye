@@ -377,7 +377,7 @@ function route() {
 /** Kontaktadressen (content/kontakt.json), eller null. */
 const epost = () => /^[^@\s<>"]+@[\w.-]+\.[a-z]{2,}$/i.test(D?.kontakt?.epost || '') ? D.kontakt.epost : null;
 /** «Meld feil»: ferdig utfylt e-post om siden du står på. Uten kontaktadresse går lenken til Ansvar og retting. */
-const meldLenke = (side, url) => epost() ? `mailto:${encodeURIComponent(epost()).replace('%40', '@')}?subject=${encodeURIComponent('Feil på Maktkartet: ' + (side || 'forsiden'))}&body=${encodeURIComponent(`Side: ${url || location.href}\n\nHva er feil, og hva burde det stått?\n\n\nKilde, hvis du har en:\n`)}` : '#ansvar';
+const meldLenke = (side, url) => epost() ? `mailto:${epost().split('@').map(encodeURIComponent).join('@')}?subject=${encodeURIComponent('Feil på Maktkartet: ' + (side || 'forsiden'))}&body=${encodeURIComponent(`Side: ${url || location.href}\n\nHva er feil, og hva burde det stått?\n\n\nKilde, hvis du har en:\n`)}` : '#ansvar';
 /** Fast adresse til den statiske siden for det du ser på (for deling og søkemotorer). */
 function shareUrl(h = location.hash) { const p = D?.lenker?.[decodeURIComponent(h)]; return p ? `${D.site || location.origin + location.pathname.replace(/[^/]*$/, '')}/${p}`.replace(/([^:])\/\//g, '$1/') : null; }
 
