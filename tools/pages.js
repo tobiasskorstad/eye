@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import { buildStatic } from './seo.js';
 import { buildExports } from './eksport.js';
 import { frister, lagIcs } from '../src/paavirkning.js';
+import { delt } from '../src/stotte.js';
 
 const root = new URL('..', import.meta.url).pathname;
 const [dataFile = path.join(root, 'data/eye.json'), out = path.join(root, 'site')] = process.argv.slice(2);
@@ -52,7 +53,7 @@ for (const f of await fs.readdir(path.join(root, 'public/fonts')).catch(() => []
 // Én vanlig HTML-side per politiker, parti, selskap og dommer, så søkemotorer finner dem og lenker kan deles
 const stat = await buildStatic({ data, out, site: SITE, csp: CSP, cssName, favicon, kontakt });
 // Store tilleggsdata lastes bare når de trengs: full biografi (åpnes på profilsider)
-const { bio = {}, dommere = null, oljefondet = null, radar = null, aksjonaer = null, arkiv = null, paavirkning = null, ...lean } = data;
+const { bio = {}, dommere = null, oljefondet = null, radar = null, aksjonaer = null, arkiv = null, paavirkning = null, stotte = null, ...lean } = data;
 if (dommere) lean.dommereAntall = dommere.liste?.length || 0;
 // Aksjonærregisteret er stort: egen fil som hentes i bakgrunnen, bare oppsummeringen ligger i data.json
 if (aksjonaer?.personer) lean.aksjonaerMeta = { hentet: aksjonaer.hentet, aar: aksjonaer.aar, grupper: aksjonaer.grupper, antall: Object.keys(aksjonaer.personer).length };
@@ -67,6 +68,13 @@ const kalFil = ki => 'kalender/' + String(ki).toLowerCase().replace(/æ/g, 'ae')
 await fs.writeFile(path.join(out, 'kalender/alle.ics'), lagIcs(FR, { navn: 'Stortinget: høringer og frister', hentet: paavirkning?.hentet }));
 for (const [ki, k] of komiteer) await fs.writeFile(path.join(out, kalFil(ki)), lagIcs(FR.filter(f => f.h.ki === ki), { navn: `${k}: høringer og frister`, hentet: paavirkning.hentet }));
 if (paavirkning) lean.paavInfo = { hentet: paavirkning.hentet, horinger: paavirkning.horinger.length, org: paavirkning.org.length, kalender: Object.fromEntries([...komiteer].map(([ki]) => [ki, kalFil(ki)])) };
+// Støtteregisteret: oversikten i én fil, og radene per selskap i hundre små filer etter de to siste sifrene i org.nr.
+if (stotte?.mott?.length) {
+  await fs.writeFile(path.join(out, 'stotte.json'), JSON.stringify(stotte));
+  const biter = await delt(path.dirname(path.resolve(dataFile))); await fs.mkdir(path.join(out, 'stotte'), { recursive: true });
+  for (const [k, v] of Object.entries(biter || {})) if (/^\d{2}$/.test(k)) await fs.writeFile(path.join(out, 'stotte', k + '.json'), JSON.stringify(v));
+  lean.stotteInfo = { hentet: stotte.hentet, n: stotte.n, mottakere: stotte.mottakere, biter: biter ? 1 : 0 };
+}
 lean.lenker = stat.lenker; lean.kontakt = kontakt; lean.site = SITE;
 // Åpne data (CSV) og RSS med siste hendelser
 const eks = await buildExports({ data, out, site: SITE, lenker: stat.lenker });

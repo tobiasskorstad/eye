@@ -11,7 +11,7 @@ const base = `http://127.0.0.1:${mock.address().port}`;
 const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'eye-'));
 Object.assign(process.env, {
   STORTINGET_API: `${base}/st`, REGISTER_PAGE: `${base}/web/register/`, BRREG_API: `${base}/br`,
-  DATA_DIR: dataDir + '/', NEWS_FEEDS: `${base}/rss`, FAKTISK_URL: `${base}/faktisk`, FAKTISK_FRONT: `${base}/faktisk-forside`, WIKI_NO: `${base}/wiki/no`, WIKI_EN: `${base}/wiki/en`, WIKI_SV: `${base}/wiki/sv`, WIKI_DA: `${base}/wiki/da`, WIKIDATA_API: `${base}/wd`, COMMONS_FILE: `${base}/commons/`, WIKI_UPLOAD: `${base}/wiki/upload/`, OSLOBORS_API: `${base}/ob`, BRREG_REGNSKAP: `${base}/rr`, SSB_API: `${base}/ssb`, NB_API: `${base}/nb`, POLL_URL: `${base}/poll`, PARTIFIN_URL: `${base}/pf`, FDIR_AQUA: `${base}/aqua`, FDIR_VESSEL: `${base}/vessel`, SSR_API: `${base}/ssr`, DOMMER_API: `${base}/dom`, NBIM_URL: `${base}/nbim`, FTF_URL: `${base}/ftf`, WIKIDATA_URL: `${base}/wikidata`, STORTINGET_DELAY_MS: '0', WIKIDATA_DELAY_MS: '0', DELAY_MS: '0', CONCURRENCY: '8', REFRESH_HOUR: '-1',
+  DATA_DIR: dataDir + '/', NEWS_FEEDS: `${base}/rss`, FAKTISK_URL: `${base}/faktisk`, FAKTISK_FRONT: `${base}/faktisk-forside`, WIKI_NO: `${base}/wiki/no`, WIKI_EN: `${base}/wiki/en`, WIKI_SV: `${base}/wiki/sv`, WIKI_DA: `${base}/wiki/da`, WIKIDATA_API: `${base}/wd`, COMMONS_FILE: `${base}/commons/`, WIKI_UPLOAD: `${base}/wiki/upload/`, OSLOBORS_API: `${base}/ob`, BRREG_REGNSKAP: `${base}/rr`, SSB_API: `${base}/ssb`, NB_API: `${base}/nb`, POLL_URL: `${base}/poll`, PARTIFIN_URL: `${base}/pf`, FDIR_AQUA: `${base}/aqua`, STOTTE_URL: `${base}/stotte`, SOKKEL_URL: `${base}/sokkel`, FDIR_VESSEL: `${base}/vessel`, SSR_API: `${base}/ssr`, DOMMER_API: `${base}/dom`, NBIM_URL: `${base}/nbim`, FTF_URL: `${base}/ftf`, WIKIDATA_URL: `${base}/wikidata`, STORTINGET_DELAY_MS: '0', WIKIDATA_DELAY_MS: '0', DELAY_MS: '0', CONCURRENCY: '8', REFRESH_HOUR: '-1',
 });
 const { buildData } = await import('../src/build.js');
 
@@ -106,6 +106,11 @@ test('profiler: offisielle bilder, kontrollert Wikipedia-omtale uten fødselsdat
   assert.equal(pub.fiskeri.fartoy.eiere.length, 1, 'fartøy eid av privatpersoner tas ikke med');
   assert.ok(!JSON.stringify(pub.fiskeri).includes('Ola Fisker'));
   assert.equal(pub.short.liste[0].pst, 0.8);
+  // støtte fra det offentlige og eierne på sokkelen
+  assert.deepEqual(pub.stotte.mott.map(r => [r[1], r[2], pub.stotte.giver[r[8]]?.[0]]), [['Equinor ASA', 2329800, 'Enova SF'], ['Smite AS', 3000, 'Innovasjon Norge'], ['Oslo "Nye" Teater AS', 0, undefined]]);
+  assert.equal(pub.stotte.hva[0][0], 'Fullskala innovativ energi- og klimateknologi');
+  assert.ok(!/hemmelig/i.test(JSON.stringify(pub.stotte) + await fs.readFile(path.join(dataDir, 'stotte-cache.json'), 'utf8')), 'privatpersoner og enkeltpersonforetak lagres ikke');
+  assert.deepEqual(pub.sokkel.selskaper.map(c => c.navn), ['Petoro AS', 'Equinor Energy AS']); assert.equal(pub.sokkel.felt[0].navn, 'Troll');
   // dommernes sidegjøremål: investeringer med org.nr., men ikke navn på private parter
   const dom = pub.dommere.liste[0];
   assert.deepEqual([dom.navn, dom.tittel, dom.domstol, dom.inv[0].nr], ['Kari Dommer', 'tingrettsdommer', 'Oslo tingrett', '923609016']);

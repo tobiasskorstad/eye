@@ -15,6 +15,8 @@ import { buildRadar } from './radar.js';
 import { fetchHearings } from './horinger.js';
 import { fetchPaavirkning, hentHoringsliste } from './paavirkning.js';
 import { fetchFiskeri } from './fiskeri.js';
+import { fetchStotte } from './stotte.js';
+import { fetchSokkel } from './sokkel.js';
 import { fetchShort } from './short.js';
 import { fetchJudges } from './dommere.js';
 import { fetchFund } from './oljefondet.js';
@@ -364,12 +366,22 @@ export async function buildData() {
     paavirkning = await fetchPaavirkning(sessions, { liste: horingsliste, kjent, givere: (partifin?.givere || []).filter(g => !g.privat).map(g => g.navn), warnings, log });
   } catch (e) { warnings.push('Høringer og frister feilet: ' + e.message + (paavirkning ? ' – viser forrige' : '')); }
 
+  // 6h. Støtte fra det offentlige til bedrifter, og hvem som eier olje- og gassfeltene
+  let stotte = previous?.stotte || null, sokkel = previous?.sokkel || null;
+  try { sokkel = await fetchSokkel({ log }); } catch (e) { warnings.push('Sokkeldirektoratet feilet: ' + e.message + (sokkel ? ' – viser forrige' : '')); }
+  try {
+    const kjent = new Map(), ta = (nr, navn) => { const k = String(nr || '').replace(/\s/g, ''); if (/^\d{9}$/.test(k) && navn && !kjent.has(k)) kjent.set(k, navn); };
+    for (const a of Object.values(aksjer)) ta(a.nr, a.navn); for (const s of staten?.eierskap?.selskaper || []) ta(s.nr, s.navn); for (const c of cos || []) if (c.form !== 'ENK') ta(c.nr, c.navn);
+    for (const h of fiskeri?.havbruk?.eiere || []) ta(h.nr, h.navn); for (const c of sokkel?.selskaper || []) ta(c.nr, c.navn);
+    stotte = await fetchStotte({ kjent, log });
+  } catch (e) { warnings.push('Støtteregisteret feilet: ' + e.message + (stotte ? ' – viser forrige' : '')); }
+
   // 7. Lagre: offentlig fil uten fødselsdatoer; intern fil for live-matching
   const internal = { reps: reps.map(r => ({ id: r.id, navn: r.navn, parti: r.parti, etternavn: r.etternavn, fodselsdato: r.fodselsdato })) };
   const pub = {
     hentet: new Date().toISOString(), regDato, regUrl, sessions, parti, kom,
     reps: reps.map(({ fodselsdato, fornavn, etternavn, ...r }) => r),
-    trades, tidligere, forrige, aksjonaer, radar, arkiv, paavirkning, cos, pep, innside, flagging, aksjer, borsledelse, storeSelskaper, regnskap, profiler, partier, stemmer, lofter, faktasjekk, tall, dummies, partifin, fiskeri, short, dommere, oljefondet, statsbudsjett, budsjettForklart, staten, medier, kopier, bio, godtgjoring, warnings, byggetid: Math.round((Date.now() - t0) / 1000),
+    trades, tidligere, forrige, aksjonaer, radar, arkiv, paavirkning, stotte, sokkel, cos, pep, innside, flagging, aksjer, borsledelse, storeSelskaper, regnskap, profiler, partier, stemmer, lofter, faktasjekk, tall, dummies, partifin, fiskeri, short, dommere, oljefondet, statsbudsjett, budsjettForklart, staten, medier, kopier, bio, godtgjoring, warnings, byggetid: Math.round((Date.now() - t0) / 1000),
   };
   for (const f of kontroller(pub, previous)) { warnings.push('Kontroll: ' + f); log('KONTROLL', f); }
   pub.endringer = merge(previous?.endringer, diff(previous, pub));

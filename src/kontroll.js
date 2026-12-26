@@ -18,6 +18,8 @@ const LISTER = [
   ['faktasjekk.sjekker', 'Faktasjekker', x => [x.u]],
   ['medier.aviser', 'Aviser', x => [x.navn]],
   ['short.liste', 'Shortsalg', x => [x.isin]],
+  ['stotte.mott', 'Støtteregisteret', x => [x[0]]],
+  ['sokkel.felt', 'Olje- og gassfelt', x => [x.id]],
 ];
 const hent = (o, sti) => sti.split('.').reduce((a, k) => a?.[k], o);
 const RART = /\bundefined\b|\[object |\bNaN\b|&(?:amp|nbsp|quot|#\d+);|\uFFFD|Ã[¥¸¦]/;
@@ -56,6 +58,7 @@ export function kontroller(pub, forrige, naa = Date.now()) {
   }
   // 7. Registre som ikke er lest ferdig
   const J = pub.dommere; if (J?.liste?.length && J.lest < J.liste.length) ut.push(`Dommere: ${J.lest} av ${J.liste.length} er lest inn`);
+  const feil = (pub.sokkel?.felt || []).filter(f => Math.abs(f.e.reduce((a, [, p]) => a + p, 0) - 100) > 0.5).length; if (feil) ut.push(`Olje- og gassfelt: eierandelene i ${feil} felt summerer ikke til 100 prosent`);
   // 8. Tekst som ikke er ment for lesere, i hver del av dataene
   for (const [del, verdi] of Object.entries(pub)) {
     if (del === 'warnings') continue;

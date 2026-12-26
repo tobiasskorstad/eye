@@ -36,6 +36,8 @@ export const config = {
   nbApi: env.NB_API || 'https://data.norges-bank.no/api',
   fdirAqua: env.FDIR_AQUA || 'https://api.fiskeridir.no/pub-aqua',
   fdirVessel: env.FDIR_VESSEL || 'https://api.fiskeridir.no/vessel-api',
+  stotteUrl: env.STOTTE_URL || 'https://stotte.brreg.no',
+  sokkelUrl: env.SOKKEL_URL || 'https://factmaps.sodir.no/api/rest/services/DataService/Data/MapServer',
   ftfUrl: env.FTF_URL || 'https://www.folketrygdfondet.no',
   nbimUrl: env.NBIM_URL || 'https://www.nbim.no',
   dommerApi: env.DOMMER_API || 'https://sidegjoremal.domstol.no',
