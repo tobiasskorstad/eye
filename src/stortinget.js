@@ -17,6 +17,14 @@ export function isoDateOslo(d) {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Oslo' }).format(d);
 }
 
+/** Fødselsdatoen slik Stortinget har skrevet den. Kilden regner med sommertid også i år da Norge ikke hadde det (1966–79 og
+ *  høsten i flere andre år), så tidssonen i selve verdien må brukes. Ellers blir datoen en dag feil, og personen kjennes ikke igjen i Enhetsregisteret. */
+export function fodselsdatoIso(s) {
+  const m = /(-?\d+)(?:([+-])(\d{2})(\d{2}))?/.exec(String(s || '')); if (!m) return '';
+  const skift = m[2] ? (m[2] === '-' ? -1 : 1) * (Number(m[3]) * 60 + Number(m[4])) * 6e4 : 2 * 36e5; // uten sone: midnatt norsk tid er 22 eller 23 i UTC
+  return new Date(Number(m[1]) + skift).toISOString().slice(0, 10);
+}
+
 const QTYPES = [['skriftligesporsmal', 'S'], ['sporretimesporsmal', 'M'], ['interpellasjoner', 'I']];
 
 export async function fetchRepresentatives() {
@@ -33,8 +41,8 @@ export function formerReps(list, currentIds = new Set()) {
   const out = new Map();
   for (const r of list) {
     if (!r?.id || currentIds.has(r.id) || out.has(r.id)) continue;
-    const born = parseMsDate(r.foedselsdato);
-    out.set(r.id, { id: r.id, navn: `${r.fornavn} ${r.etternavn}`.replace(/\s+/g, ' ').trim(), parti: r.parti?.id || '', fylke: r.fylke?.navn || '', ...(born ? { fodt: Number(isoDateOslo(born).slice(0, 4)) } : {}) });
+    const fodselsdato = fodselsdatoIso(r.foedselsdato);
+    out.set(r.id, { id: r.id, navn: `${r.fornavn} ${r.etternavn}`.replace(/\s+/g, ' ').trim(), parti: r.parti?.id || '', fylke: r.fylke?.navn || '', ...(fodselsdato ? { fodt: Number(fodselsdato.slice(0, 4)) } : {}) });
   }
   return [...out.values()].sort((a, b) => a.navn.localeCompare(b.navn, 'nb'));
 }
@@ -112,7 +120,7 @@ export function buildReps(list, bios, questions) {
     const counts = {};
     for (const q of mine) if (q.til) counts[q.til] = (counts[q.til] || 0) + 1;
     const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([til, n]) => ({ til, n }));
-    const born = parseMsDate(r.foedselsdato);
+    const fodselsdato = fodselsdatoIso(r.foedselsdato);
     const s = mine[0];
     return {
       id: r.id,
@@ -120,8 +128,8 @@ export function buildReps(list, bios, questions) {
       fornavn: r.fornavn, etternavn: r.etternavn,
       parti: r.parti.id, fylke: r.fylke?.navn || '',
       kom: (r.komiteer_liste || []).map(k => k.id),
-      fodt: born ? Number(isoDateOslo(born).slice(0, 4)) : 0,
-      fodselsdato: isoDateOslo(born), // brukes kun til matching mot Brreg, fjernes før publisering
+      fodt: fodselsdato ? Number(fodselsdato.slice(0, 4)) : 0,
+      fodselsdato, // brukes kun til matching mot Brreg, fjernes før publisering
       vara: !!r.vara_representant,
       ...bioFields(bios[r.id]),
       q: mine.length, top,

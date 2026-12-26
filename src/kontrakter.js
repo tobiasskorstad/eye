@@ -6,53 +6,90 @@ import path from 'node:path';
 import { config } from './config.js';
 import { getJson, allowHosts } from './http.js';
 import { erSelskap, pent } from './stotte.js';
+import { decode } from './news.js';
+import { FORNAVN } from './paavirkning.js';
 
 allowHosts([config.tedUrl]);
-const DAY = 864e5, VERSJON = 1, FRA = '20240101', TYPER = 'can-standard can-social can-desg can-tran';
+const DAY = 864e5, VERSJON = 2, FRA = '20240101', TYPER = 'can-standard can-social can-desg can-tran';
 const FELT = ['publication-number', 'publication-date', 'title-proc', 'buyer-name', 'buyer-identifier', 'winner-name', 'winner-identifier', 'result-value-notice', 'result-value-cur-notice', 'total-value', 'total-value-cur', 'contract-conclusion-date', 'framework-agreement-lot'];
+/** Andre beløp i samme kunngjøring: rammens tak, anslaget og tilbudene. De brukes til å avsløre tall med for mange nuller. */
+const KONTROLL = ['BT-271-Procedure', 'BT-271-Lot', 'estimated-value-proc', 'estimated-value-lot', 'tender-value'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 /** Flerspråklige felt: { nor: [...], eng: [...] }. Norsk først. */
 const sprak = x => { if (x == null) return []; if (typeof x === 'string') return [x]; if (Array.isArray(x)) return x.flatMap(sprak); for (const k of ['nor', 'nob', 'nno', 'eng']) if (x[k]?.length) return [].concat(x[k]); return [].concat(Object.values(x)[0] || []); };
-const orgnr = s => { const m = String(s || '').replace(/[\s.]/g, '').match(/(?:^|\D)(\d{9})(?:\D|$)/); return m ? m[1] : ''; };
-const rydd = s => String(s || '').replace(/\s+/g, ' ').trim();
-const navnPent = s => { const t = rydd(s); return t.length > 5 && t === t.toUpperCase() ? pent(t) : t; };
+/** Norsk organisasjonsnummer med riktig kontrollsiffer, ellers ''. Utenlandske registernumre kan også ha ni siffer. */
+export const orgnr = s => {
+  const nr = (String(s || '').replace(/[\s.]/g, '').match(/(?:^|\D)([89]\d{8})(?:\D|$)/) || [])[1]; if (!nr) return '';
+  const r = 11 - [3, 2, 7, 6, 5, 4, 3, 2].reduce((a, v, i) => a + v * +nr[i], 0) % 11; return (r === 11 ? 0 : r) === +nr[8] ? nr : '';
+};
+const rydd = s => decode(String(s || '')).replace(/\s+/g, ' ').trim();
+const FORM = 'AS|ASA|A\\/S|SA|SF|HF|RHF|KF|IKS|NUF|DA|ANS';
+/** «Atea AS (Hovedenhet)», «NCC Norge AS (Building)» og «X AS avd. Oslo» er samme selskap som «Atea AS», «NCC Norge AS» og «X AS». Kontaktpersoner etter «v/» fjernes. */
+export const levNavn = s => {
+  const t = rydd(s).replace(/\s*[([]?\s*hovedenhet(en)?\s*[)\]]?\s*$/i, '');
+  const m = new RegExp(`^(.+?\\s(?:${FORM}))(?:\\s*\\(.*\\)|[\\s,–-]+(?:avd|avdeling|filial|hovedkontor|region|distrikt|att|att:)(?![\\p{L}]).*|[\\s,–-]+v\\s?[/.].*)$`, 'iu').exec(t);
+  return (m ? m[1] : t).replace(/\s(as|asa)$/i, x => x.toUpperCase());
+};
+/** «Oslo kommune v/ Velferdsetaten» beholdes, men en kontaktperson etter «v/» fjernes. */
+const kjoperNavn = s => { const t = rydd(s), m = /^(.*?)[\s,]+(?:v\s?\/|att\.?:?)\s*(\p{L}+)/iu.exec(t); return m && FORNAVN.has(m[2].toLowerCase()) ? m[1] : t; };
+/** Samme navn med ulik skrivemåte får samme nøkkel. Selskaper i Norge kan ikke ha helt like navn. */
+const nokkel = s => s.toLowerCase().replace(/[éèê]/g, 'e').replace(/ü/g, 'u').replace(/[^\p{L}\d]/gu, '');
+const pentNavn = t => t.length > 5 && t === t.toUpperCase() ? pent(t) : t;
 const MAKS = 3e10; // større enn dette er nesten alltid feil tall fra oppdragsgiveren
+const tall = v => [].concat(v ?? []).map(Number).filter(x => x >= 1000), sum = L => L.reduce((a, x) => a + x, 0);
+/** Er beløpet troverdig? Et tall som er fem ganger høyere enn alle andre beløp i samme kunngjøring, er nesten alltid en skrivefeil.
+ *  Milliardbeløp uten noe annet tall å sammenligne med, regnes også som usikre. */
+export function usikkert(b, n) {
+  if (!b) return false;
+  const R = [Math.max(0, ...tall(n['BT-271-Procedure'])), sum(tall(n['BT-271-Lot'])), Math.max(0, ...tall(n['estimated-value-proc'])), sum(tall(n['estimated-value-lot'])), sum(tall(n['tender-value']))].filter(x => x > 0);
+  return R.length ? b > 5 * Math.max(...R) || b * 200 < Math.min(...R) : b >= 1e9;
+}
 
 /** Én kunngjøring, slik nettsiden trenger den. null når ingen vinner er oppgitt. */
 export function kompakt(n) {
   const id = String(n['publication-number'] || ''); if (!/^\d+-\d{4}$/.test(id)) return null;
-  const vn = sprak(n['winner-name']).map(rydd), vi = [].concat(n['winner-identifier'] || []).map(orgnr), par = vn.length === vi.length, V = new Map(); let skjult = 0;
-  vn.forEach((navn, i) => { if (!navn) return; const nr = par ? vi[i] : ''; if (!erSelskap(navn)) { skjult++; return; } const k = navn.toLowerCase().replace(/[^\p{L}\d]/gu, ''); if (!V.has(k)) V.set(k, [nr, navnPent(navn)]); });
-  // Samme org.nr. med ulik skrivemåte er samme leverandør
-  const L = [...new Map([...V.values()].map(x => [x[0] || x[1].toLowerCase(), x])).values()]; if (!L.length) return null;
-  const kn = [...new Set(sprak(n['buyer-name']).map(navnPent).filter(Boolean))], kr = [].concat(n['buyer-identifier'] || []).map(orgnr).filter(Boolean);
+  const vn = sprak(n['winner-name']).map(levNavn), vi = [].concat(n['winner-identifier'] || []).map(orgnr), par = vn.length === vi.length, V = new Map(); let skjult = 0;
+  vn.forEach((navn, i) => { if (!navn) return; const nr = par ? vi[i] : ''; if (!erSelskap(navn)) { skjult++; return; } const k = nokkel(navn), x = V.get(k); if (!x) V.set(k, [nr, navn]); else if (!x[0]) x[0] = nr; });
+  const L = [...V.values()]; if (!L.length) return null;
+  const kn = [...new Set(sprak(n['buyer-name']).map(kjoperNavn).filter(Boolean))], kr = [].concat(n['buyer-identifier'] || []).map(orgnr).filter(Boolean);
   const cur = n['result-value-cur-notice'] || [].concat(n['total-value-cur'] || [])[0] || '', b = Math.round(Number([].concat(n['result-value-notice'] ?? n['total-value'] ?? 0)[0]) || 0);
-  const dato = s => (/^(\d{4}-\d{2}-\d{2})/.exec([].concat(s || '')[0]) || [])[1] || '', pub = dato(n['publication-date']);
-  return { id, d: pub, t: rydd(sprak(n['title-proc'])[0]).slice(0, 180), k: kn[0] || '', kn: kr[0] || '', fk: kn.length > 1 ? kn.length : undefined, v: L, u: skjult || undefined, b: cur === 'NOK' && b >= 1000 && b <= MAKS ? b : 0, r: [].concat(n['framework-agreement-lot'] || []).some(x => /^fa-/.test(x)) ? 1 : undefined };
+  const dato = s => (/^(\d{4}-\d{2}-\d{2})/.exec([].concat(s || '')[0]) || [])[1] || '', pub = dato(n['publication-date']), B = cur === 'NOK' && b >= 1000 ? b : 0, x = B > MAKS || usikkert(B, n);
+  return { id, d: pub, t: rydd(sprak(n['title-proc'])[0]).slice(0, 180), k: kn[0] || '', kn: kr[0] || '', v: L, u: skjult || undefined, b: x ? 0 : B, x: x ? 1 : undefined, r: [].concat(n['framework-agreement-lot'] || []).some(y => /^fa-/.test(y)) ? 1 : undefined };
+}
+/** Samler skrivemåter til én virksomhet. Navnet avgjør; org.nr. slår bare sammen navn som begynner likt, siden numre ofte er ført feil. */
+export function samle(par, kjent = new Map()) {
+  const N = new Map();
+  for (const [nr, navn] of par) { const k = nokkel(navn); if (!N.has(k)) N.set(k, { k, n: 0, nr: new Map(), navn: new Map(), start: nokkel(navn.split(' ')[0]) }); const o = N.get(k); o.n++; o.navn.set(navn, (o.navn.get(navn) || 0) + 1); if (nr) o.nr.set(nr, (o.nr.get(nr) || 0) + 1); }
+  const eier = new Map();
+  for (const o of N.values()) { o.valgt = [...o.nr].sort((a, b) => kjent.has(b[0]) - kjent.has(a[0]) || b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] || ''; if (o.valgt) { if (!eier.has(o.valgt)) eier.set(o.valgt, []); eier.get(o.valgt).push(o); } }
+  const til = new Map([...N.keys()].map(k => [k, k]));
+  for (const L of eier.values()) { L.sort((a, b) => b.nr.get(b.valgt) - a.nr.get(a.valgt) || a.k.localeCompare(b.k)); for (const o of L.slice(1)) if (o.start === L[0].start) til.set(o.k, L[0].k); else o.valgt = ''; }
+  const visning = o => { const L = [...o.navn].map(([t, n]) => [pentNavn(t), n, t === t.toUpperCase() && t.length > 5]).sort((a, b) => a[2] - b[2] || b[1] - a[1]); return L[0][0]; };
+  return navn => { const o = N.get(til.get(nokkel(navn))); return { k: o.k, nr: o.valgt, navn: (o.vis ||= visning(o)) }; };
 }
 /** Summerer per leverandør og oppdragsgiver. Verdien regnes bare med når kontrakten har én leverandør; ellers vet vi ikke hvem som fikk hva. */
-export function summer(rader) {
-  const lev = new Map(), kj = new Map(), LI = [], KI = [];
-  const nokkel = (nr, navn) => nr || navn.toLowerCase().replace(/[^\p{L}\d]/gu, '');
-  const ta = (m, L, nr, navn) => { const k = nokkel(nr, navn); if (!m.has(k)) { m.set(k, L.length); L.push({ nr, navn: new Map(), n: 0, sum: 0, alene: 0, siste: '' }); } const o = L[m.get(k)]; o.navn.set(navn, (o.navn.get(navn) || 0) + 1); return m.get(k); };
+export function summer(rader, kjent = new Map()) {
+  const lev = new Map(), kj = new Map(), LI = [], KI = [], hvemL = samle(rader.flatMap(r => r.v), kjent), hvemK = samle(rader.map(r => [r.kn, r.k || 'Ikke oppgitt']), kjent);
+  const ta = (m, L, o) => { if (!m.has(o.k)) { m.set(o.k, L.length); L.push({ nr: o.nr, navn: o.navn, n: 0, sum: 0, alene: 0, siste: '' }); } return m.get(o.k); };
   const R = [...rader].sort((a, b) => b.d.localeCompare(a.d) || b.id.localeCompare(a.id)).map(r => {
-    const ki = ta(kj, KI, r.kn, r.k || 'Ikke oppgitt'), vi = r.v.map(([nr, navn]) => ta(lev, LI, nr, navn)), alene = r.v.length === 1 && !r.u;
+    const ki = ta(kj, KI, hvemK(r.k || 'Ikke oppgitt')), vi = [...new Set(r.v.map(([, navn]) => ta(lev, LI, hvemL(navn))))], alene = vi.length === 1 && !r.u;
     KI[ki].n++; KI[ki].sum += r.b; for (const i of vi) { const o = LI[i]; o.n++; if (alene) { o.sum += r.b; o.alene++; } if (r.d > o.siste) o.siste = r.d; }
-    return [r.id, r.d, r.t, ki, vi, Math.round(r.b / 1e3), r.r || 0, r.u || 0];
+    return [r.id, r.d, r.t, ki, vi, Math.round(r.b / 1e3), r.r || 0, r.u || 0, ...(r.x ? [1] : [])];
   });
-  const ut = o => [o.nr, [...o.navn].sort((a, b) => b[1] - a[1])[0][0], o.n, Math.round(o.sum / 1e3), o.alene, o.siste];
+  const ut = o => [o.nr, o.navn, o.n, Math.round(o.sum / 1e3), o.alene, o.siste];
   return { n: R.length, fra: R.at(-1)?.[1] || '', lev: LI.map(ut), kjop: KI.map(ut), rader: R };
 }
 
 /** Første gang leses alt siden 2024, siden bare det som er nytt eller endret de siste 45 dagene. */
-export async function fetchKontrakter({ log = () => {} } = {}) {
+export async function fetchKontrakter({ kjent = new Map(), log = () => {} } = {}) {
   const file = path.join(config.dataDir, 'kontrakter-cache.json');
   let c = null; try { c = JSON.parse(await fs.readFile(file, 'utf8')); } catch { } if (c?.v !== VERSJON) c = null;
-  if (c && Date.now() - c.t < 12 * 36e5) return { hentet: new Date(c.t).toISOString(), ...summer(Object.values(c.r)) };
-  const fra = c?.full ? new Date(Date.now() - 45 * DAY).toISOString().slice(0, 10).replace(/-/g, '') : FRA, r = { ...(c?.r || {}) }; let tok = null, lest = 0, tot = 0, ferdig = false;
+  if (c && Date.now() - c.t < 12 * 36e5) return { hentet: new Date(c.t).toISOString(), ...summer(Object.values(c.r), kjent) };
+  const fra = c?.full ? new Date(Date.now() - 45 * DAY).toISOString().slice(0, 10).replace(/-/g, '') : FRA, r = { ...(c?.r || {}) }; let tok = null, lest = 0, tot = 0, ferdig = false, felt = [...FELT, ...KONTROLL];
   try {
     for (let i = 0; i < 120; i++) {
-      const d = await getJson(config.tedUrl, { method: 'POST', body: { query: `buyer-country=NOR AND notice-type IN (${TYPER}) AND publication-date>=${fra}`, fields: FELT, limit: 250, scope: 'ALL', paginationMode: 'ITERATION', ...(tok ? { iterationNextToken: tok } : {}) } });
+      const hent = () => getJson(config.tedUrl, { method: 'POST', body: { query: `buyer-country=NOR AND notice-type IN (${TYPER}) AND publication-date>=${fra}`, fields: felt, limit: 250, scope: 'ALL', paginationMode: 'ITERATION', ...(tok ? { iterationNextToken: tok } : {}) } });
+      let d; try { d = await hent(); } catch (e) { if (i || felt === FELT) throw e; log('TED tok ikke imot kontrollfeltene:', e.message); felt = FELT; d = await hent(); }
       const L = d?.notices || []; tot = d?.totalNoticeCount ?? tot; lest += L.length;
       for (const n of L) { const k = kompakt(n); if (k) r[k.id] = k; }
       tok = d?.iterationNextToken; if (!tok || !L.length || lest >= tot) { ferdig = true; break; } await sleep(config.delayMs * 5);
@@ -60,5 +97,5 @@ export async function fetchKontrakter({ log = () => {} } = {}) {
     if (!Object.keys(r).length) throw new Error('ingen kunngjøringer lest');
   } catch (e) { if (!Object.keys(r).length) throw e; log('TED stoppet:', e.message); }
   await fs.mkdir(config.dataDir, { recursive: true }); await fs.writeFile(file, JSON.stringify({ v: VERSJON, t: Date.now(), full: c?.full || ferdig, r }));
-  const S = summer(Object.values(r)); log('kontrakter', S.n, 'kunngjøringer,', S.lev.length, 'leverandører, leste', lest, 'av', tot); return { hentet: new Date().toISOString(), ...S };
+  const S = summer(Object.values(r), kjent); log('kontrakter', S.n, 'kunngjøringer,', S.lev.length, 'leverandører, leste', lest, 'av', tot + ',', S.rader.filter(x => x[8]).length, 'usikre beløp'); return { hentet: new Date().toISOString(), ...S };
 }
