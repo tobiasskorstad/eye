@@ -484,7 +484,9 @@ button.kgt:hover span{text-decoration:underline;text-decoration-color:var(--hi);
 @media (min-width:901px){.fo .l .krow{flex-direction:row-reverse;text-align:right}.fo .l .krow small{text-align:left}.fo .l .kdet{padding:0 19px 14px 0;text-align:right}.fo .l .kgo{justify-content:flex-end}}
 .kg li.on .knm{font-weight:680}
 .kdet{padding:0 0 14px 19px;font-size:15.5px;line-height:1.5}.kdet p{margin:0 0 6px}.kgo{display:flex;flex-wrap:wrap;gap:4px 18px;padding-top:4px}
-.kd1{border-top:1px solid var(--line);padding:14px 0}.kd1>summary{font-weight:600}.kd1[open]>summary{margin-bottom:12px}.kd1 p{max-width:68ch}
+.kd1{border-top:1px solid var(--line);padding:14px 0}
+.olf{padding:11px 0}.olf>summary{display:flex;gap:16px;justify-content:space-between;align-items:baseline;cursor:pointer;list-style:none}.olf>summary::-webkit-details-marker{display:none}.olf>summary>span{min-width:0}.olf>summary .meta{display:block;font-weight:400}.olf>summary>span:first-child::before{content:'+';display:inline-block;width:18px;color:var(--mute);font-weight:500}.olf[open]>summary>span:first-child::before{content:'–'}.olf>summary .meta{padding-left:18px}.olf>summary>.n{white-space:nowrap;flex:none}.olf>.rapl,.olf>p{padding-left:18px;box-sizing:border-box;max-width:100%}
+.kd1>summary{font-weight:600}.kd1[open]>summary{margin-bottom:12px}.kd1 p{max-width:68ch}
 /* veien mellom to navn */
 .kvhead{margin:18px 0}.kvhead h2{margin:0 0 6px}
 .kps{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:28px 48px}

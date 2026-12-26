@@ -71,6 +71,13 @@ export async function buildExports({ data, out, site, lenker = {} }) {
   const PV = data.paavirkning;
   if (PV?.horinger?.length) await write('horingsinnspill.csv', 'Innspill til Stortinget', 'Organisasjoner som har gitt innspill eller møtt på høring i Stortingets komiteer. Privatpersoner er ikke med.', ['organisasjon', 'dato', 'komite', 'sak', 'form', 'lenke'],
     PV.horinger.flatMap(h => (h.o || []).map(i => [PV.org[i], h.d.slice(0, 10), h.k, h.t, h.sk ? 'skriftlig' : 'muntlig', `https://www.stortinget.no/no/Hva-skjer-pa-Stortinget/Horing/horing/?h=${h.id}`])));
+  // Støtte fra det offentlige (bare selskaper og organisasjoner), og eierne av olje- og gassfeltene
+  const SR = data.stotte;
+  if (SR?.mott?.length) await write('stotte-til-bedrifter.csv', 'Støtte til bedrifter', `Selskaper som har fått minst ${(SR.grense / 1e6).toLocaleString('nb-NO')} mill. kr i støtte fra det offentlige i alt, og selskaper som står andre steder på nettstedet. Fra Støtteregisteret.`, ['selskap', 'orgnr', 'tilskudd_kr', 'skattelettelser_kr', 'garantier_kr', 'lan_og_annet_kr', 'tildelinger', 'ga_mest_tilskudd'],
+    SR.mott.map(r => [r[1], r[0], r[2] * 1000, r[3] * 1000, r[4] * 1000, r[5] * 1000, r[6], SR.giver[r[8]]?.[0] || '']));
+  const SO = data.sokkel;
+  if (SO?.felt?.length) await write('olje-og-gassfelt.csv', 'Eiere av olje- og gassfelt', 'Hvem som eier feltene på norsk sokkel, med eierandel. Fra Sokkeldirektoratet.', ['felt', 'havomrade', 'status', 'operator', 'eier', 'orgnr', 'andel_prosent', 'igjen_mill_sm3_oe'],
+    SO.felt.flatMap(f => f.e.map(([i, p]) => [f.navn, f.omr, f.st, SO.selskaper[f.op]?.navn || '', SO.selskaper[i].navn, SO.selskaper[i].nr, p, f.rest])));
   // Dommernes aksjer og verv i selskaper
   const J = data.dommere?.liste || [];
   if (J.length) await write('dommere-selskaper.csv', 'Dommernes aksjer og selskapsverv', 'Aktive investeringer og selskapsverv fra Sidegjøremålsregisteret.', ['dommer', 'domstol', 'type', 'selskap', 'orgnr', 'verv'],

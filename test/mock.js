@@ -122,6 +122,26 @@ function wiki(lang, titles) {
   return { query: { pages } };
 }
 
+/* ---------- Støtteregisteret (CSV i UTF-16) og Sokkeldirektoratet ---------- */
+export const stotteCsv = rader => Buffer.from('\uFEFF' + rader.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(';')).join('\n') + '\n', 'utf16le');
+const SH = ['Støttetiltaksnummer', 'Mottatt dato', 'Endret dato', 'Status', 'Støttetiltakstype', 'Organisasjonsnummer støttemottaker', 'Fødselsdato støttemottaker', 'Navn støttemottaker', 'Organisasjonsnummer spesifisert støttemottaker', 'Navn spesifisert støttemottaker', 'Organisasjonsnummer støttegiver', 'Navn støttegiver', 'Tildelingsdato', 'Tildelt beløp', 'Tildelt beløp valuta', 'Beløpsintervall fra beløp', 'Beløpsintervall til beløp', 'Beløpsintervall valuta', 'Statsstøttekategori', 'Primærrettslig grunnlag', 'Artikkel', 'Retningslinje ESA', 'Formål', 'Støtteinstrument', 'Næring', 'Region', 'Størrelse støttemottaker', 'Spesifisert støtte', 'Tilknyttet støtteordning'];
+const st = (id, nr, navn, giver, d, b, inst, ordning, x = {}) => [id, '01.12.2026', '01.12.2026', x.status || 'Registrert', 'Støttetildeling med statsstøtte', nr, x.fodt || '', navn, '', '', '983609155', giver, d, b, b ? 'NOK' : '', x.fra || '', x.til || '', x.fra ? 'EUR' : '', '', '', '', '', x.formal || 'Miljøbeskyttelse', inst, '', '', '', '', ordning];
+export const STOTTE = [SH,
+  st('1', '923609016', 'EQUINOR ASA', 'ENOVA SF', '20.08.2019', '2329800000,00', 'Tilskudd', '1000000011'),
+  st('2', '923609016', 'EQUINOR ASA', 'ENOVA SF', '20.08.2019', '2329800000,00', 'Tilskudd', '1000000011'), // ført to ganger
+  st('3', '923609016', 'EQUINOR ASA', 'SKATTEETATEN', '31.12.2025', '1005486709,00', 'Skatte- eller avgiftsfordel', '9', { formal: 'Støtte i form av skattereduksjoner' }),
+  st('4', '913054210', 'SMITE AS', 'INNOVASJON NORGE', '12.03.2026', '3000000,00', 'Tilskudd', '9'),
+  st('5', '913054210', 'SMITE AS', 'SKATTEETATEN', '31.12.2021', '', 'Skatte- eller avgiftsfritak', '9', { fra: '500000,00', til: '1000000,00' }),
+  st('6', '', 'HEMMELIG BONDE', 'INNOVASJON NORGE', '12.03.2026', '9000000,00', 'Tilskudd', '9', { fodt: '01.01.1970' }),
+  st('7', '982786940', 'HANS OLE HEMMELIGSEN', 'ENOVA SF', '12.03.2026', '8000000,00', 'Tilskudd', '9'),
+  st('8', '911111111', 'OSLO "NYE" TEATER AS', 'KULTURDIREKTORATET', '02.02.2026', '5000000,00', 'Garanti', '9')];
+const SOKKEL = {
+  7108: [{ OBJECTID: 1, fldNpdidField: 1, cmpNpdidCompany: 10, fldName: 'TROLL', cmpLongName: 'Equinor Energy AS', fldCompanyShare: 30.58 }, { OBJECTID: 2, fldNpdidField: 1, cmpNpdidCompany: 11, fldName: 'TROLL', cmpLongName: 'Petoro AS', fldCompanyShare: 69.42 }],
+  7114: [{ OBJECTID: 1, fldNpdidField: 1, cmpNpdidCompany: 10, cmpRemainingOE: 176, cmpDateOffResEstDisplay: Date.UTC(2025, 11, 31) }, { OBJECTID: 2, fldNpdidField: 1, cmpNpdidCompany: 11, cmpRemainingOE: 400, cmpDateOffResEstDisplay: Date.UTC(2025, 11, 31) }],
+  1200: [{ cmpNpdidCompany: 10, cmpLongName: 'Equinor Energy AS', cmpOrgNumberBrReg: '990888213' }, { cmpNpdidCompany: 11, cmpLongName: 'Petoro AS', cmpOrgNumberBrReg: '983382355' }],
+  7100: [{ fldNpdidField: 1, fldName: 'TROLL', fldMainArea: 'North sea', fldCurrentActivitySatus: 'Producing', fldDiscoveryYear: 1979, cmpNpdidCompany: 10 }, { fldNpdidField: 2, fldName: 'FRIGG', fldMainArea: 'North sea', fldCurrentActivitySatus: 'Shut down', cmpNpdidCompany: 10 }],
+  7107: [{ fldNpdidField: 1, fldInvestmentExpected: 1200 }] };
+
 /* ---------- server ---------- */
 export function startMock(port = 0) {
   const srv = http.createServer(async (req, res) => {
@@ -160,6 +180,9 @@ export function startMock(port = 0) {
       { licenseNr: 'H-1', openLegalEntityNr: '913054210', legalEntityName: 'SMITE AS', capacity: { current: 780, unit: 'TN', type: 'MTK' }, type: { tag: 'KOMM-MATF' }, placement: { countyName: 'NORDLAND', prodAreaCode: '9' }, version: { status: 'APPROVED' } },
       { licenseNr: 'H-2', openLegalEntityNr: '913054210', legalEntityName: 'SMITE AS', capacity: { current: 780, unit: 'TN', type: 'MTK' }, type: { tag: 'KOMM-MATF' }, placement: { countyName: 'TROMS', prodAreaCode: '10' }, version: { status: 'APPROVED' } },
       { licenseNr: 'H-3', openLegalEntityNr: '999999999', legalEntityName: 'SETTEFISK AS', capacity: { current: 2, unit: 'MILL', type: 'STK' }, type: { tag: 'KOMM-SETT' }, placement: { countyName: 'NORDLAND' }, version: { status: 'APPROVED' } }]);
+    if (p === '/stotte/nb/oppslag/stoettetildeling/totalbestand/csv') return send(200, stotteCsv(STOTTE), 'text/csv');
+    if (p === '/stotte/nb/oppslag/stoetteordning/totalbestand/csv') return send(200, stotteCsv([['Støttetiltaksnummer', 'Støttegivers organisasjonsnummer og navn', 'Norsk navn støtteordning'], ['1000000011', '983609155 ENOVA SF', 'Fullskala innovativ energi- og klimateknologi']]), 'text/csv');
+    if ((m = p.match(/^\/sokkel\/(\d+)\/query$/))) return send(200, { features: Number(u.searchParams.get('resultOffset')) ? [] : (SOKKEL[m[1]] || []).map(attributes => ({ attributes })) });
     if (p === '/vessel/api/v1/vessels') return send(200, u.searchParams.get('page') !== '1' ? [] : [
       { name: 'HAVTRÅL', length: 64.2, buildYear: 2019, registrationMark: 'M 0001A', owners: [{ id: '913054210', entityType: 'COMPANY', name: 'SMITE AS' }] },
       { name: 'PRIVAT', length: 30, owners: [{ id: 'x', entityType: 'PERSON', name: 'Ola Fisker' }] }]);
