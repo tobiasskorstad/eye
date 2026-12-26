@@ -2815,14 +2815,14 @@ async function loadMine() {
 async function kontoInit() {
   if (!AUTH) return;
   $('kontoLink').hidden = false;
-  const q = new URLSearchParams(location.search), code = q.get('code');
-  if (code) {
-    let verifier = null; try { verifier = sessionStorage.getItem('eye-pkce'); sessionStorage.removeItem('eye-pkce'); } catch { }
-    history.replaceState(null, '', location.pathname + '#konto');
-    try { if (verifier) saveSession(await authPost('token?grant_type=pkce', { auth_code: code, code_verifier: verifier })); }
-    catch { KO.melding = 'Innloggingen feilet. Prøv igjen.'; }
-  } else if (q.get('error_description')) { KO.melding = 'Innloggingen ble avbrutt.'; history.replaceState(null, '', location.pathname + '#konto'); }
-  else KO.s = store.get('eye-sesjon');
+  // Nøkkelen (PKCE) finnes bare når innloggingen ble startet i denne fanen. Uten den gjør en kode i adressen ingenting.
+  const q = new URLSearchParams(location.search); let verifier = null; try { verifier = sessionStorage.getItem('eye-pkce'); sessionStorage.removeItem('eye-pkce'); } catch { }
+  if (q.has('code') || q.has('error_description')) history.replaceState(null, '', location.pathname + '#konto');
+  if (verifier) {
+    try { saveSession(await authPost('token?grant_type=pkce', { auth_code: q.get('code'), code_verifier: verifier })); }
+    catch { KO.melding = q.has('code') ? 'Innloggingen feilet. Prøv igjen.' : 'Innloggingen ble avbrutt.'; }
+  }
+  if (!KO.s) KO.s = store.get('eye-sesjon');
   if (KO.s) try { await loadMine(); } catch (e) { KO.melding = e.message; }
   kontoChanged(); route();
 }
