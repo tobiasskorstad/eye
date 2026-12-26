@@ -25,11 +25,11 @@ export async function getPersonRoles(nr) {
   const d = await getJson(api(`enheter/${nr}/roller`));
   const out = [];
   for (const g of d?.rollegrupper || []) for (const r of g.roller || []) {
-    if (!r.person || r.avregistrert) continue;
+    if (!r.person || r.avregistrert || r.fratraadt) continue;
     out.push({
       fornavn: r.person.navn?.fornavn || '', etternavn: r.person.navn?.etternavn || '',
       fodselsdato: r.person.fodselsdato || '', rolle: r.type?.beskrivelse || '',
-      kode: r.type?.kode || '', valgtAv: r.valgtAv?.kode || '',
+      kode: r.type?.kode || '', valgtAv: r.valgtAv?.kode || '', endret: g.sistEndret || '',
     });
   }
   return out;

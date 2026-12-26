@@ -78,6 +78,16 @@ export async function buildExports({ data, out, site, lenker = {} }) {
   const SO = data.sokkel;
   if (SO?.felt?.length) await write('olje-og-gassfelt.csv', 'Eiere av olje- og gassfelt', 'Hvem som eier feltene på norsk sokkel, med eierandel. Fra Sokkeldirektoratet.', ['felt', 'havomrade', 'status', 'operator', 'eier', 'orgnr', 'andel_prosent', 'igjen_mill_sm3_oe'],
     SO.felt.flatMap(f => f.e.map(([i, p]) => [f.navn, f.omr, f.st, SO.selskaper[f.op]?.navn || '', SO.selskaper[i].navn, SO.selskaper[i].nr, p, f.rest])));
+  // Ledere i staten, statsrådenes møter og offentlige kontrakter
+  const ET = data.styring?.etater;
+  if (ET?.length) await write('ledere-i-staten.csv', 'Ledere i staten', 'Lederne i departementer og statlige etater. Fra Enhetsregisteret.', ['etat', 'orgnr', 'departement', 'ansatte', 'leder', 'styreleder', 'endret_i_registeret'],
+    ET.map(x => [x.navn, x.nr, x.dep, x.ans ?? '', x.leder.map(l => l.navn).join(', '), x.styre.map(l => l.navn).join(', '), x.endret || '']));
+  const MO = data.moter?.moter;
+  if (MO?.length) await write('statsradenes-moter.csv', 'Statsrådenes møter', 'Møter og besøk hos organisasjoner, selskaper og offentlige organer, fra kalenderen på regjeringen.no. Ikke fullstendig.', ['dato', 'hvem', 'motpart', 'form', 'lenke'],
+    MO.flatMap(m => m.mot.map(o => [m.d, m.hvem, o, m.v ? 'besøk' : 'møte', m.u])));
+  const KT = data.kontrakter;
+  if (KT?.rader?.length) await write('offentlige-kontrakter.csv', 'Offentlige kontrakter', 'Hvem som har fått kontrakter over EØS-terskelen siden 2024. Fra TED, © Den europeiske union.', ['dato', 'oppdragsgiver', 'leverandor', 'orgnr', 'kontrakt', 'verdi_kr', 'antall_leverandorer', 'rammeavtale', 'lenke'],
+    KT.rader.flatMap(r => r[4].map(i => [r[1], KT.kjop[r[3]][1], KT.lev[i][1], KT.lev[i][0], r[2], r[5] ? r[5] * 1000 : '', r[4].length + r[7], r[6] ? 'ja' : '', `https://ted.europa.eu/en/notice/-/detail/${r[0]}`])));
   // Dommernes aksjer og verv i selskaper
   const J = data.dommere?.liste || [];
   if (J.length) await write('dommere-selskaper.csv', 'Dommernes aksjer og selskapsverv', 'Aktive investeringer og selskapsverv fra Sidegjøremålsregisteret.', ['dommer', 'domstol', 'type', 'selskap', 'orgnr', 'verv'],

@@ -11,7 +11,7 @@ const base = `http://127.0.0.1:${mock.address().port}`;
 const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'eye-'));
 Object.assign(process.env, {
   STORTINGET_API: `${base}/st`, REGISTER_PAGE: `${base}/web/register/`, BRREG_API: `${base}/br`,
-  DATA_DIR: dataDir + '/', NEWS_FEEDS: `${base}/rss`, FAKTISK_URL: `${base}/faktisk`, FAKTISK_FRONT: `${base}/faktisk-forside`, WIKI_NO: `${base}/wiki/no`, WIKI_EN: `${base}/wiki/en`, WIKI_SV: `${base}/wiki/sv`, WIKI_DA: `${base}/wiki/da`, WIKIDATA_API: `${base}/wd`, COMMONS_FILE: `${base}/commons/`, WIKI_UPLOAD: `${base}/wiki/upload/`, OSLOBORS_API: `${base}/ob`, BRREG_REGNSKAP: `${base}/rr`, SSB_API: `${base}/ssb`, NB_API: `${base}/nb`, POLL_URL: `${base}/poll`, PARTIFIN_URL: `${base}/pf`, FDIR_AQUA: `${base}/aqua`, STOTTE_URL: `${base}/stotte`, SOKKEL_URL: `${base}/sokkel`, FDIR_VESSEL: `${base}/vessel`, SSR_API: `${base}/ssr`, DOMMER_API: `${base}/dom`, NBIM_URL: `${base}/nbim`, FTF_URL: `${base}/ftf`, WIKIDATA_URL: `${base}/wikidata`, STORTINGET_DELAY_MS: '0', WIKIDATA_DELAY_MS: '0', DELAY_MS: '0', CONCURRENCY: '8', REFRESH_HOUR: '-1',
+  DATA_DIR: dataDir + '/', NEWS_FEEDS: `${base}/rss`, FAKTISK_URL: `${base}/faktisk`, FAKTISK_FRONT: `${base}/faktisk-forside`, WIKI_NO: `${base}/wiki/no`, WIKI_EN: `${base}/wiki/en`, WIKI_SV: `${base}/wiki/sv`, WIKI_DA: `${base}/wiki/da`, WIKIDATA_API: `${base}/wd`, COMMONS_FILE: `${base}/commons/`, WIKI_UPLOAD: `${base}/wiki/upload/`, OSLOBORS_API: `${base}/ob`, BRREG_REGNSKAP: `${base}/rr`, SSB_API: `${base}/ssb`, NB_API: `${base}/nb`, POLL_URL: `${base}/poll`, PARTIFIN_URL: `${base}/pf`, FDIR_AQUA: `${base}/aqua`, STOTTE_URL: `${base}/stotte`, TED_URL: `${base}/ted`, KALENDER_URL: `${base}/kalender`, SOKKEL_URL: `${base}/sokkel`, FDIR_VESSEL: `${base}/vessel`, SSR_API: `${base}/ssr`, DOMMER_API: `${base}/dom`, NBIM_URL: `${base}/nbim`, FTF_URL: `${base}/ftf`, WIKIDATA_URL: `${base}/wikidata`, STORTINGET_DELAY_MS: '0', WIKIDATA_DELAY_MS: '0', DELAY_MS: '0', CONCURRENCY: '8', REFRESH_HOUR: '-1',
 });
 const { buildData } = await import('../src/build.js');
 
@@ -110,6 +110,14 @@ test('profiler: offisielle bilder, kontrollert Wikipedia-omtale uten fødselsdat
   assert.deepEqual(pub.stotte.mott.map(r => [r[1], r[2], pub.stotte.giver[r[8]]?.[0]]), [['Equinor ASA', 2329800, 'Enova SF'], ['Smite AS', 3000, 'Innovasjon Norge'], ['Oslo "Nye" Teater AS', 0, undefined]]);
   assert.equal(pub.stotte.hva[0][0], 'Fullskala innovativ energi- og klimateknologi');
   assert.ok(!/hemmelig/i.test(JSON.stringify(pub.stotte) + await fs.readFile(path.join(dataDir, 'stotte-cache.json'), 'utf8')), 'privatpersoner og enkeltpersonforetak lagres ikke');
+  // ledere i staten, partistyrer, kontrakter og statsrådenes møter
+  assert.deepEqual(pub.styring.etater.map(e => [e.navn, e.dep, e.leder.map(l => l.navn).join(), e.styre.map(l => l.navn).join()]), [['Finansdepartementet', 'Finansdepartementet', 'Ellen Testråd', ''], ['Skatteetaten', 'Finansdepartementet', 'Nina Testdirektør', ''], ['Statistisk sentralbyrå', 'Finansdepartementet', '', 'Styre Leder']]);
+  assert.deepEqual(pub.styring.partier.A.styre.map(m => [m.navn, m.rolle]), [['Jonas Gahr Støre', 'Leder'], ['Kari Partistyre', 'Styremedlem']], 'verken varamedlemmer eller ansattes representanter');
+  assert.ok(!/196[01]-|fodselsdato/.test(JSON.stringify(pub.styring)));
+  assert.equal(pub.kontrakter.n, 2); const smiteK = pub.kontrakter.lev.find(l => l[0] === '913054210'); assert.deepEqual(smiteK.slice(1), ['Smite AS', 2, 2500, 1, '2026-12-24'], 'delt rammeavtale teller ikke i summen');
+  assert.ok(!JSON.stringify(pub.kontrakter).includes('Hemmelig')); assert.equal(pub.kontrakter.rader[1][7], 1); assert.equal(pub.kontrakter.kjop.find(k => k[1] === 'Oslo Kommune')[0], '958935420');
+  assert.equal(pub.moter.direkte, true); assert.deepEqual(pub.moter.moter[0], { d: '2026-12-21', u: 'https://www.regjeringen.no/no/aktuelt/x/id900/', hvem: 'Statsministeren', mot: ['Tverga', 'NHO'] });
+  assert.ok(!JSON.stringify(pub.moter).includes('Hemmeligsen')); assert.ok(pub.moter.moter.length > 20, 'kopien er med');
   assert.deepEqual(pub.sokkel.selskaper.map(c => c.navn), ['Petoro AS', 'Equinor Energy AS']); assert.equal(pub.sokkel.felt[0].navn, 'Troll');
   // dommernes sidegjøremål: investeringer med org.nr., men ikke navn på private parter
   const dom = pub.dommere.liste[0];

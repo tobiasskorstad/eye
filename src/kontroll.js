@@ -20,6 +20,9 @@ const LISTER = [
   ['short.liste', 'Shortsalg', x => [x.isin]],
   ['stotte.mott', 'Støtteregisteret', x => [x[0]]],
   ['sokkel.felt', 'Olje- og gassfelt', x => [x.id]],
+  ['styring.etater', 'Statlige etater', x => [x.nr]],
+  ['kontrakter.rader', 'Offentlige kontrakter', x => [x[0]]],
+  ['moter.moter', 'Statsrådenes møter', x => [x.u]],
 ];
 const hent = (o, sti) => sti.split('.').reduce((a, k) => a?.[k], o);
 const RART = /\bundefined\b|\[object |\bNaN\b|&(?:amp|nbsp|quot|#\d+);|\uFFFD|Ã[¥¸¦]/;

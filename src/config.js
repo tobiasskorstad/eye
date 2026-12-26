@@ -37,6 +37,8 @@ export const config = {
   fdirAqua: env.FDIR_AQUA || 'https://api.fiskeridir.no/pub-aqua',
   fdirVessel: env.FDIR_VESSEL || 'https://api.fiskeridir.no/vessel-api',
   stotteUrl: env.STOTTE_URL || 'https://stotte.brreg.no',
+  tedUrl: env.TED_URL || 'https://api.ted.europa.eu/v3/notices/search',
+  kalenderUrl: env.KALENDER_URL || 'https://www.regjeringen.no/no/rss/Rss/2353217/',
   sokkelUrl: env.SOKKEL_URL || 'https://factmaps.sodir.no/api/rest/services/DataService/Data/MapServer',
   ftfUrl: env.FTF_URL || 'https://www.folketrygdfondet.no',
   nbimUrl: env.NBIM_URL || 'https://www.nbim.no',

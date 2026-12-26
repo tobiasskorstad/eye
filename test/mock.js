@@ -142,6 +142,19 @@ const SOKKEL = {
   7100: [{ fldNpdidField: 1, fldName: 'TROLL', fldMainArea: 'North sea', fldCurrentActivitySatus: 'Producing', fldDiscoveryYear: 1979, cmpNpdidCompany: 10 }, { fldNpdidField: 2, fldName: 'FRIGG', fldMainArea: 'North sea', fldCurrentActivitySatus: 'Shut down', cmpNpdidCompany: 10 }],
   7107: [{ fldNpdidField: 1, fldInvestmentExpected: 1200 }] };
 
+/* ---------- ledere, partistyrer, kontrakter og statsrådenes kalender ---------- */
+const pers = (kode, fornavn, etternavn, x = {}) => ({ type: { kode, beskrivelse: kode }, person: { fodselsdato: x.f || '1961-02-03', navn: { fornavn, etternavn } }, fratraadt: !!x.ut, ...(x.av ? { valgtAv: { kode: x.av } } : {}) });
+const STYRING = {
+  972417807: [{ sistEndret: '2024-01-02', roller: [pers('DAGL', 'Ellen', 'Testråd')] }],
+  974761076: [{ sistEndret: '2026-11-26', roller: [pers('DAGL', 'Nina', 'Testdirektør'), pers('DAGL', 'Gammel', 'Direktør', { ut: 1 })] }, { sistEndret: '2026-01-02', roller: [pers('KONT', 'Kontakt', 'Person')] }],
+  971526920: [{ sistEndret: '2025-05-05', roller: [pers('LEDE', 'Styre', 'Leder'), pers('MEDL', 'Vanlig', 'Medlem')] }],
+  971526939: [{ sistEndret: '2026-11-16', roller: [pers('MEDL', 'Kari', 'Partistyre'), pers('LEDE', 'Jonas Gahr', 'Støre', { f: '1960-06-15' }), pers('VARA', 'Vara', 'Medlem'), pers('MEDL', 'Ansatt', 'Valgt', { av: 'AREP' })] }] };
+const TED = [
+  { 'publication-number': '900692-2026', 'publication-date': '2026-12-24+01:00', 'title-proc': { eng: ['Service of smoke hatches'], nor: ['Service på røykluker'] }, 'buyer-name': { eng: ['Statsbygg'] }, 'buyer-identifier': ['971278374'], 'winner-name': { eng: ['Smite AS'] }, 'winner-identifier': ['913054210'], 'result-value-notice': '2500000', 'result-value-cur-notice': 'NOK' },
+  { 'publication-number': '900001-2026', 'publication-date': '2026-11-02+01:00', 'title-proc': { nor: ['Rammeavtale tolketjenester'] }, 'buyer-name': { nor: ['OSLO KOMMUNE'] }, 'buyer-identifier': ['NO 958 935 420 MVA'], 'winner-name': { nor: ['Smite AS', 'SMITE AS', 'Ola Hemmelig Tolk', 'Tolk Norge AS'] }, 'winner-identifier': ['913054210', '913054210', '999888777', '988877766'], 'result-value-notice': '90000000', 'result-value-cur-notice': 'NOK', 'framework-agreement-lot': ['fa-mix'] },
+  { 'publication-number': '900002-2026', 'publication-date': '2026-10-02+01:00', 'title-proc': { nor: ['Uten vinner'] }, 'buyer-name': { nor: ['Statsbygg'] } }];
+const KALENDER = [['Statsministeren møter Tverga og NHO', 'Mon, 21 Dec 2026 00:00:00 +0100'], ['Statsministeren møter Kari Hemmeligsen', 'Fri, 18 Dec 2026 09:00:00 +0100'], ['Statsministeren er i Stortinget', 'Fri, 18 Dec 2026 09:00:00 +0100']];
+
 /* ---------- server ---------- */
 export function startMock(port = 0) {
   const srv = http.createServer(async (req, res) => {
@@ -248,6 +261,11 @@ export function startMock(port = 0) {
 <item><title>Været blir fint i helgen</title><link>https://example.no/c</link><pubDate>${new Date().toUTCString()}</pubDate></item>
 <item><title>Gammel sak om Høyres landsmøte</title><link>https://example.no/d</link><pubDate>Mon, 01 Jan 2024 10:00:00 GMT</pubDate></item>
 </channel></rss>`, 'application/rss+xml');
+    if (p === '/br/enheter' && u.searchParams.get('organisasjonsform') === 'STAT') return send(200, { page: { totalPages: 1 }, _embedded: { enheter: [{ organisasjonsnummer: '972417807', navn: 'FINANSDEPARTEMENTET', antallAnsatte: 330 }, { organisasjonsnummer: '971524960', navn: 'STORTINGET' }] } });
+    if (p === '/br/enheter' && u.searchParams.get('overordnetEnhet') === '972417807') return send(200, { page: { totalPages: 1 }, _embedded: { enheter: [{ organisasjonsnummer: '974761076', navn: 'SKATTEETATEN', antallAnsatte: 7318 }, { organisasjonsnummer: '971526920', navn: 'STATISTISK SENTRALBYRÅ', antallAnsatte: 998 }] } });
+    if ((m = p.match(/^\/br\/enheter\/(972417807|974761076|971526920|971526939)\/roller$/))) return send(200, { rollegrupper: STYRING[m[1]] });
+    if (p === '/ted') { let b = ''; for await (const c of req) b += c; const q = JSON.parse(b || '{}'); return req.method === 'POST' && /buyer-country=NOR/.test(q.query) ? send(200, q.iterationNextToken ? { notices: [], totalNoticeCount: TED.length } : { notices: TED, totalNoticeCount: TED.length, iterationNextToken: 'x' }) : send(400, {}); }
+    if (p === '/kalender') return send(200, `<?xml version="1.0"?><rss><channel><title>RSS Regjeringen.no</title>${KALENDER.map(([t, d], i) => `<item><title>${t}</title><link>https://www.regjeringen.no/no/aktuelt/x/id${900 + i}/?utm_source=regjeringen.no&amp;utm_medium=rss</link><pubDate>${d}</pubDate></item>`).join('')}</channel></rss>`, 'application/rss+xml');
     if (p === '/br/enheter' && u.searchParams.get('fraAntallAnsatte')) return send(200, { _embedded: { enheter: [{ organisasjonsnummer: '923609016', navn: 'EQUINOR ASA', antallAnsatte: 21000 }, { organisasjonsnummer: '911111111', navn: 'STOR FAMILIEBEDRIFT AS', antallAnsatte: 900 }] }, page: { totalPages: 1 } });
     if (p === '/br/enheter') {
       const q = norm(u.searchParams.get('navn') || '');
