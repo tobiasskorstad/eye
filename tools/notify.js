@@ -5,7 +5,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { ukesbrev, isoUke } from '../src/tema.js';
 
-const { SUPABASE_URL: SB, SUPABASE_SECRET_KEY: KEY, RESEND_API_KEY: RESEND, EPOST_FRA: FRA, SITE_URL = 'https://tobiasskorstad.github.io/eye/' } = process.env;
+const { SUPABASE_URL: SB, SUPABASE_SECRET_KEY: KEY, RESEND_API_KEY: RESEND, EPOST_FRA: FRA } = process.env;
+const SITE_URL = (process.env.SITE_URL || 'https://tobiasskorstad.github.io/eye').replace(/\/$/, '') + '/';
 const dataDir = process.argv[2] || 'data';
 // Bygget kjører hver tredje time, men e-post sendes bare én gang i døgnet (kjøringen rundt kl. 03 norsk tid).
 if (process.env.GITHUB_EVENT_NAME === 'schedule' && new Date().getUTCHours() !== 2) { console.log('[varsler] sendes bare om natten'); process.exit(0); }
