@@ -31,15 +31,13 @@ export function programOrgs(d) {
   return orgs;
 }
 /** Høringene for gitte saker: { sakId: [{ id, dato, komite, orgs }] }. Programmene caches (de endres ikke etter høringen). */
-export async function fetchHearings(sessions, sakIds, { max = 40, warnings = [] } = {}) {
+export async function fetchHearings(sessions, sakIds, { max = 40, warnings = [], liste = null } = {}) {
   const want = new Set(sakIds.map(String)), cacheFile = path.join(config.dataDir, 'horinger-cache.json');
   let cache = {}; try { cache = JSON.parse(await fs.readFile(cacheFile, 'utf8')); } catch { }
   const list = [];
-  for (const s of sessions) {
-    const d = await getJson(api(`horinger?sesjonid=${encodeURIComponent(s)}`)).catch(() => null);
-    for (const h of d?.horinger_liste || []) for (const x of h.horing_sak_info_liste || []) if (want.has(String(x.sak_id))) list.push({ h, sak: x.sak_id });
-    await sleep(config.stortingetDelayMs);
-  }
+  const alle = liste ? [liste] : [];
+  if (!liste) for (const s of sessions) { alle.push((await getJson(api(`horinger?sesjonid=${encodeURIComponent(s)}`)).catch(() => null))?.horinger_liste || []); await sleep(config.stortingetDelayMs); }
+  for (const h of alle.flat()) for (const x of h.horing_sak_info_liste || []) if (want.has(String(x.sak_id))) list.push({ h, sak: x.sak_id });
   if (!list.length && sessions.length) warnings.push('Høringer: fant ingen høringer for sakene i radaren');
   const out = {}, seen = new Set(); let fetched = 0;
   for (const { h, sak } of list) {

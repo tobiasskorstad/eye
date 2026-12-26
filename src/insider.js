@@ -7,12 +7,22 @@ import { getJson, allowHosts } from './http.js';
 
 const API = config.osloBorsApi;
 allowHosts([API]);
-const PARSER_V = 5; // 3: ny tolker (insider-parse.js) med flere navnemønstre, valuta, flaggeeier fra tittel og selskapsbeskrivelse
+const PARSER_V = 6; // 6: navn og antall bare fra setningen om handelen, aldri fra kontaktopplysningene. Program for ansatte får egen kode (A)
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 export { who, cleanName, parseInsider, parseFlagging, about } from './insider-parse.js';
 import { cleanName, parseInsider, parseFlagging } from './insider-parse.js';
 
-export async function fetchInsider(days = 60, maxNew = 400) { return fetchCategory(1102, 'insider-cache.json', parseInsider, days, maxNew); }
+export async function fetchInsider(days = 60, maxNew = 400) { return utenDobbel(await fetchCategory(1102, 'insider-cache.json', parseInsider, days, maxNew)); }
+/** Mange selskaper sender samme melding på norsk og engelsk. Da er det én handel, ikke to. */
+export function utenDobbel(L) {
+  const m = new Map(), ut = [];
+  for (const x of L) {
+    if (!x.ant) { ut.push(x); continue; }
+    const k = [x.tick || x.sel, x.d, x.k, x.ant].join('|'), F = m.get(k) || [], y = F.find(y => !y.navn || !x.navn || y.navn === x.navn);
+    if (!y) { m.set(k, [...F, x]); ut.push(x); } else if (!y.navn && x.navn) { const u = y.u; Object.assign(y, x); y.u = x.u || u; }
+  }
+  return ut;
+}
 export async function fetchFlagging(days = 90, maxNew = 400) { return fetchCategory(1006, 'flagging-cache.json', parseFlagging, days, maxNew); }
 
 async function fetchCategory(cat, cacheName, parser, days, maxNew) {
@@ -36,8 +46,9 @@ async function fetchCategory(cat, cacheName, parser, days, maxNew) {
   await fs.writeFile(cacheFile, JSON.stringify(cache));
   return msgs.filter(m => cache[m.messageId] && !m.correctedByMessageId).map(m => {
     const { v, ...p } = cache[m.messageId];
+    if (v !== PARSER_V) for (const k of ['navn', 'rolle', 'via', 'ant']) delete p[k]; // lest med gammel tolker: heller uten navn enn med feil navn
     if (p.navn) p.navn = cleanName(p.navn); // også for meldinger tolket før navnevasken
-    const bel = p.ant && p.kurs ? Math.round(p.ant * p.kurs) : undefined, nok = !p.cur || p.cur === 'NOK';
+    const bel = p.ant && p.kurs && p.k !== 'U' ? Math.round(p.ant * p.kurs) : undefined, nok = !p.cur || p.cur === 'NOK';
     // ver er alltid i kroner (brukes til sortering); handler i annen valuta får bel + cur i stedet
     return { id: m.messageId, d: m.publishedTime.slice(0, 10), sel: m.issuerName, tick: m.issuerSign, tittel: m.title, ...p,
       ver: nok ? bel : undefined, ...(nok || !bel ? {} : { bel }), u: `https://newsweb.oslobors.no/message/${m.messageId}` };

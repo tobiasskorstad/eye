@@ -5,6 +5,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { buildStatic } from './seo.js';
 import { buildExports } from './eksport.js';
+import { frister, lagIcs } from '../src/paavirkning.js';
 
 const root = new URL('..', import.meta.url).pathname;
 const [dataFile = path.join(root, 'data/eye.json'), out = path.join(root, 'site')] = process.argv.slice(2);
@@ -51,12 +52,21 @@ for (const f of await fs.readdir(path.join(root, 'public/fonts')).catch(() => []
 // Én vanlig HTML-side per politiker, parti, selskap og dommer, så søkemotorer finner dem og lenker kan deles
 const stat = await buildStatic({ data, out, site: SITE, csp: CSP, cssName, favicon, kontakt });
 // Store tilleggsdata lastes bare når de trengs: full biografi (åpnes på profilsider)
-const { bio = {}, dommere = null, oljefondet = null, radar = null, aksjonaer = null, arkiv = null, ...lean } = data;
+const { bio = {}, dommere = null, oljefondet = null, radar = null, aksjonaer = null, arkiv = null, paavirkning = null, ...lean } = data;
 if (dommere) lean.dommereAntall = dommere.liste?.length || 0;
 // Aksjonærregisteret er stort: egen fil som hentes i bakgrunnen, bare oppsummeringen ligger i data.json
 if (aksjonaer?.personer) lean.aksjonaerMeta = { hentet: aksjonaer.hentet, aar: aksjonaer.aar, grupper: aksjonaer.grupper, antall: Object.keys(aksjonaer.personer).length };
 // Habilitetsradaren (Pro) i egen fil, så den kan flyttes bak innlogging uten å endre resten
 if (radar) lean.radarInfo = { hentet: radar.hentet, antall: radar.antall };
+// Høringer, frister og organisasjonene som prøver å påvirke: egen fil, og én kalender per komité som kan abonneres på
+const idag = new Date(Date.now() - 864e5).toISOString().slice(0, 10), FR = frister(paavirkning, idag);
+await fs.writeFile(path.join(out, 'paavirkning.json'), JSON.stringify(paavirkning || { org: [], horinger: [], moter: [], ventet: [] }));
+await fs.mkdir(path.join(out, 'kalender'), { recursive: true });
+const komiteer = new Map((paavirkning?.horinger || []).filter(h => h.ki && h.k).map(h => [h.ki, h.k]));
+const kalFil = ki => 'kalender/' + String(ki).toLowerCase().replace(/æ/g, 'ae').replace(/ø/g, 'o').replace(/å/g, 'a').replace(/[^a-z0-9]/g, '') + '.ics';
+await fs.writeFile(path.join(out, 'kalender/alle.ics'), lagIcs(FR, { navn: 'Stortinget: høringer og frister', hentet: paavirkning?.hentet }));
+for (const [ki, k] of komiteer) await fs.writeFile(path.join(out, kalFil(ki)), lagIcs(FR.filter(f => f.h.ki === ki), { navn: `${k}: høringer og frister`, hentet: paavirkning.hentet }));
+if (paavirkning) lean.paavInfo = { hentet: paavirkning.hentet, horinger: paavirkning.horinger.length, org: paavirkning.org.length, kalender: Object.fromEntries([...komiteer].map(([ki]) => [ki, kalFil(ki)])) };
 lean.lenker = stat.lenker; lean.kontakt = kontakt; lean.site = SITE;
 // Åpne data (CSV) og RSS med siste hendelser
 const eks = await buildExports({ data, out, site: SITE, lenker: stat.lenker });

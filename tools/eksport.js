@@ -48,8 +48,8 @@ export async function buildExports({ data, out, site, lenker = {} }) {
   for (const c of data.cos || []) if (EI.test(c.nar || '') || /eiendom/i.test(c.navn)) for (const id of new Set([...(c.decl || []), ...Object.keys(c.roles || {})])) { const r = byId[id]; if (r) er.push([r.navn, parti(r.parti), r.vara ? 'Vararepresentant' : 'Stortingsrepresentant', 'Brønnøysundregistrene', (c.roles?.[id] || []).join(', ') || 'oppgitt i interesseregisteret', c.navn, c.nr, c.nar || '', '']); }
   await write('eiendom-politikere.csv', 'Politikernes eiendom', 'Næringseiendom fra interesseregisteret (§ 8, ordrett) og eiendomsselskaper koblet til representanter.', ['navn', 'parti', 'rolle', 'kilde', 'tekst_eller_rolle', 'selskap', 'orgnr', 'virksomhet', 'register_per'], er);
   // Innsidehandel
-  await write('innsidehandel.csv', 'Innsidehandel på Oslo Børs', 'Meldepliktige handler fra primærinnsidere siste 60 dager, tolket automatisk fra børsmeldingene.', ['dato', 'selskap', 'ticker', 'innsider', 'rolle', 'handel', 'antall', 'kurs', 'verdi_kr', 'melding'],
-    (data.innside || []).map(x => [x.d, x.sel, x.tick || '', x.navn || '', x.rolle || '', { K: 'kjøp', S: 'salg', T: 'tildeling' }[x.k] || '', x.ant ?? '', x.kurs ?? '', x.ver ?? '', x.u || '']));
+  await write('innsidehandel.csv', 'Innsidehandel på Oslo Børs', 'Meldepliktige handler fra primærinnsidere siste 60 dager, tolket automatisk fra børsmeldingene.', ['dato', 'selskap', 'ticker', 'innsider', 'nærstående_selskap', 'rolle', 'handel', 'antall', 'kurs', 'verdi_kr', 'melding'],
+    (data.innside || []).map(x => [x.d, x.sel, x.tick || '', x.navn || '', x.via || '', x.rolle || '', { K: 'kjøp', S: 'salg', T: 'tildeling', A: 'selskapets program' }[x.k] || '', x.ant ?? '', x.kurs ?? '', x.ver ?? '', x.u || '']));
   // Flagging (bare organisasjoner)
   await write('store-eiere.csv', 'Store eiere (flaggemeldinger)', 'Flaggemeldinger siste 90 dager. Eiere som ikke ser ut som en organisasjon, er utelatt.', ['dato', 'selskap', 'eier', 'retning', 'andel_prosent', 'melding'],
     (data.flagging || []).filter(f => f.eier && isOwnerName(f.eier)).map(f => [f.d, f.sel, f.eier, f.retning || '', f.pst ?? '', f.u || '']));
@@ -67,6 +67,10 @@ export async function buildExports({ data, out, site, lenker = {} }) {
   const PF = data.partifin;
   if (PF?.givere?.length) await write('partibidrag.csv', 'Bidrag til partiene', `Bidrag fra organisasjoner og selskaper ${PF.aar[0]}–${PF.aar.at(-1)}, per parti.`, ['giver', 'parti', 'sum_kr'],
     PF.givere.filter(g => !g.privat).flatMap(g => Object.entries(g.partier).map(([p, s]) => [g.navn, parti(p), s])));
+  // Høringer i Stortinget: hvilke organisasjoner som har gitt innspill (privatpersoner er aldri med)
+  const PV = data.paavirkning;
+  if (PV?.horinger?.length) await write('horingsinnspill.csv', 'Innspill til Stortinget', 'Organisasjoner som har gitt innspill eller møtt på høring i Stortingets komiteer. Privatpersoner er ikke med.', ['organisasjon', 'dato', 'komite', 'sak', 'form', 'lenke'],
+    PV.horinger.flatMap(h => (h.o || []).map(i => [PV.org[i], h.d.slice(0, 10), h.k, h.t, h.sk ? 'skriftlig' : 'muntlig', `https://www.stortinget.no/no/Hva-skjer-pa-Stortinget/Horing/horing/?h=${h.id}`])));
   // Dommernes aksjer og verv i selskaper
   const J = data.dommere?.liste || [];
   if (J.length) await write('dommere-selskaper.csv', 'Dommernes aksjer og selskapsverv', 'Aktive investeringer og selskapsverv fra Sidegjøremålsregisteret.', ['dommer', 'domstol', 'type', 'selskap', 'orgnr', 'verv'],
@@ -81,7 +85,7 @@ export async function buildExports({ data, out, site, lenker = {} }) {
   for (const t of tr) if (!t.arkiv) items.push({ d: t.d, t: `${t.p.navn} (${pp(t.p.parti)}) ${t.k === 'K' ? 'kjøpte' : t.k === 'S' ? 'solgte' : 'handlet'} aksjer i ${t.sel}`, l: abs(t.rep ? '#rep-' + hid(t.rep) : '#statsrad-' + hid(t.pep)), x: `${t.ant ? t.ant.toLocaleString('nb-NO') + ' aksjer' : ''}${t.ver ? ' for ' + kr(t.ver) : ''}. Fra Stortingets interesseregister.`, id: `tr:${t.rep || t.pep}:${t.d}:${t.sel}:${t.ant}` });
   for (const v of S.karantene?.vedtak || []) if (v.til && !v.merknad) items.push({ d: v.d, t: `Svingdøra: ${v.navn} går til ${v.til}`, l: v.url || `${site}/#svingdora`, x: [v.fra && 'Fra ' + v.fra, v.karantene ? `${v.karantene} mnd. karantene` : '', v.saksforbud ? `${v.saksforbud} mnd. saksforbud` : ''].filter(Boolean).join('. '), id: `kar:${v.navn}:${v.d}` });
   for (const e of data.endringer || []) if (e.type === 'org' && /^#org-\d{9}$/.test(e.lenke || '')) items.push({ d: e.d, t: `Ny kobling: ${e.tekst}`, l: abs(e.lenke), x: 'Fra interesseregisteret og Brønnøysundregistrene.', id: 'e:' + e.id });
-  for (const x of data.innside || []) if ((x.k === 'K' || x.k === 'S') && x.ver >= 1e7) items.push({ d: x.d, t: `Innsidehandel: ${x.navn || 'innsider'} ${x.k === 'K' ? 'kjøpte' : 'solgte'} aksjer i ${x.sel} for ${kr(x.ver)}`, l: x.u || `${site}/#innside`, x: x.rolle ? `Rolle: ${x.rolle}.` : '', id: 'i:' + (x.id || x.u) });
+  for (const x of data.innside || []) if ((x.k === 'K' || x.k === 'S') && x.ver >= 1e7) items.push({ d: x.d, t: `Innsidehandel: ${x.via ? `${x.via} (nærstående til ${x.navn})` : x.navn || 'innsider'} ${x.k === 'K' ? 'kjøpte' : 'solgte'} aksjer i ${x.sel} for ${kr(x.ver)}`, l: x.u || `${site}/#innside`, x: x.rolle ? `Rolle: ${x.rolle}.` : '', id: 'i:' + (x.id || x.u) });
   for (const f of data.faktasjekk?.sjekker || []) if (f.d) items.push({ d: f.d, t: `Faktasjekk: ${f.t}`, l: f.u, x: 'Fra Faktisk.no.', id: 'f:' + f.u });
   const cutoff = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
   const list = items.filter(i => /^\d{4}-\d{2}-\d{2}/.test(String(i.d)) && String(i.d) >= cutoff && /^https?:\/\//.test(i.l)).sort((a, b) => String(b.d).localeCompare(String(a.d))).slice(0, 100);

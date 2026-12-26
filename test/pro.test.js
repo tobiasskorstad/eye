@@ -40,3 +40,8 @@ test('ingen faste id-er brukes to ganger', () => {
   for (const [, id] of alt.matchAll(/\bid="([A-Za-z][\w-]*)"/g)) n[id] = (n[id] || 0) + 1;
   assert.deepEqual(Object.keys(n).filter(k => n[k] > 1), []);
 });
+
+test('selskapsoppslag: org.nr. vises bare der nummeret finnes', () => {
+  const app = fs.readFileSync(new URL('../public/app.js', import.meta.url), 'utf8'), r = app.slice(app.indexOf('async function renderOrg(nr)'), app.indexOf('function closeSearch()'));
+  assert.equal(app.split('${org(nr)}</h1>').length, r.split('${org(nr)}</h1>').length, 'org(nr) brukt utenfor renderOrg gir feil på siden');
+});
