@@ -39,9 +39,13 @@ jobs:
       - run: node src/build.js
         env:
           DATA_DIR: data/
+          SITE_URL: ${{ vars.SITE_URL }}
+          KONTAKT_EPOST: ${{ vars.KONTAKT_EPOST }}
       - run: node tools/notify.js data
         continue-on-error: true
         env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          KONTAKT_EPOST: ${{ vars.KONTAKT_EPOST }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
@@ -59,6 +63,8 @@ jobs:
           key: eye-data-${{ github.run_id }}
       - run: node tools/pages.js data/eye.json site
         env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          KONTAKT_EPOST: ${{ vars.KONTAKT_EPOST }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
       - uses: actions/upload-pages-artifact@v5
