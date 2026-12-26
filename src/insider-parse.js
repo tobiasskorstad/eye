@@ -7,7 +7,7 @@ const NAME = `[${U}][\\p{L}'’\\-]+\\.?(?:\\s+(?:[${U}][\\p{L}'’\\-]*\\.?|van
 const ci = s => s.replace(/(^|[\s(|?:])([a-zæøå])/g, (m, pre, c) => `${pre}[${c}${c.toUpperCase()}]`);
 const ROLES = [
   'chair(?:man|person|woman)?(?: of the board(?: of directors)?)?', 'vice chair(?:man|person|woman)?', 'deputy chair(?:man|person|woman)?',
-  'board member', 'member of the board(?: of directors)?', 'director', 'non-executive director', 'independent director',
+  'board member', 'board chair(?:man|person|woman)?', 'member of the board(?: of directors)?', 'director', 'non-executive director', 'independent director',
   'chief [\\p{L} &,]{2,40}?[Oo]fficer', 'head of [\\p{L} &]{2,40}?(?=,| of | in | at | i | for | has | have | and |\\.|$)', '(?:senior |executive )?vice president[\\p{L} &]{0,40}?(?=,| of | in | at | i | for | has | have | and |\\.|$)',
   'president(?: and ceo)?', 'managing director', 'general counsel', 'deputy employee representative to the board', 'employee representative[\\p{L} ]{0,25}?(?=,| of | in | at | i | for | has | have | and |\\.|$)',
   'styreleder', 'nestleder(?: i styret)?', 'styremedlem', 'varamedlem', 'konsernsjef', 'daglig leder', 'finansdirektør', 'administrerende direktør', 'ansatterepresentant', 'medlem av styret', '[\\p{L}-]*(?:sjef|leder|direktør)(?: \\([A-ZÆØÅ]+\\))?(?=,| i | hos | og )', 'direktør[\\p{L} ]{0,25}?(?=,| of | in | at | i | for | has | have | and |\\.|$)',
@@ -85,13 +85,21 @@ export function about(body = '') {
   return t.length >= 60 ? t.slice(0, 700).replace(/\s\S*$/, t.length > 700 ? ' …' : '') : null;
 }
 
-const SELSK = "[A-ZÆØÅ][^,:;]{1,60}?\\s(?:AS|ASA|ApS|A\\/S|AB|Ltd\\.?|Limited|LLC|GmbH|Inc\\.?|Corp\\.?|S\\.A\\.|SA|Holding|Holdings)";
-const FORAN = "(?:[^:]{0,40}\\d{4}\\s+[-–]+\\s+)?(?:[^:]{0,60}:\\s+)?(?:On\\s+\\d[^,]{3,20},\\s+)?(?:Den\\s+\\d[^,]{3,20}\\s+)?";
+const SELSK = "(?:AS\\s[A-ZÆØÅ][\\p{L}&-]+|[A-ZÆØÅ][^,:;]{1,60}?\\s(?:AS|ASA|ApS|A\\/S|AB|Ltd\\.?|Limited|LLC|GmbH|Inc\\.?|Corp\\.?|S\\.A\\.|SA|Holding|Holdings))";
+const FORAN = "(?:\\([^)]{5,45}\\)[\\s,–-]*)?(?:The [Cc]ompany has (?:today )?been (?:informed|notified) that\\s+)?(?:[^:]{0,40}\\d{4}\\s+[-–]+\\s+)?(?:[^:]{0,60}:\\s+)?(?:On\\s+\\d[^,]{3,20},\\s+)?(?:Den\\s+\\d[^,]{3,20}\\s+)?";
 /** Selskapet som handlet, når det ikke er innsideren selv: «AWC AS, a related party to …», «Kvantia AS har i dag kjøpt …». */
 export function via(t = '', navn = '') {
-  const s = String(t), m = s.match(new RegExp(`^${FORAN}(${SELSK}),?\\s+(?:which is\\s+)?(?:a|an|et)\\s+(?:(?:legal entity|company|person|party|selskap)\\s+)?(?:som er\\s+)?(?:close(?:ly)?[ -](?:associated?|related)|related (?:party|company)|nærstående|(?:fully |wholly |hel)?(?:owned|eid|eiet)\\s+(?:by|av))`, 'i'))
-    || (/nærstående|aksjonær i|eid av|heleid/i.test(s) ? s.match(new RegExp(`^${FORAN}(${SELSK})\\s+har\\s`)) : null);
-  const v = m?.[1].trim(); return !v || /\s(and|og)\s/.test(v) || (navn && v.includes(navn)) ? null : v;
+  const s = String(t), NAER = '(?:close(?:ly)?[ -](?:associated?s?|related)|related (?:party|company)|nærstående|(?:fully |wholly |hel)?(?:owned|eid|eiet)\\s+(?:by|av))';
+  const m = s.match(new RegExp(`^${FORAN}(${SELSK}),?\\s+(?:which is\\s+)?(?:(?:a|an|et)\\s+)?(?:(?:legal entity|company|person|party|selskap)\\s+)?(?:som er\\s+)?${NAER}`, 'iu'))
+    || s.match(new RegExp(`\\b(?:by|av)\\s+(${SELSK}),\\s+(?:a|et)\\s+(?:legal entity|company|person|party|selskap)\\s+(?:som er\\s+)?${NAER}`, 'u'))
+    || (navn && !s.includes(navn) ? s.match(new RegExp(`^${FORAN}(${SELSK})\\s+(?:has|have|har|purchased|acquired|bought|sold|kjøpte|solgte)\\s`, 'u')) : null)
+    || (/nærstående|aksjonær i|eid av|heleid/i.test(s) ? s.match(new RegExp(`^${FORAN}(${SELSK})\\s+har\\s`, 'u')) : null);
+  const v = m?.[1].trim(); return !v || (navn && v.includes(navn)) ? null : v;
+}
+/** Handlet en privatperson som er nærstående (ektefelle, barn), skal navnet ikke vises: personen har ikke selv makt. */
+export function naerPerson(t = '', navn = '') {
+  const m = String(t).match(new RegExp(`^${FORAN}(${NAME}),?\\s+(?:(?:a|an|en)\\s+)?(?:(?:close )?(?:person|family member)\\s+)?(?:som er\\s+)?(?:close(?:ly)? (?:related|associated?)|nærstående)\\s+(?:to|with|of|til|av)\\b`, 'u'));
+  const n = m && cleanName(m[1]); return n && n !== navn && !/\b(AS|ASA|ApS|Ltd|Limited|Holding|Invest)\b/i.test(n) ? n : null;
 }
 
 /* ---------- selve handelen ----------
@@ -110,22 +118,24 @@ function hovedtekst(body) {
   return ut.slice(0, 25);
 }
 const PAPIR = '(?:shares?|aksjer?|egenkapitalbevis|equity (?:capital )?certificates|PCCs?)';
-const KJOP = /\b(bought|purchased|acquired|subscribed|kjøpt|tegnet|ervervet)\b/i, SOLGT = /\b(sold|disposed|divested|solgt|avhendet)\b/i, FIKK = /\b(allocated|granted|received|awarded|exercised|tildelt|innløst|utøvd)\b/i;
-const HANDEL = /\b(bought|purchased|acquired|subscribed|sold|disposed|divested|allocated|granted|received|awarded|exercised|kjøpt|solgt|tegnet|ervervet|avhendet|tildelt|innløst|utøvd)\b/i;
+const KJOP = /\b(bought|purchased|acquired|subscribed|kjøpte?|tegnet|ervervet|kjøp(?= \d))\b/i, SOLGT = /\b(sold|disposed|divested|solgte?|avhendet)\b/i, FIKK = /\b(allocated|granted|received|awarded|exercised|tildelt|innløst|utøvd)\b/i;
+const HANDEL = /\b(bought|purchased|acquired|subscribed|sold|disposed|divested|allocated|granted|received|awarded|exercised|kjøpt|kjøpte|solgt|solgte|tegnet|ervervet|avhendet|tildelt|innløst|utøvd|kjøp(?= \d))\b/i;
 const setninger = p => p.split(/(?<!\b(?:Mr|Mrs|Ms|Dr|No|nr|Inc|Ltd|Corp|ca|St))(?<=(?:[\p{Ll}\d)%"”]|\b(?:AS|ASA|SA|AB))[.;])\s+(?=["“]?\p{Lu})/u);
-const TALL = new RegExp(`(?<![\\d.,])(\\d[\\d\\s\\u00a0.,]*\\d|\\d)\\s+(?:[\\p{L}]+-?\\s?|class [A-Z] )?${PAPIR}(?![\\p{L}])`, 'iu');
+const TALL = new RegExp(`(?<![\\d.,])(\\d[\\d\\s\\u00a0.,]*\\d|\\d)\\s+(?!per\\s|pr\\.?\\s|an?\\s)(?:[\\p{L}]+-?\\s?|class [A-Z] )?${PAPIR}(?![\\p{L}])`, 'iu');
 /** Antall aksjer i setningen: tallet foran «aksjer», men aldri det personen eier etter handelen. */
 function antall(set) {
   const t = set.split(/(?:\.\s|,\s|\s)(?:Following|After|Etter)\s/)[0].split(/\b(?:and |og )?(?:now |then |will )?(?:holds?|owns?|eier|beholdning|holding of)\b/i)[0].replace(/\b\d{1,2}\.?\s+(?:January|February|March|April|May|June|July|August|September|October|November|December|januar|februar|mars|april|mai|juni|juli|august|september|oktober|november|desember)(?:\s+\d{4})?/gi, 'dato');
   return int(t.match(TALL)?.[1]);
 }
-const PROGRAM = /(?:employees?|ansatte\w*)[^.]{0,90}(?:share|aksje|egenkapitalbevis|certificates)[^.]{0,40}(?:program|plan|scheme|ordning)|(?:aksjespare|aksjekjøps|spare|aksjekjøp)program|(?:share|savings?)[- ](?:saving|purchase|savings)?[- ]?(?:programme?|plan|scheme)|on behalf of (?:its |the )?(?:employees|company)|på vegne av (?:ansatte|selskapet)|reinvest|offer(?:ed)? (?:eligible )?employees|employees? (?:have )?purchased|\d+ ansatte|buy-?back|tilbakekjøp/i;
+const PROGRAM = /(?:employees?|ansatte\w*)[^.]{0,90}(?:share|aksje|egenkapitalbevis|certificates)[^.]{0,40}(?:program|plan|scheme|ordning)|(?:aksjespare|aksjekjøps|spare|aksjekjøp)program|(?:share|savings?)[- ](?:saving|purchase|savings)?[- ]?(?:program(?:me)?|plan|scheme)|incentive (?:share )?(?:purchase )?(?:program(?:me)?|plan|scheme)|incentivordning|on behalf of (?:its |the )?(?:employees|company)|på vegne av (?:ansatte|selskapet)|reinvest|offer(?:ed)? (?:eligible )?employees|employees? (?:have )?purchased|\d+ ansatte|buy-?back|tilbakekjøp/i;
+// Setninger om mange deltakere samlet, om opsjonskontrakter og om at ingen handlet, sier ikke hva én person gjorde
+const SAMLET = /^(?:totalt|til sammen|in total|a total of|\d[\d ]*)\b[^.]{0,80}(?:deltakere|ansatte|employees|participants)/i, DERIVAT = /\b(?:strike|expiry|contract size|call options?|put options?)\b/i, INGEN = /^(?:no shares|ingen (?:aksjer|egenkapitalbevis))\b/i;
 const FLERE = /following (?:\w+ )?(?:primary insiders|insiders|persons|PDMRs|transactions made by|subscriptions)|(?<!the )\bprimary insiders\b|(?:følgende|flere|har) primærinnsidere|primærinnsidere i\b|persons discharging/i;
 
 /** Plukker ut kjøp/salg, antall, kurs, valuta og hvem som handlet. */
 export function parseInsider(body = '', title = '') {
   const P = hovedtekst(body), lange = P.filter(p => p.length > 40), first = lange[0] || P[0] || '', ref = p => /^(?:reference is|reference to|with reference|det vises|viser til|not for release)/i.test(p.replace(/^[^:]{0,60}:\s+/, ''));
-  const alle = P.flatMap(p => setninger(p).map(x => ({ p, x }))).filter(o => !ref(o.x) && !/^(?:following|after|etter)\b/i.test(o.x));
+  const alle = P.flatMap(p => setninger(p).map(x => ({ p, x }))).filter(o => !ref(o.x) && !INGEN.test(o.x) && !/^(?:following|after|etter)\b/i.test(o.x));
   // Setningen med selve handelen: verb og antall i samme setning, ellers bare verbet
   const S = alle.find(o => HANDEL.test(o.x) && antall(o.x)) || alle.find(o => HANDEL.test(o.x)) || null, set = S?.x || '';
   const kode = t => (SOLGT.test(t) ? 'S' : KJOP.test(t) ? 'K' : FIKK.test(t) ? 'T' : '');
@@ -138,17 +148,18 @@ export function parseInsider(body = '', title = '') {
   const f = String(body).match(FIELD_NAME); if (!w && f && okName(cleanName(f[1])) && !KONTAKT.test(body.slice(Math.max(0, f.index - 60), f.index).trim())) w = { navn: cleanName(f[1]), rolle: body.match(FIELD_ROLE)?.[1]?.trim() || null };
   const liste = P.filter(p => /^(?:[-•*]|\d+\.)\s/.test(p) && who(p)).length;
   const flere = personer > 1 || liste > 1 || (FLERE.test(hode) && !(S && who(set) && liste < 1));
-  if (PROGRAM.test(hode) && !who(set)) { k = k === 'T' ? 'T' : 'A'; w = null; } // selskapets program for ansatte, ikke en innsiders eget valg
+  if (DERIVAT.test(set)) k = 'U';
+  if (SAMLET.test(set) ? PROGRAM.test(hode + ' ' + set) : PROGRAM.test(hode) && !who(set)) { k = k === 'T' ? 'T' : 'A'; w = null; } // selskapets program for ansatte, ikke en innsiders eget valg
   else if (flere) w = null;
-  let ant = flere && k !== 'A' ? null : antall(set) || null;
+  let ant = k === 'U' || (flere && k !== 'A') ? null : antall(set) || null;
   const lead = [set, S?.p || '', first, ...lange.slice(0, 3)].join(' \n ');
   const cm = lead.match(new RegExp(`(NOK|EUR|USD|SEK|DKK|GBP|kr\\.?)\\s*${N}\\s*(?:per|pr\\.?|/)\\s*(?:share|aksje|egenkapitalbevis)`, 'i'))
     || lead.match(new RegExp(`(?:average\\s+)?(?:price|kurs|pris|snittkurs|snittpris)(?:\\s+per\\s+(?:share|aksje))?\\s+(?:of\\s+|på\\s+)?(NOK|EUR|USD|SEK|DKK|GBP|kr\\.?)?\\s*${N}(?:\\s*(NOK|EUR|USD|SEK|DKK|GBP))?`, 'i'))
     || lead.match(new RegExp(`\\bat\\s+(NOK|EUR|USD|SEK|DKK|GBP)\\s*${N}`, 'i')) || lead.match(new RegExp(`\\btil\\s+(NOK|EUR|USD|SEK|DKK|GBP|kr\\.?)\\s*${N}`, 'i'));
   const kurs = cm ? dec(cm[2]) : null, cur = cm ? ((cm[1] || cm[3] || 'NOK').toUpperCase().replace(/^KR\.?$/, 'NOK')) : null;
-  const v = w ? via(set, w.navn) || via(S?.p || '', w.navn) : null;
-  return { k, ant: ant && ant < 1e10 ? ant : null, kurs: kurs && kurs < 1e6 ? kurs : null, cur, tekst: (ref(first) && S ? S.p : first).slice(0, 450),
-    ...(w ? { navn: w.navn, rolle: w.rolle } : {}), ...(v ? { via: v } : {}), ...(flere && k !== 'A' ? { flere: 1 } : {}), om: about(body) };
+  const priv = w ? naerPerson(set, w.navn) : null, v = w && !priv ? via(set, w.navn) || via(S?.p || first, w.navn) : null, uten = t => priv ? t.replaceAll(priv, 'En nærstående') : t;
+  return { k, ant: ant && ant < 1e10 ? ant : null, kurs: kurs && kurs < 1e6 ? kurs : null, cur, tekst: uten(ref(first) && S ? S.p : first).slice(0, 450),
+    ...(w ? { navn: w.navn, rolle: w.rolle } : {}), ...(v ? { via: v } : {}), ...(priv ? { naer: 1 } : {}), ...(flere && k !== 'A' ? { flere: 1 } : {}), om: about(body) };
 }
 
 /** Flaggemeldinger: hvem passerte en eierandelsgrense, i hvilken retning, og ny andel. */

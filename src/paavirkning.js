@@ -98,7 +98,7 @@ export function samle(horinger, perHoring) {
   return { org: L.map(o => o.n), ut: horinger.map(h => { const x = perHoring[h.id]; return x ? { ...h, o: x.orgs.map(n => idx.get(orgKey(n))), a: x.andre || undefined } : h; }) };
 }
 
-export async function fetchPaavirkning(sessions, { liste = null, kjent = [], givere = [], max = Number(process.env.MAX_HORINGER || 60), warnings = [], naa = new Date(), log = () => {} } = {}) {
+export async function fetchPaavirkning(sessions, { liste = null, kjent = [], givere = [], max = Number(process.env.MAX_HORINGER || 120), warnings = [], naa = new Date(), log = () => {} } = {}) {
   const file = path.join(config.dataDir, 'paavirkning-cache.json');
   let cache = {}; try { cache = JSON.parse(await fs.readFile(file, 'utf8')); } catch { }
   if (cache.v !== VERSJON) cache = { v: VERSJON, h: {} };
@@ -124,7 +124,7 @@ export async function fetchPaavirkning(sessions, { liste = null, kjent = [], giv
   const M = await getJson(api(`moter?sesjonid=${encodeURIComponent(sessions.at(-1))}`)).catch(() => null);
   for (const x of M?.moter_liste || []) {
     const d = tid(x.mote_dato_tid); if (x.mote_ting !== 1 || !d || d.slice(0, 10) < idag) continue;
-    const o = { d, m: String(x.merknad || x.fotnote || '').trim() || undefined };
+    const o = { d, m: String(x.merknad || x.fotnote || '').replace(/<br\s*\/?>/gi, '. ').replace(/<[^>]*>/g, ' ').replace(/(^|\. )\s*-\s*/g, '$1').replace(/\s+/g, ' ').trim() || undefined };
     if (x.id > 0 && moter.filter(y => y.saker).length < 12) { const g = await getJson(api(`dagsorden?moteid=${x.id}`)).catch(() => null); const S = (g?.dagsordensak_liste || []).filter(s => s.sak_id > 0).map(s => [s.sak_id, String(s.dagsordensak_tekst || '').trim().slice(0, 240)]); if (S.length) o.saker = S; }
     moter.push(o);
   }
@@ -144,7 +144,7 @@ export function frister(P, fra) {
     if (h.sk) { if (h.fi >= fra) L.push({ type: 'innspill', d: h.fi, h }); continue; }
     if (h.fm >= fra) L.push({ type: 'mote', d: h.fm, h });
     if (h.fi >= fra && h.fi < h.d) L.push({ type: 'notat', d: h.fi, h });
-    if (h.d >= fra) L.push({ type: 'horing', d: h.d, h });
+    if (h.d.slice(0, 10) >= fra.slice(0, 10)) L.push({ type: 'horing', d: h.d, h }); // klokkeslettet mangler ofte til programmet er klart
   }
   return L.sort((a, b) => a.d.localeCompare(b.d) || a.h.id - b.h.id);
 }
@@ -160,7 +160,8 @@ export function lagIcs(L, { navn, hentet = new Date().toISOString() }) {
     'BEGIN:VTIMEZONE', 'TZID:Europe/Oslo', 'BEGIN:STANDARD', 'DTSTART:19701025T030000', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU', 'TZOFFSETFROM:+0200', 'TZOFFSETTO:+0100', 'END:STANDARD', 'BEGIN:DAYLIGHT', 'DTSTART:19700329T020000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU', 'TZOFFSETFROM:+0100', 'TZOFFSETTO:+0200', 'END:DAYLIGHT', 'END:VTIMEZONE'];
   for (const { type, d, h } of L) {
     const fr = type !== 'horing'; // en frist ligger i den siste halvtimen før den går ut
-    ut.push('BEGIN:VEVENT', `UID:${h.id}-${type}@maktkartet`, `DTSTAMP:${st}`, `DTSTART;TZID=Europe/Oslo:${it(fr ? pluss(d, -30) : d)}`, `DTEND;TZID=Europe/Oslo:${it(fr ? d : pluss(d, 120))}`,
+    const hel = d.endsWith('T00:00'), dato = x => x.slice(0, 10).replace(/-/g, ''); // uten klokkeslett: hele dagen
+    ut.push('BEGIN:VEVENT', `UID:${h.id}-${type}@maktkartet`, `DTSTAMP:${st}`, ...(hel ? [`DTSTART;VALUE=DATE:${dato(d)}`, `DTEND;VALUE=DATE:${dato(pluss(d, 1440))}`] : [`DTSTART;TZID=Europe/Oslo:${it(fr ? pluss(d, -30) : d)}`, `DTEND;TZID=Europe/Oslo:${it(fr ? d : pluss(d, 120))}`]),
       `SUMMARY:${icsEsc(`${{ innspill: 'Frist innspill', mote: 'Frist møte på høring', notat: 'Frist notat', horing: 'Høring' }[type]}: ${h.t}`)}`, `DESCRIPTION:${icsEsc(`${FTXT[type]}. ${h.k}.\n${HURL(h.id)}`)}`, `URL:${HURL(h.id)}`, ...(type === 'horing' && h.sted ? [`LOCATION:${icsEsc(h.sted)}`] : []), 'TRANSP:TRANSPARENT', 'END:VEVENT');
   }
   return [...ut, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';

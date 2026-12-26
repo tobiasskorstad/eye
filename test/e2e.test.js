@@ -49,7 +49,7 @@ test('bygg data fra alle kilder', { timeout: 120_000 }, async () => {
   assert.deepEqual(h1.o.map(i => PV.org[i]).sort(), ['Bellona', 'NHO', 'Naturvernforbundet', 'Offshore Norge']); assert.equal(h1.a, 1);
   assert.deepEqual(h2.o.map(i => PV.org[i]), ['Bærum Nei til EU']); assert.equal(h2.fm, ''); assert.match(h2.fi, /^2027-01-20T/);
   assert.ok(!/Privatesen|Hemmeligsen|Testesen/.test(JSON.stringify(PV)), 'navn på privatpersoner skal aldri lagres');
-  assert.deepEqual(PV.moter[0].saker, [[503, 'Innstilling om petroleumsskatten']]); assert.equal(PV.moter.length, 1);
+  assert.deepEqual(PV.moter[0].saker, [[503, 'Innstilling om petroleumsskatten']]); assert.equal(PV.moter.length, 1); assert.equal(PV.moter[0].m, 'Votering kl. 15.00. Møte');
   // løfter og faktasjekk
   assert.ok(pub.lofter.regjering.lofter.length >= 5);
   assert.ok(pub.faktasjekk.sjekker.some(s => s.u.endsWith('/123') && s.p.includes('FrP') && s.d === '2026-11-20'), 'automatisk faktasjekk hentes med dato og knyttes til parti');

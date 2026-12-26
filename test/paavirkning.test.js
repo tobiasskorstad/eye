@@ -38,6 +38,11 @@ test('frister: riktig rekkefølge, avlyste er borte, og appen regner likt', () =
   assert.deepEqual(vis(frister(P, '2027-01-01')), fasit); assert.equal(frister(P, '2027-01-13').length, 1);
   const f = new Function(`${src.slice(src.indexOf('function frister('), src.indexOf('/* frister slutt */'))}return frister;`)(); assert.deepEqual(vis(f(P, '2027-01-01')), fasit);
 });
+test('høring uten klokkeslett: vises hele dagen, og blir en heldagshendelse i kalenderen', () => {
+  const Q = { horinger: [{ id: 9, sk: 0, st: 'Planlagt', d: '2027-01-12T00:00', fm: '', fi: '', saker: [1], t: 'X', k: 'Y' }] };
+  assert.equal(frister(Q, '2027-01-12T15:00').length, 1); assert.equal(frister(Q, '2027-01-13T00:00').length, 0);
+  const x = lagIcs(frister(Q, '2027-01-01'), { navn: 'X' }); assert.match(x, /DTSTART;VALUE=DATE:20270112\r\nDTEND;VALUE=DATE:20270113/);
+});
 test('kalenderfil: gyldig iCalendar med norsk tid og korte linjer', () => {
   const x = lagIcs(frister(P, '2027-01-01'), { navn: 'Test æøå', hentet: '2026-12-26T00:00:00.000Z' });
   assert.match(x, /^BEGIN:VCALENDAR\r\n/); assert.equal((x.match(/BEGIN:VEVENT/g) || []).length, 4);
