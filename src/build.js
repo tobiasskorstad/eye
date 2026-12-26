@@ -370,10 +370,10 @@ export async function buildData() {
   } catch (e) { warnings.push('Høringer og frister feilet: ' + e.message + (paavirkning ? ' – viser forrige' : '')); }
 
   // 6h. Støtte fra det offentlige til bedrifter, og hvem som eier olje- og gassfeltene
-  let stotte = previous?.stotte || null, sokkel = previous?.sokkel || null;
+  let stotte = previous?.stotte || null, sokkel = previous?.sokkel || null; const kjent = new Map();
   try { sokkel = await fetchSokkel({ log }); } catch (e) { warnings.push('Sokkeldirektoratet feilet: ' + e.message + (sokkel ? ' – viser forrige' : '')); }
   try {
-    const kjent = new Map(), ta = (nr, navn) => { const k = String(nr || '').replace(/\s/g, ''); if (/^\d{9}$/.test(k) && navn && !kjent.has(k)) kjent.set(k, navn); };
+    const ta = (nr, navn) => { const k = String(nr || '').replace(/\s/g, ''); if (/^\d{9}$/.test(k) && navn && !kjent.has(k)) kjent.set(k, navn); };
     for (const a of Object.values(aksjer)) ta(a.nr, a.navn); for (const s of staten?.eierskap?.selskaper || []) ta(s.nr, s.navn); for (const c of cos || []) if (c.form !== 'ENK') ta(c.nr, c.navn);
     for (const h of fiskeri?.havbruk?.eiere || []) ta(h.nr, h.navn); for (const c of sokkel?.selskaper || []) ta(c.nr, c.navn);
     stotte = await fetchStotte({ kjent, log });
@@ -382,7 +382,7 @@ export async function buildData() {
   // 6i. Hvem som leder etatene og partiene, hvem som får de offentlige kontraktene, og hvem statsrådene møter
   let styring = previous?.styring || null, kontrakter = previous?.kontrakter || null, moter = previous?.moter || null;
   try { styring = await fetchStyring({ reps, forrige: forrige?.reps || [], gov: pep?.regjering || [], log }); } catch (e) { warnings.push('Ledere og partistyrer feilet: ' + e.message + (styring ? ' – viser forrige' : '')); }
-  try { kontrakter = await fetchKontrakter({ log }); } catch (e) { warnings.push('Offentlige kontrakter (TED) feilet: ' + e.message + (kontrakter ? ' – viser forrige' : '')); }
+  try { kontrakter = await fetchKontrakter({ kjent, log }); } catch (e) { warnings.push('Offentlige kontrakter (TED) feilet: ' + e.message + (kontrakter ? ' – viser forrige' : '')); }
   try { moter = await fetchKalender({ warnings, log }); } catch (e) { warnings.push('Statsrådenes kalender feilet: ' + e.message + (moter ? ' – viser forrige' : '')); }
 
   // 7. Lagre: offentlig fil uten fødselsdatoer; intern fil for live-matching

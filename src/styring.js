@@ -5,9 +5,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { config } from './config.js';
 import { getJson, mapLimit } from './http.js';
-import { getPersonRoles, normName } from './brreg.js';
+import { getPersonRoles, normName, repIndex, finnRep } from './brreg.js';
 
-const DAY = 864e5, VERSJON = 1, api = p => `${config.brregApi}/${p}`;
+const DAY = 864e5, VERSJON = 2, api = p => `${config.brregApi}/${p}`;
 export const PARTIORG = { A: '971526939', FrP: '970374825', H: '870168012', SV: '971526971', Sp: '971278404', R: '971491450', MDG: '971377461', KrF: '939909494', V: '971278390' };
 
 async function alleEnheter(q) {
@@ -29,9 +29,9 @@ export function etatNavn(s) {
 const navnAv = p => [p.fornavn, p.etternavn].filter(Boolean).join(' ').replace(/\s+/g, ' ');
 /** Kjenner igjen politikere: representanter på fødselsdato og etternavn, tidligere på navn og fødselsår. */
 export function gjenkjenn({ reps = [], forrige = [], gov = [] }) {
-  const R = new Map(reps.filter(r => r.fodselsdato).map(r => [`${r.fodselsdato}|${normName(r.etternavn)}`, r.id])), aar = new Map();
+  const R = repIndex(reps), aar = new Map();
   for (const [liste, felt] of [[forrige, 'tid'], [gov, 'pep']]) for (const x of liste) if (x.fodt) { const w = normName(x.navn).split(' '); aar.set(`${w[0]}|${w.at(-1)}|${x.fodt}`, [felt, x.id]); }
-  return p => { const rep = R.get(`${p.fodselsdato}|${normName(p.etternavn)}`); if (rep) return { rep }; const g = aar.get(`${normName(p.fornavn).split(' ')[0]}|${normName(p.etternavn).split(' ').at(-1)}|${String(p.fodselsdato).slice(0, 4)}`); return g ? { [g[0]]: g[1] } : {}; };
+  return p => { const rep = finnRep(R, p); if (rep) return { rep }; const g = aar.get(`${normName(p.fornavn).split(' ')[0]}|${normName(p.etternavn).split(' ').at(-1)}|${String(p.fodselsdato).slice(0, 4)}`); return g ? { [g[0]]: g[1] } : {}; };
 }
 
 /** Lederen (daglig leder i registeret) og styrelederen i hver etat under departementene. */
@@ -55,7 +55,8 @@ export async function fetchStyring({ reps = [], forrige = [], gov = [], log = ()
     const dep = (await alleEnheter('organisasjonsform=STAT')).filter(e => /departement|statsministerens kontor/i.test(e.navn));
     const under = [];
     for (const d of dep) { const navn = etatNavn(d.navn).replace(/\s*\([^)]*\)$/, ''); under.push([d, navn]); for (const e of await alleEnheter(`overordnetEnhet=${d.organisasjonsnummer}`)) if (!under.some(([x]) => x.organisasjonsnummer === e.organisasjonsnummer)) under.push([e, navn]); }
-    const etater = (await mapLimit(under, async ([e, d]) => etatRad(e, d, await getPersonRoles(e.organisasjonsnummer).catch(() => []), kjenn))).filter(x => x.leder.length || x.styre.length);
+    const etater = (await mapLimit(under, async ([e, d]) => etatRad(e, d, await getPersonRoles(e.organisasjonsnummer).catch(() => []), kjenn))).filter(x => x.leder.length || x.styre.length)
+      .filter((x, i, L) => L.findIndex(y => y.navn === x.navn && y.dep === x.dep) === i); // noen etater er ført med to enheter
     const partier = {}; for (const [p, nr] of Object.entries(PARTIORG)) { const x = styreRad(nr, await getPersonRoles(nr).catch(() => []), kjenn); if (x.styre.length) partier[p] = x; }
     if (!etater.length && !Object.keys(partier).length) throw new Error('ingen roller lest');
     const d = { hentet: new Date().toISOString(), etater, partier };

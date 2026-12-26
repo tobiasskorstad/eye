@@ -43,18 +43,21 @@ export async function resolveCandidate(cand) {
   return list.find(x => normName(x.navn) === normName(cand)) || list.find(x => stripForm(x.navn) === stripForm(base)) || null;
 }
 
-/** Indeks over representanter: fødselsdato + etternavn → id. */
+const kort = (dato, fornavn, etternavn) => `${dato}|${normName(fornavn).split(' ')[0]}|${normName(etternavn).split(' ').at(-1)}`;
+/** Indeks over representanter: fødselsdato + etternavn → id. Også fødselsdato + første fornavn + siste etternavn («Ine Marie Eriksen Søreide» og «Ine Marie Søreide»). */
 export function repIndex(reps) {
   const idx = new Map();
-  for (const r of reps) if (r.fodselsdato) idx.set(`${r.fodselsdato}|${normName(r.etternavn)}`, r.id);
+  for (const r of reps) if (r.fodselsdato) { idx.set(`${r.fodselsdato}|${normName(r.etternavn)}`, r.id); if (r.fornavn) idx.set(kort(r.fodselsdato, r.fornavn, r.etternavn), r.id); }
   return idx;
 }
+/** Representanten en person i Enhetsregisteret er, eller undefined. */
+export const finnRep = (idx, p) => p.fodselsdato ? idx.get(`${p.fodselsdato}|${normName(p.etternavn)}`) || idx.get(kort(p.fodselsdato, p.fornavn, p.etternavn)) : undefined;
 
 /** Finner hvilke representanter som har roller; andre personer telles bare. */
 export function matchRoles(persons, idx) {
   const roles = {};
   for (const p of persons) {
-    const id = idx.get(`${p.fodselsdato}|${normName(p.etternavn)}`);
+    const id = finnRep(idx, p);
     if (id) (roles[id] ||= []).includes(p.rolle) || roles[id].push(p.rolle);
   }
   return { roles, nRoller: persons.length };
@@ -70,7 +73,7 @@ export function publicPersons(persons, idx) {
   for (const p of persons) {
     const navn = [p.fornavn, p.etternavn].filter(Boolean).join(' ');
     const key = `${navn}|${p.fodselsdato}`; // samme person med flere roller slås sammen
-    if (!out.has(key)) out.set(key, { navn, rolle: p.rolle, rep: idx.get(`${p.fodselsdato}|${normName(p.etternavn)}`) || undefined });
+    if (!out.has(key)) out.set(key, { navn, rolle: p.rolle, rep: finnRep(idx, p) });
     else if (!out.get(key).rolle.split(', ').includes(p.rolle)) out.get(key).rolle += ', ' + p.rolle;
   }
   return [...out.values()].sort((a, b) => (b.rep ? 1 : 0) - (a.rep ? 1 : 0));

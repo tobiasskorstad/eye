@@ -7,7 +7,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { config } from './config.js';
 import { getJson, allowHosts } from './http.js';
-import { getPersonRoles, normName } from './brreg.js';
+import { getPersonRoles, normName, finnRep } from './brreg.js';
 
 const FTF = config.ftfUrl;
 allowHosts([FTF]);
@@ -20,7 +20,7 @@ const readJson = async f => { try { return JSON.parse(await fs.readFile(f, 'utf8
 export function leaders(roles, repIdx = new Map()) {
   const out = [], seen = new Set();
   for (const r of roles || []) {
-    const navn = `${r.fornavn} ${r.etternavn}`.replace(/\s+/g, ' ').trim(), rep = repIdx.get(`${r.fodselsdato}|${normName(r.etternavn)}`) || null;
+    const navn = `${r.fornavn} ${r.etternavn}`.replace(/\s+/g, ' ').trim(), rep = finnRep(repIdx, r) || null;
     if (!/^(Styrets leder|Daglig leder|Administrerende direktør)/i.test(r.rolle) && !rep) continue;
     const k = navn + '|' + r.rolle; if (seen.has(k)) continue; seen.add(k);
     const fodt = Number(String(r.fodselsdato || '').slice(0, 4)) || 0;
@@ -57,9 +57,9 @@ export async function fetchStaten({ warnings = [], repIdx = new Map(), people = 
   let n = 0;
   for (const s of eier?.selskaper || []) {
     const c = cache.roller[s.nr];
-    if (c && c.v === 2 && now - c.t < 7 * DAY) continue;
+    if (c && c.v === 3 && now - c.t < 7 * DAY) continue;
     if (n++ >= 80) break;
-    try { cache.roller[s.nr] = { v: 2, t: now, l: leaders(await getPersonRoles(s.nr), repIdx) }; }
+    try { cache.roller[s.nr] = { v: 3, t: now, l: leaders(await getPersonRoles(s.nr), repIdx) }; }
     catch (e) { warnings.push(`Roller for ${s.navn} feilet: ${e.message}`); }
     if (config.delayMs) await sleep(config.delayMs);
   }
