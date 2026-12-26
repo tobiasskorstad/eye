@@ -52,6 +52,9 @@ test('ukesbrev: samme temasøk som i appen, bare når noe har skjedd, og trygg H
   const x = ukesbrev({ arkiv, temaer: [{ tema: 'strøm', ord: 'nettleie' }], navn: { a: 'Kari (H)' }, fra: '2026-12-15', site: 'https://x.no/' });
   assert.match(x.html, /&lt;b&gt;nettleie/); assert.match(x.html, /Kari \(H\): Nettleie i nord/); assert.match(x.html, /Slå det av/);
   assert.equal(ukesbrev({ arkiv, temaer: [{ tema: 'strøm', ord: 'nettleie' }], fra: '2026-12-25', site: '' }), null);
+  const pv = { horinger: [{ id: 7, sk: 1, st: 'Aktiv', d: '2027-01-05T12:00', fi: '2027-01-05T12:00', fm: '', saker: [1], t: 'Endringer', k: 'Energikomiteen' }] };
+  const y = ukesbrev({ arkiv, paavirkning: pv, naa: '2026-12-26T00:00', temaer: [{ tema: 'strøm', ord: 'nettleie' }], fra: '2026-12-25', site: 'https://x.no/' });
+  assert.match(y.html, /05\.01\. kl\. 12\.00: <a href="https:\/\/x\.no\/#innspill-7">Endringer/);
   assert.equal(isoUke(new Date('2026-12-28')), '2026-53'); assert.equal(isoUke(new Date('2027-01-04')), '2027-01');
 });
 test('store kjøp: samme handel meldt for to personer telles én gang, flere kjøp summeres', () => {

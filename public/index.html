@@ -92,6 +92,10 @@
   <section id="v-pro" class="view" hidden></section>
   <section id="v-sak" class="view" hidden></section>
   <section id="v-puls" class="view" hidden></section>
+  <section id="v-frister" class="view" hidden></section>
+  <section id="v-innspill" class="view" hidden></section>
+  <section id="v-lobby" class="view" hidden></section>
+  <section id="v-lobbyorg" class="view" hidden></section>
   <section id="v-rapport" class="view" hidden></section>
   <section id="v-sjekk" class="view" hidden></section>
   <section id="v-vakt" class="view" hidden></section>
@@ -175,7 +179,7 @@
       <li><b>Det du følger:</b> hvilke politikere, partier, selskaper og temaer du har trykket «Følg» på.</li>
       <li><b>Varsler:</b> om du vil ha e-post når noe nytt skjer, og ukesbrevet om temaene dine. Begge er av til du slår dem på.</li>
       <li><b>Svar i Politikk forklart:</b> bare hvis du selv krysser av for det. Svarene viser politiske meninger, som er særlig sensitive opplysninger etter personvernforordningen (artikkel 9). Derfor lagres de bare med ditt uttrykkelige samtykke, og de slettes med en gang du trekker samtykket.</li>
-      <li><b>Vaktlisten:</b> navnene ligger bare i nettleseren din. Navn du limer inn i «Sjekk en liste», lagres ikke og sendes ikke noe sted.</li>
+      <li><b>Vaktlisten:</b> navnene ligger bare i nettleseren din. Navn du limer inn i «Sjekk en liste», lagres ikke og sendes ikke noe sted. Utkast til innspill ligger også bare i nettleseren din.</li>
     </ul>
     <h2>Hvorfor og hvor</h2>
     <p>Grunnlaget er samtykket ditt (artikkel 6 nr. 1 a og artikkel 9 nr. 2 a). Dataene lagres hos Supabase i EU (Frankfurt). Vi selger ikke data, viser ikke reklame og bruker ingen sporing eller analyseverktøy. Svar i Politikk forklart som ikke lagres, forlater aldri nettleseren din.</p>
@@ -187,6 +191,7 @@
     <p>Fra Aksjonærregisteret hos Skatteetaten tar vi bare med aksjene til disse personene. Fødselsår brukes til å finne riktig person og vises ikke, og vi lagrer ingen andre aksjeeiere.</p>
     <p>Grunnlaget er allmennhetens interesse i å kunne se hvordan makt og penger henger sammen (personvernforordningen artikkel 6 nr. 1 f). Vi viser ikke fødselsdatoer, adresser, eller familiemedlemmer, og vi lager ikke egne sider om privatpersoner.</p>
     <p>Private givere til partier står med navn bare når de har gitt minst 100 000 kr til sammen i årene vi viser. Hvem du gir penger til, sier noe om hva du mener politisk, og derfor er grensen satt høyt. Mindre bidrag vises bare som sum. Alle bidrag over partilovens grense er allerede offentlige hos partifinansiering.no.</p>
+    <p>Organisasjoner som gir innspill til Stortinget eller møter på høring, står med navn. Privatpersoner kan også sende innspill. Vi lagrer ikke navnene deres, og teller dem bare med i summen.</p>
     <p>Er du omtalt og mener noe er feil eller ikke burde vært med, kan du be om retting eller protestere mot behandlingen. Se <a href="#ansvar">Ansvar og retting</a>.</p>
     <p class="meta">Behandlingsansvarlig er eieren av Maktkartet. Kontakt: se <a href="#ansvar">Ansvar og retting</a>.</p>
   </section>
@@ -302,7 +307,7 @@
     <p class="lede">Alle handler som styremedlemmer, toppledere<button type="button" class="term" data-term="primaerinnsider" aria-label="Hva betyr primærinnsider?" aria-expanded="false">?</button> og deres nærstående i børsnoterte selskaper har meldt de siste 60 dagene. De må melde fra innen tre virkedager. Siden sjekker nye meldinger hver tredje time.</p>
     <div class="kpis" id="ik"></div>
     <div class="row">
-      <select id="it" aria-label="Type handel"><option value="">Alle handler</option><option value="K">Kjøp</option><option value="S">Salg</option><option value="T">Tildeling/opsjoner</option></select>
+      <select id="it" aria-label="Type handel"><option value="">Alle handler</option><option value="K">Kjøp</option><option value="S">Salg</option><option value="T">Tildeling/opsjoner</option><option value="A">Selskapets program</option></select>
       <input id="iq" type="search" placeholder="Søk etter selskap eller navn" aria-label="Søk i innsidehandel">
       <label class="imp"><input type="checkbox" id="ip"> Bare der en politiker er nevnt</label>
     </div>

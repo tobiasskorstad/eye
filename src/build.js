@@ -13,6 +13,7 @@ import { kontroller } from './kontroll.js';
 import { fetchListed } from './borsen.js';
 import { buildRadar } from './radar.js';
 import { fetchHearings } from './horinger.js';
+import { fetchPaavirkning, hentHoringsliste } from './paavirkning.js';
 import { fetchFiskeri } from './fiskeri.js';
 import { fetchShort } from './short.js';
 import { fetchJudges } from './dommere.js';
@@ -340,11 +341,12 @@ export async function buildData() {
 
   // 6e. Habilitetsradaren: saker der de som behandler saken har interesser i selskapene eller bransjen saken gjelder
   let radar = previous?.radar || null;
+  const horingsliste = await hentHoringsliste(sessions).catch(() => []);
   try {
     if (radarGrunnlag?.saker?.length) {
       radar = buildRadar({ ...radarGrunnlag, reps, trades, cos, aksjer, kom });
       // Hvem møtte på høring i komiteen om sakene (bare organisasjoner)
-      try { const hor = await fetchHearings(sessions, radar.saker.flatMap(x => x.ider || [x.id]), { warnings }); for (const x of radar.saker) { const id = (x.ider || [x.id]).find(i => hor[i]); if (id) x.horinger = hor[id]; } radar.antall.horinger = Object.keys(hor).length; }
+      try { const hor = await fetchHearings(sessions, radar.saker.flatMap(x => x.ider || [x.id]), { warnings, liste: horingsliste }); for (const x of radar.saker) { const id = (x.ider || [x.id]).find(i => hor[i]); if (id) x.horinger = hor[id]; } radar.antall.horinger = Object.keys(hor).length; }
       catch (e) { warnings.push('Høringer feilet: ' + e.message); }
       log('habilitetsradar', radar.antall);
     }
@@ -355,12 +357,19 @@ export async function buildData() {
   try { if (radarGrunnlag?.saker?.length) { arkiv = sakarkiv(radarGrunnlag, questions, kom); log('sakarkiv', arkiv.saker.length, 'saker,', arkiv.sp.length, 'spørsmål'); } }
   catch (e) { warnings.push('Sakarkivet feilet: ' + e.message); }
 
+  // 6g. Hvem som prøver å påvirke Stortinget, og frister framover (egen fil på nettstedet)
+  let paavirkning = previous?.paavirkning || null;
+  try {
+    const kjent = [...Object.values(aksjer).map(a => a.navn), ...(partifin?.givere || []).filter(g => !g.privat).map(g => g.navn), ...(staten?.eierskap?.selskaper || []).map(s => s.navn), ...(medier?.konsern || []).map(k => k.navn)];
+    paavirkning = await fetchPaavirkning(sessions, { liste: horingsliste, kjent, givere: (partifin?.givere || []).filter(g => !g.privat).map(g => g.navn), warnings, log });
+  } catch (e) { warnings.push('Høringer og frister feilet: ' + e.message + (paavirkning ? ' – viser forrige' : '')); }
+
   // 7. Lagre: offentlig fil uten fødselsdatoer; intern fil for live-matching
   const internal = { reps: reps.map(r => ({ id: r.id, navn: r.navn, parti: r.parti, etternavn: r.etternavn, fodselsdato: r.fodselsdato })) };
   const pub = {
     hentet: new Date().toISOString(), regDato, regUrl, sessions, parti, kom,
     reps: reps.map(({ fodselsdato, fornavn, etternavn, ...r }) => r),
-    trades, tidligere, forrige, aksjonaer, radar, arkiv, cos, pep, innside, flagging, aksjer, borsledelse, storeSelskaper, regnskap, profiler, partier, stemmer, lofter, faktasjekk, tall, dummies, partifin, fiskeri, short, dommere, oljefondet, statsbudsjett, budsjettForklart, staten, medier, kopier, bio, godtgjoring, warnings, byggetid: Math.round((Date.now() - t0) / 1000),
+    trades, tidligere, forrige, aksjonaer, radar, arkiv, paavirkning, cos, pep, innside, flagging, aksjer, borsledelse, storeSelskaper, regnskap, profiler, partier, stemmer, lofter, faktasjekk, tall, dummies, partifin, fiskeri, short, dommere, oljefondet, statsbudsjett, budsjettForklart, staten, medier, kopier, bio, godtgjoring, warnings, byggetid: Math.round((Date.now() - t0) / 1000),
   };
   for (const f of kontroller(pub, previous)) { warnings.push('Kontroll: ' + f); log('KONTROLL', f); }
   pub.endringer = merge(previous?.endringer, diff(previous, pub));

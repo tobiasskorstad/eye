@@ -46,7 +46,7 @@ let b = 0;
 if (brevIds.length) {
   const temaer = await sb('/rest/v1/temaer?select=bruker,tema,ord'), navn = Object.fromEntries((pub.reps || []).map(r => [r.id, `${r.navn} (${r.parti})`])), fra = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
   for (const id of brevIds) {
-    const x = email[id] && ukesbrev({ arkiv: pub.arkiv, temaer: temaer.filter(t => t.bruker === id), navn, fra, site: SITE_URL }); if (!x) continue;
+    const x = email[id] && ukesbrev({ arkiv: pub.arkiv, paavirkning: pub.paavirkning, temaer: temaer.filter(t => t.bruker === id), navn, fra, site: SITE_URL }); if (!x) continue;
     const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: 'Bearer ' + RESEND, 'content-type': 'application/json' }, body: JSON.stringify({ from: FRA, to: [email[id]], subject: x.emne, html: x.html }) });
     if (r.ok) b++; else console.log('[varsler] ukesbrev feilet', r.status);
     await new Promise(r => setTimeout(r, 600));
