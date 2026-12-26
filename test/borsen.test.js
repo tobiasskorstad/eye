@@ -27,6 +27,14 @@ test('Wikidata: nettsted, stiftelsesår og bransje per ticker', () => {
   assert.equal(Object.keys(w).length, 1, 'uten ticker eller org.nr. hoppes over');
 });
 
+test('Wikidata: velger norsk eller internasjonalt nettsted når det finnes ett per land', () => {
+  const rad = web => ({ c: { value: 'http://www.wikidata.org/entity/Q3' }, cLabel: { value: 'Equinor' }, tick: { value: 'EQNR' }, web: { value: web } });
+  const valgt = l => parseWikidata({ results: { bindings: l.map(rad) } }).EQNR.web;
+  assert.equal(valgt(['https://www.equinor.com/', 'https://equinor.ar/', 'https://www.equinor.de']), 'https://www.equinor.com/');
+  assert.equal(valgt(['https://equinor.ar/', 'https://www.equinor.com/', 'https://www.equinor.com/careers']), 'https://www.equinor.com/');
+  assert.equal(valgt(['https://firma.com/', 'https://www.firma.no/']), 'https://www.firma.no/');
+});
+
 test('partifinansiering: organisasjoner med navn, privatpersoner bare som sum', () => {
   assert.equal(isOrg({ address: 'Torggata 12 0181 OSLO' }), true);
   assert.equal(isOrg({ address: 'BÆRUM' }), false);

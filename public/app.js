@@ -3364,7 +3364,7 @@ function shortBlock(st) {
   const s = shortFor(st.navn); if (!s) return '';
   return su(sec('a-short', 'Shortsalg' + term('shortsalg'), `<div class="kpis"><div><b>${pct2(s.pst)}</b><span>av aksjene er shortet (${sdate(s.d)})</span></div><div><b>${s.eiere.length}</b><span>${s.eiere.length === 1 ? 'aktør' : 'aktører'} med posisjon over 0,5 %</span></div>${s.serie.length > 2 ? `<div class="spk">${spark(s.serie.map(x => x[1]))}<span>siste år</span></div>` : ''}</div>
   ${s.eiere.length ? `<ul class="feed">${s.eiere.map(e => `<li><div class="grow">${ownerLink(e[0])}<div class="meta">siden ${sdate(e[2])}</div></div><b class="n">${pct2(e[1])}</b></li>`).join('')}</ul>` : ''}
-  <p class="meta">Den som shorter, tjener på at kursen faller. Posisjoner fra 0,5 % av aksjene er offentlige. Fra <a href="${url(D.short.url)}" rel="noopener">Finanstilsynets shortregister</a>.</p>`), pct2(s.pst));
+  <p class="meta">Den som shorter, tjener på at kursen faller. Posisjoner fra 0,5 % av aksjene er offentlige. Fra <a href="${url(D.short.url)}" rel="noopener">Finanstilsynets shortregister</a>.</p>`), s.pst > 0 ? pct2(s.pst) : 'ingen nå');
 }
 function shortView() {
   const L = SHORT().filter(x => x.pst > 0);

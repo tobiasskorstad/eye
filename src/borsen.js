@@ -49,6 +49,8 @@ export function pickIssuers({ insider = [], flagging = [], reports = [] }) {
   return [...eq.values()].filter(e => e.marked).map(e => ({ tick: e.tick, navn: e.navn, marked: e.marked, rapport: latest.get(e.tick)?.messageId || null }));
 }
 
+const webPoeng = u => { let h = ''; try { h = new URL(u).hostname; } catch { return 0; } return (/\.no$/.test(h) ? 300 : /\.com$/.test(h) ? 200 : 100) - h.length; };
+
 /** Wikidata: selskaper notert på Oslo Børs eller Euronext Growth Oslo, med nettsted, stiftelsesår, bransje og org.nr. */
 export function parseWikidata(d) {
   const out = {};
@@ -58,7 +60,8 @@ export function parseWikidata(d) {
     const k = tick ? tick.toUpperCase() : nr ? '#' + nr : null; if (!k) continue;
     const x = out[k] ||= { navn: v('cLabel'), bransje: [] };
     if (nr && /^\d{9}$/.test(nr)) x.nr = nr;
-    if (v('web') && /^https?:\/\//.test(v('web'))) x.web = v('web');
+    // Wikidata kan ha ett nettsted per land. Velg det norske eller det internasjonale.
+    if (/^https?:\/\//.test(v('web') || '') && (!x.web || webPoeng(v('web')) > webPoeng(x.web))) x.web = v('web');
     if (v('inc')) x.stiftet = Number(v('inc').slice(0, 4)) || undefined;
     if (v('desc') && !x.desc) x.desc = v('desc');
     const ind = v('indLabel'); if (ind && !/^Q\d+$/.test(ind) && !x.bransje.includes(ind)) x.bransje.push(ind);
