@@ -8,6 +8,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { isOwnerName } from './eksport.js';
+import { registerDeler } from '../src/register.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const slug = s => String(s || '').toLowerCase().normalize('NFKD').replace(/æ/g, 'ae').replace(/ø/g, 'o').replace(/å/g, 'a').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
@@ -93,14 +94,14 @@ ${body}
   for (const r of reps) repPath[r.id] = add('stortinget', r.navn, '#rep-' + hid(r.id), p => {
     const bio = data.bio?.[r.id], tr = trades.filter(t => t.rep === r.id), cs = cosFor(r.id);
     const rolle = r.vara ? 'Vararepresentant' : 'Stortingsrepresentant';
-    const reg = Object.entries(r.reg || {}).filter(([, v]) => v && !/^(nei|ingen)\b/i.test(v));
+    const reg = Object.entries(r.reg || {}).filter(([, v]) => typeof v === 'string' && v && !/^(nei|ingen)\b/i.test(v));
     const desc = cut(`${r.navn} (${pname(r.parti)}) er ${rolle.toLowerCase()} fra ${r.fylke}. Se verv, eierinteresser${tr.length ? `, ${tr.length} aksjehandler` : ''} og spørsmål til regjeringen, rett fra Stortingets registre.`);
     return layout({ p, hash: '#rep-' + hid(r.id), type: 'profile', title: `${r.navn} (${r.parti}) – verv, aksjer og interesser | Maktkartet`, desc, h1: r.navn,
       kicker: `${esc(rolle)} · ${link(p, partyPath[r.parti] || '', pname(r.parti))} · ${esc(r.fylke)}`,
       crumbs: [['Stortinget', site + '/stortinget/']], foto: data.profiler?.['rep:' + r.id],
       ld: { '@context': 'https://schema.org', '@type': 'Person', name: r.navn, jobTitle: rolle, affiliation: { '@type': 'Organization', name: pname(r.parti) }, memberOf: { '@type': 'GovernmentOrganization', name: 'Stortinget' } },
       body: facts([['Parti', esc(pname(r.parti))], ['Valgkrets', esc(r.fylke)], ['Komiteer', esc((r.kom || []).map(k => data.kom?.[k] || k).join(', '))], ['Yrke', esc(r.yrke)], ['Utdanning', esc(r.utd)], ['Spørsmål til regjeringen', r.q ? nf(r.q) : null], ['Første gang på Stortinget', r.forst]])
-        + block('Fra interesseregisteret', reg.length ? reg.map(([k, v]) => `<h3>${esc(PARA[k] || '§ ' + k)}</h3><p>${esc(v)}</p>`).join('') + `<p class="meta">Gjengitt ordrett fra <a href="https://www.stortinget.no/no/Representanter-og-komiteer/Representantene/Okonomiske-interesser/" rel="noopener">Stortingets register over økonomiske interesser</a>, ${date(data.regDato)}.</p>` : '<p>Ingen registrerte interesser.</p>')
+        + block('Fra interesseregisteret', reg.length ? reg.map(([k, v]) => `<h3>${esc(PARA[k] || '§ ' + k)}</h3>${registerDeler(v, r.regBr?.[k]).map(x => `<p>${esc(x)}</p>`).join('')}`).join('') + `<p class="meta">Gjengitt ordrett fra <a href="https://www.stortinget.no/no/Representanter-og-komiteer/Representantene/Okonomiske-interesser/" rel="noopener">Stortingets register over økonomiske interesser</a>, ${date(data.regDato)}.</p>` : `<p>${r.reg?.ingen ? 'Har ingen registreringspliktige interesser.' : 'Ingen registrerte interesser.'}</p>`)
         + block('Aksjehandler', tradeList(p, tr))
         + block('Selskaper', ul(cs.map(c => li(link(p, `selskap/${c.nr}/`, c.navn), esc([c.roles?.[r.id]?.join(', '), c.kommune].filter(Boolean).join(' · '))))))
         + (bio?.verv?.length ? block('Verv', ul(bio.verv.slice(0, 12).map(v => li(esc(`${v[3] ? v[3] + ', ' : ''}${v[1]}${v[2] ? ' ' + v[2] : ''}`), esc(`${v[4] || ''}–${v[5] || ''}`))))) : ''),
@@ -109,13 +110,13 @@ ${body}
 
   // ---------- regjeringen ----------
   for (const g of govs) add('regjeringen', g.navn, '#statsrad-' + hid(g.id), p => {
-    const tr = trades.filter(t => t.pep === g.id), reg = Object.entries(g.reg || {}).filter(([, v]) => v && !/^(nei|ingen)\b/i.test(v));
+    const tr = trades.filter(t => t.pep === g.id), reg = Object.entries(g.reg || {}).filter(([, v]) => typeof v === 'string' && v && !/^(nei|ingen)\b/i.test(v));
     return layout({ p, hash: '#statsrad-' + hid(g.id), type: 'profile', title: `${g.navn}, ${String(g.tittel).toLowerCase()} – verv og aksjer | Maktkartet`,
       desc: cut(`${g.navn} (${pname(g.parti)}) er ${String(g.tittel).toLowerCase()}. Verv, eierinteresser og aksjehandler fra regjeringens interesseregister.`), h1: g.navn,
       kicker: `${esc(g.tittel)} · ${esc(pname(g.parti))}`, crumbs: [['Regjeringen', site + '/regjeringen/']], foto: data.profiler?.['gov:' + g.id],
       ld: { '@context': 'https://schema.org', '@type': 'Person', name: g.navn, jobTitle: g.tittel, affiliation: { '@type': 'Organization', name: pname(g.parti) } },
       body: facts([['Departement', esc(g.dep)], ['Parti', esc(pname(g.parti))]])
-        + block('Fra interesseregisteret', reg.length ? reg.map(([k, v]) => `<h3>${esc(PARA[k] || '§ ' + k)}</h3><p>${esc(v)}</p>`).join('') : '<p>Opplysningene er ikke registrert eller ikke hentet ennå.</p>')
+        + block('Fra interesseregisteret', reg.length ? reg.map(([k, v]) => `<h3>${esc(PARA[k] || '§ ' + k)}</h3>${registerDeler(v, g.regBr?.[k]).map(x => `<p>${esc(x)}</p>`).join('')}`).join('') : `<p>${g.reg?.ingen ? 'Har ingen registreringspliktige interesser.' : 'Opplysningene er ikke registrert eller ikke hentet ennå.'}</p>`)
         + block('Aksjehandler', tradeList(p, tr)),
     });
   });
