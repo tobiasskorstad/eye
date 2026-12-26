@@ -7,8 +7,8 @@ const linje = r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(';');
 const kjor = (kjent = new Map()) => { const S = samler({ kjent, ordninger: new Map([['1000000011', 'Klimateknologi']]) }); for (const r of STOTTE) S.linje(linje(r)); return S.ferdig(); };
 
 test('støtte: selskaper slipper gjennom, enkeltpersonforetak og privatpersoner gjør det ikke', () => {
-  for (const s of ['LYSE NEO AS', 'EQUINOR ASA', 'HEIM KOMMUNE', 'NORGES ISHOCKEYFORBUND', 'HYUNDAI MOTOR NORWAY NUF', 'AS SATURN', 'GARTNERHALLEN SA', 'HELSE VEST RHF']) assert.ok(erSelskap(s), s);
-  for (const s of ['HANS OLE TESTMANN', 'KARI NORDMANN TRANSPORT', 'MOHAMMED AL TESTMANN', 'TESTMANN GÅRD', 'TESTGÅRDEN SAGA TESTMANN', '', '981416112', 'OLA DA TESTMANN']) assert.ok(!erSelskap(s), s);
+  for (const s of ['LYSE NEO AS', 'EQUINOR ASA', 'HEIM KOMMUNE', 'NORGES ISHOCKEYFORBUND', 'HYUNDAI MOTOR NORWAY NUF', 'AS SATURN', 'GARTNERHALLEN SA', 'HELSE VEST RHF', 'SARPSBORG RØDE KORS', 'SJETNE IL', '1. HEISTAD SPEIDERGRUPPE', 'RISØR TREBÅTFESTIVAL STI', 'STATENS VEGVESEN', 'BØ OG SANDE GRENDALAG', 'STIFTELSEN CHRISTIAN RADICH', 'IDRETTSLAGET TROND', 'ARNE SANGFORENING', 'LIV OG LEIK 4H KLUBB', 'HANS EGEDES GATE 22 BORETTSLAG', 'ST OLAV MENIGHET', 'NORGES JEGER- OG FISKERFORBUND VEST-AGDER']) assert.ok(erSelskap(s), s);
+  for (const s of ['HANS OLE TESTMANN', 'KARI NORDMANN TRANSPORT', 'MOHAMMED AL TESTMANN', 'TESTMANN GÅRD', 'TESTGÅRDEN SAGA TESTMANN', '', '981416112', 'OLA DA TESTMANN', 'TB TRAFIKKSKOLE V/KARI TESTMANN', 'MIN KLINIKK V/XYLA TESTMANN', 'HADELAND KIROPRAKTISKE SENTER Kari Test Testmann', 'TESTGATA SENTER TANNKLINIKK XYLA TESTMANN', 'XYLA TESTMANN TEATER', 'TESTMANN CONSULTING', 'SPRÅKSKOLE TEST MED XYLA TESTMANN', 'DANSEKLUBBEN V/ KARI TESTMANN', 'DANSEKLUBBEN Kari Testmann', 'TESTBY NAPRAPATKLINIKK NAPRAPAT GEIR-INGE TESTSLAG', 'TESTFOLD RYGG & IDRETTSKLINIKK OLE TEST TESTMANN', 'TESTLANDSLAGET MORTEN TESTMANN', 'TESTLAG BJØRN']) assert.ok(!erSelskap(s), s);
   const { oversikt, alle } = kjor(), raw = JSON.stringify([oversikt, alle]);
   assert.ok(!/HEMMELIG|Hemmelig|1970/.test(raw)); assert.equal(oversikt.privat, 1); assert.equal(oversikt.utenfor, 1);
 });

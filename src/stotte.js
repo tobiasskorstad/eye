@@ -6,7 +6,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { config } from './config.js';
 import { fetchRaw, allowHosts } from './http.js';
-import { erOrg } from './paavirkning.js';
+import { FORNAVN } from './paavirkning.js';
 
 allowHosts([config.stotteUrl]);
 const DAY = 864e5, VERSJON = 1;
@@ -24,8 +24,15 @@ export const pent = s => String(s || '').replace(/\s+/g, ' ').trim().split(' ').
   : i && SMA.has(w.toLowerCase()) ? w.toLowerCase() : w.toLowerCase().replace(/(^|[-/(.&"«'])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()))).join(' ');
 
 const FAST = /(?<![\p{L}])(AS|ASA|A\/S|NUF|RHF|IKS|KOMMUNE|FYLKESKOMMUNE|LIMITED|GMBH)(?![\p{L}])/u, SIST = /\s(SA|ANS|DA|KS|SF|HF|KF|AB|BA|STI|SE|LTD|PLC|BV|INC|APS|IL|IF|FK|UL|SK|BBL|BRL)\.?$/u;
+// Uten selskapsform godtas bare ord som ikke brukes av enkeltpersonforetak. «Klinikk», «skole», «senter» og «teater» gjør det:
+// der står ofte eierens navn i firmanavnet.
+const LAG = /forbund|forening|foreining|(?<![\p{L}])lag(?![\p{L}])|\p{L}{3,}lag(et)?(?![\p{L}])|klubb(en)?(?![\p{L}])|menighet|sokn(?![\p{L}])|stiftelse|stiftinga?(?![\p{L}])|korps(et)?(?![\p{L}])|universitet|høgskole|høyskole|direktorat|speider|samfunnshus|grendehus|ungdomshus|bygdehus|(?<![\p{L}])4h(?![\p{L}])|idretts|krets(?![\p{L}])|samskipnad|organisasjon|røde kors|mental helse|frivilligsentral|normisjon|folkeakademi|folkehjelp|sparebank|misjonskirke|folkehøgsk|statens vegvesen/iu;
+const EIER = /(?<![\p{L}])v\/|(?<![\p{L}])v\.\s|\p{Lu}{4,}.*\s\p{Lu}\p{Ll}+/u; // «KLINIKKEN V/KARI NORDMANN» og «KLINIKKEN Kari Nordmann»
+const YRKE = /klinikk|naprapat|kiroprakt|fysioter|terapeut|tannlege|advokat|frisør|akupunkt/iu;
+/** «LANDSLAGET KARI NORDMANN» og «VATSLAG KARI»: et fornavn som siste ord eller foran et etternavn. Stiftelser er ofte oppkalt etter noen. */
+const harPerson = s => { if (/stiftelse|minne|borettslag/i.test(s)) return false; const w = s.toLowerCase().split(/[\s,&]+/).filter(Boolean); return w.some((x, i) => i && FORNAVN.has(x.split('-')[0]) && (w[i + 1] ? i + 1 >= w.length - 1 && !LAG.test(w[i + 1]) : w.length === 2 && !/(et|en)$/.test(w[0]))); };
 /** Sant når mottakeren helt klart er et selskap eller en organisasjon, ikke et enkeltpersonforetak. */
-export const erSelskap = navn => { const s = String(navn || '').trim().toUpperCase(); return !!s && (FAST.test(s) || SIST.test(s) || erOrg(s.toLowerCase().replace(/(^|[\s\-/(.&])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()))); };
+export const erSelskap = navn => { const t = String(navn || '').trim(), s = t.toUpperCase(); if (!s) return false; return FAST.test(s) || SIST.test(s) || (LAG.test(s) && !EIER.test(t) && !/(?<![\p{L}])V\//u.test(s) && !YRKE.test(s) && !harPerson(s)); };
 
 /** Summerer linje for linje. kjent: Map org.nr. → navn for selskaper nettstedet allerede viser. */
 export function samler({ kjent = new Map(), ordninger = new Map() } = {}) {
