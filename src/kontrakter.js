@@ -61,7 +61,7 @@ export function samle(par, kjent = new Map()) {
   const N = new Map();
   for (const [nr, navn] of par) { const k = nokkel(navn); if (!N.has(k)) N.set(k, { k, n: 0, nr: new Map(), navn: new Map(), start: nokkel(navn.split(' ')[0]) }); const o = N.get(k); o.n++; o.navn.set(navn, (o.navn.get(navn) || 0) + 1); if (nr) o.nr.set(nr, (o.nr.get(nr) || 0) + 1); }
   const eier = new Map();
-  for (const o of N.values()) { o.valgt = [...o.nr].sort((a, b) => kjent.has(b[0]) - kjent.has(a[0]) || b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] || ''; if (o.valgt) { if (!eier.has(o.valgt)) eier.set(o.valgt, []); eier.get(o.valgt).push(o); } }
+  for (const o of N.values()) { const vekt = ([nr, n]) => n * (kjent.has(nr) ? 3 : 1); o.valgt = [...o.nr].sort((a, b) => vekt(b) - vekt(a) || a[0].localeCompare(b[0]))[0]?.[0] || ''; if (o.valgt) { if (!eier.has(o.valgt)) eier.set(o.valgt, []); eier.get(o.valgt).push(o); } }
   const til = new Map([...N.keys()].map(k => [k, k]));
   for (const L of eier.values()) { L.sort((a, b) => b.nr.get(b.valgt) - a.nr.get(a.valgt) || a.k.localeCompare(b.k)); for (const o of L.slice(1)) if (o.start === L[0].start) til.set(o.k, L[0].k); else o.valgt = ''; }
   const visning = o => { const L = [...o.navn].map(([t, n]) => [pentNavn(t), n, t === t.toUpperCase() && t.length > 5]).sort((a, b) => a[2] - b[2] || b[1] - a[1]); return L[0][0]; };

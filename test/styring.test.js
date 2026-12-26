@@ -49,4 +49,5 @@ test('kontrakter: samme selskap samles, ulike selskaper holdes fra hverandre', (
   const S = summer([r('1-2026', [['913054210', 'Atea AS']]), r('2-2026', [['', 'ATEA AS']]), r('3-2026', [['913054210', 'Annet Firma AS']]), r('4-2026', [['913054210', 'Atea AS']]), r('5-2026', [['', 'Idé House AS'], ['', 'Ide House AS']])]);
   assert.deepEqual(S.lev.map(l => [l[0], l[1], l[2]]).sort((a, b) => b[2] - a[2]), [['913054210', 'Atea AS', 3], ['', 'Idé House AS', 1], ['', 'Annet Firma AS', 1]].sort((a, b) => b[2] - a[2]));
   assert.equal(S.lev.find(l => /House/.test(l[1]))[3], 1000, 'to skrivemåter er én leverandør');
+  const F = summer([...'123456'].map((i) => r(i + '-2026', [[i === '1' ? '958935420' : '913054210', 'Norconsult AS']])), new Map([['958935420', 'Oslo kommune']])); assert.equal(F.lev[0][0], '913054210', 'ett feilført nummer slår ikke det vanlige');
 });
