@@ -28,7 +28,7 @@ const PATTERNS = {
 
 // Fjern tagger først (gjentatt til ingenting er igjen), dekod så entiteter i én omgang – ingen dobbel dekoding.
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", '#39': "'", nbsp: ' ' };
-const decode = s => {
+export const decode = s => {
   let t = s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1'), prev;
   do { prev = t; t = t.replace(/<[^<>]*>/g, ''); } while (t !== prev);
   return t.replace(/[<>]/g, '').replace(/&(#\d+|#x[0-9a-f]+|\w+);/gi, (m, e) => e[0] === '#' ? String.fromCodePoint(parseInt(e[1] === 'x' || e[1] === 'X' ? e.slice(2) : e.slice(1), e[1] === 'x' || e[1] === 'X' ? 16 : 10) || 32) : ENT[e.toLowerCase()] ?? m).trim();
