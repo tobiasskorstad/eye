@@ -85,7 +85,7 @@ export function partnerNavn(s, kanal = '') {
 
 /* ---------- lese filen ---------- */
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
-const tekst = s => String(s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^<>]*>/g, ' ').replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e) => e[0] === '#' ? String.fromCodePoint(Math.min(0x10ffff, parseInt(e.slice(/^#x/i.test(e) ? 2 : 1), /^#x/i.test(e) ? 16 : 10) || 32)) : ENT[e.toLowerCase()] ?? m).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
+const tekst = s => String(s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^<>]*>/g, ' ').replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e) => e[0] === '#' ? String.fromCodePoint(Math.min(0x10ffff, parseInt(e.slice(/^#x/i.test(e) ? 2 : 1), /^#x/i.test(e) ? 16 : 10) || 32)) : Object.hasOwn(ENT, e.toLowerCase()) ? ENT[e.toLowerCase()] : m).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
 const att = (tag, navn) => tekst((new RegExp(`\\s${navn}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`).exec(tag) || []).slice(1).find(x => x != null) || '');
 /** Alle elementer med dette navnet: [start-tag, innhold]. Elementene vi leser, er aldri nøstet i seg selv. */
 function el(x, navn) { const ut = [], re = new RegExp(`<${navn}(\\s[^>]*?)?(/>|>([\\s\\S]*?)</${navn}>)`, 'g'); let m; while ((m = re.exec(x))) ut.push([m[1] || '', m[3] || '']); return ut; }
