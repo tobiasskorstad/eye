@@ -190,6 +190,16 @@ ${body}
     }, j.navn);
   }
 
+  // ---------- bistand: én side per land ----------
+  const BI = data.bistand?.rader?.length ? data.bistand : null, dn = new Intl.DisplayNames(['nb'], { type: 'region' }), landN = c => ({ PS: 'Palestina', CD: 'DR Kongo', XK: 'Kosovo', BY: 'Belarus' }[c] || dn.of(c));
+  const biL = new Map(); if (BI) for (const r of BI.rader) if (/^[A-Z]{2}$/.test(r[2])) { if (!biL.has(r[2])) biL.set(r[2], []); biL.get(r[2]).push(r); }
+  const biS = BI ? BI.aar.length - 1 : 0, biY = BI?.aar[biS], bSum = (R, i = biS) => R.reduce((a, r) => a + (r[8][i] || 0), 0), kr1 = t => t >= 1e6 ? `${(t / 1e6).toLocaleString('nb-NO', { maximumFractionDigits: 1 })} mrd. kr` : t >= 1e3 ? `${(t / 1e3).toLocaleString('nb-NO', { maximumFractionDigits: 1 })} mill. kr` : `${nf(t * 1000)} kr`;
+  const bTop = (R, f) => { const m = new Map(); for (const r of R) { const b = r[8][biS] || 0; if (b) m.set(f(r), (m.get(f(r)) || 0) + b); } return [...m].filter(([, b]) => b > 0).sort((a, b) => b[1] - a[1]); };
+  for (const [c, R] of biL) { const s = bSum(R), S6 = BI.fast?.siden1960?.land?.[c]; if (!(s > 0)) continue; const F = bTop(R, r => r[4]), M = bTop(R, r => r[5]).filter(([i]) => i >= 0);
+    add('bistand', landN(c), '#land-' + c, p => layout({ p, hash: '#land-' + c, title: `Norsk bistand til ${landN(c)} | Maktkartet`, desc: cut(`Norge ga ${kr1(s)} i bistand til ${landN(c)} i ${biY}. Se hva pengene gikk til, hvem som fikk dem og hver enkelt avtale.`), h1: `Norsk bistand til ${landN(c)}`, kicker: 'Bistand', crumbs: [['Bistand', site + '/bistand/']],
+      body: facts([...BI.aar.map((y, i) => [String(y), kr1(Math.max(0, bSum(R, i)))]), ['Siden 1960', S6 ? kr1(S6 * 1000) : null]]) + block('Hva pengene går til', ul(F.slice(0, 10).map(([f, b]) => li(esc(BI.formal[f][1]), '', kr1(b))))) + block('Hvem som får pengene', ul(M.slice(0, 10).map(([i, b]) => li(esc(BI.part[i][0]), '', kr1(b)))))
+        + block('De største avtalene', ul([...R].filter(r => r[8][biS] > 0).sort((a, b) => b[8][biS] - a[8][biS]).slice(0, 12).map(r => li(esc(r[1]), esc(BI.formal[r[4]][1]), kr1(r[8][biS]))))) + '<p class="meta">Kilde: <a href="https://resultater.norad.no/" rel="noopener">Norad</a> (NLOD). Titlene er skrevet av Norad, de fleste på engelsk.</p>' }), landN(c)); }
+
   // ---------- oversiktssider (gir søkemotorene en vei inn til alt) ----------
   const listPage = (dir, hash, h1, desc, lede, items, crumbs = []) => { const p = dir + '/'; used.add(p); lenker[hash] ??= p; pages.push({ p, hash, build: p => layout({ p, hash, title: `${h1} | Maktkartet`, desc, h1, crumbs, body: `<p class="lede">${esc(lede)}</p>${items(p)}` }) }); return p; };
   const byPage = dir => pages.filter(x => x.p.startsWith(dir + '/') && x.p !== dir + '/');
@@ -217,6 +227,8 @@ ${body}
       pages.push({ p, hash, build: p => layout({ p, hash, title: `${x.navn} i statsbudsjettet ${B.aar} | Maktkartet`, desc: cut(x.hva), h1: x.navn, kicker: `Statsbudsjettet ${B.aar}`, crumbs: [['Statsbudsjettet', site + '/statsbudsjettet/']],
         body: `<p class="lede">${esc(x.hva)}</p>${block('For vanlige folk', pk(x.folk))}${block('For dem med makt', pk(x.makt))}` }) }); } }
 
+  if (BI) listPage('bistand', '#bistand', 'Hvor går bistanden?', `Norge ga ${kr1(BI.tot[biY])} i bistand i ${biY}. Se hva hvert land fikk, hvem pengene gikk gjennom og hva de skulle brukes til.`, `Norge ga ${kr1(BI.tot[biY])} i bistand i ${biY}. Her er beløpet for hvert land.`,
+    p => ul([...biL].map(([c, R]) => [c, bSum(R)]).filter(([, b]) => b > 0).sort((a, b) => b[1] - a[1]).map(([c, b]) => li(link(p, lenker['#land-' + c], landN(c)), '', kr1(b)))) + block('Hva pengene går til', ul(bTop(BI.rader, r => r[4]).map(([f, b]) => li(esc(BI.formal[f][1]), esc(BI.formal[f][2]), kr1(b))))));
   if (data.staten?.eierskap) { const E = data.staten.eierskap;
     listPage('staten', '#staten', 'Statens selskaper', cut(`Staten eier ${E.selskaper.length} selskaper direkte, blant dem Equinor, DNB, Telenor, Statkraft og NRK. Se statens andel, departement og ledelse.`), `Staten eier ${E.selskaper.length} selskaper direkte. Her er statens andel, hvilket departement som forvalter eierskapet, og hvem som leder selskapet.`,
       p => ul(E.selskaper.map(s => li(used.has(`selskap/${s.nr}/`) ? link(p, `selskap/${s.nr}/`, s.navn) : `<a href="../#org-${esc(s.nr)}">${esc(s.navn)}</a>`, esc(s.dep + (s.ledere?.length ? ' · ' + s.ledere.map(l => `${l.navn} (${l.rolle.toLowerCase()})`).join(', ') : '')), String(s.andel).replace('.', ',') + ' %')))); }
@@ -239,8 +251,8 @@ ${body}
 
   // Alle sider
   { const p = 'alle/'; used.add(p); pages.push({ p, build: p => layout({ p, title: 'Alle sider | Maktkartet', desc: 'Oversikt over alle politikere, partier, selskaper og dommere på Maktkartet.', h1: 'Alle sider',
-    body: [['stortinget', 'Stortinget'], ['regjeringen', 'Regjeringen'], ['partier', 'Partier'], ['aksjer', 'Børsselskaper'], ['selskap', 'Selskaper med politikere'], ['dommere', 'Dommere']].map(([d, t]) => block(t, `<p class="cols">${pages.filter(x => x.p.startsWith(d + '/') && x.p !== d + '/').map(x => link(p, x.p, x.label || x.p)).join(' · ')}</p>`)).join('')
-      + block('Temasider', ul(['stortinget', 'regjeringen', 'partier', 'aksjer', 'dommere', 'statsbudsjettet', 'oljefondet', 'staten', 'folketrygdfondet', 'svingdora', 'mediene', 'rettelser'].filter(d => used.has(d + '/')).map(d => li(link(p, d + '/', d[0].toUpperCase() + d.slice(1)))))) }) }); }
+    body: [['stortinget', 'Stortinget'], ['regjeringen', 'Regjeringen'], ['partier', 'Partier'], ['aksjer', 'Børsselskaper'], ['selskap', 'Selskaper med politikere'], ['dommere', 'Dommere'], ['bistand', 'Bistand til land']].map(([d, t]) => block(t, `<p class="cols">${pages.filter(x => x.p.startsWith(d + '/') && x.p !== d + '/').map(x => link(p, x.p, x.label || x.p)).join(' · ')}</p>`)).join('')
+      + block('Temasider', ul(['stortinget', 'regjeringen', 'partier', 'aksjer', 'dommere', 'bistand', 'statsbudsjettet', 'oljefondet', 'staten', 'folketrygdfondet', 'svingdora', 'mediene', 'rettelser'].filter(d => used.has(d + '/')).map(d => li(link(p, d + '/', d[0].toUpperCase() + d.slice(1)))))) }) }); }
 
   // Skriv alt
   for (const x of pages) { await fs.mkdir(path.join(out, x.p), { recursive: true }); await fs.writeFile(path.join(out, x.p, 'index.html'), x.build(x.p)); }

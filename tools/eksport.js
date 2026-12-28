@@ -78,6 +78,12 @@ export async function buildExports({ data, out, site, lenker = {} }) {
   const SO = data.sokkel;
   if (SO?.felt?.length) await write('olje-og-gassfelt.csv', 'Eiere av olje- og gassfelt', 'Hvem som eier feltene på norsk sokkel, med eierandel. Fra Sokkeldirektoratet.', ['felt', 'havomrade', 'status', 'operator', 'eier', 'orgnr', 'andel_prosent', 'igjen_mill_sm3_oe'],
     SO.felt.flatMap(f => f.e.map(([i, p]) => [f.navn, f.omr, f.st, SO.selskaper[f.op]?.navn || '', SO.selskaper[i].navn, SO.selskaper[i].nr, p, f.rest])));
+  const BI = data.bistand;
+  if (BI?.rader?.length) {
+    const dn = new Intl.DisplayNames(['nb'], { type: 'region' }), Y = [...BI.aar, ...BI.fram], F = BI.fast || {};
+    await write('bistand.csv', 'Bistandsavtaler', `Hver avtale om norsk bistand med utbetaling i ${BI.aar[0]}–${BI.aar.at(-1)} eller avtalt beløp senere. Fra Norad.`, ['avtale', 'tittel', 'land', 'landkode', 'formaal', 'undergruppe', 'avtalepart', 'utforer', 'forvalter', ...Y.map(y => `kr_${y}`)],
+      BI.rader.map(r => { const l = /^[A-Z]{2}$/.test(r[2]); return [r[0], r[1], l ? (r[2] === 'PS' ? 'Palestina' : dn.of(r[2])) : F.regioner?.[r[2]] || 'Flere land', l ? r[2] : '', BI.formal[r[4]][1], F.sektorer?.[r[3]] || '', BI.part[r[5]]?.[0] || '', BI.part[r[6]]?.[0] || '', BI.giver[r[7]] || '', ...Y.map((y, i) => (r[8][i] || 0) * 1000)]; }));
+  }
   // Ledere i staten, statsrådenes møter og offentlige kontrakter
   const ET = data.styring?.etater;
   if (ET?.length) await write('ledere-i-staten.csv', 'Ledere i staten', 'Lederne i departementer og statlige etater. Fra Enhetsregisteret.', ['etat', 'orgnr', 'departement', 'ansatte', 'leder', 'styreleder', 'endret_i_registeret'],

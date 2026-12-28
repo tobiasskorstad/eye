@@ -19,6 +19,7 @@ import { fetchStotte } from './stotte.js';
 import { fetchSokkel } from './sokkel.js';
 import { fetchStyring } from './styring.js';
 import { fetchKontrakter } from './kontrakter.js';
+import { fetchBistand } from './bistand.js';
 import { fetchKalender } from './kalender.js';
 import { fetchShort } from './short.js';
 import { fetchJudges } from './dommere.js';
@@ -385,12 +386,26 @@ export async function buildData() {
   try { kontrakter = await fetchKontrakter({ kjent, log }); } catch (e) { warnings.push('Offentlige kontrakter (TED) feilet: ' + e.message + (kontrakter ? ' – viser forrige' : '')); }
   try { moter = await fetchKalender({ warnings, log }); } catch (e) { warnings.push('Statsrådenes kalender feilet: ' + e.message + (moter ? ' – viser forrige' : '')); }
 
+  // 6j. Bistanden: hver avtale, hvem som får pengene og hva de skal gå til
+  let bistand = previous?.bistand || null;
+  try {
+    const { siden1960, sektorer, regioner, forklart, url, kontroll } = await readJson(path.join(config.contentDir, 'bistand.json')) || {};
+    const b = await fetchBistand({ reps, forrige: forrige?.reps || [], gov: pep?.regjering || [], fast: { kontroll }, log });
+    bistand = { ...b, fast: { siden1960, sektorer, regioner, forklart, url } };
+    if (kontroll && b.tot[kontroll.aar]) {
+      const land = {}, i = b.aar.indexOf(kontroll.aar); if (i >= 0) for (const r of b.rader) land[r[2]] = (land[r[2]] || 0) + (r[8][i] || 0) / 1000;
+      const feil = Object.entries(kontroll.land).filter(([c, v]) => Math.abs((land[c] || 0) - v) > Math.max(1, v * 0.03)), d = b.tot[kontroll.aar] / 1000 / kontroll.sum - 1;
+      log('bistand mot Norads egne tall:', `sum ${(d * 100).toFixed(2)} %,`, Object.keys(kontroll.land).length - feil.length, 'av', Object.keys(kontroll.land).length, 'land stemmer', feil.slice(0, 8).map(([c, v]) => `${c} ${Math.round(land[c] || 0)}/${v}`).join(', '));
+      if (Math.abs(d) > 0.02) warnings.push(`Kontroll: bistanden i ${kontroll.aar} er ${(d * 100).toFixed(1)} prosent fra Norads tall`); if (feil.length > 5) warnings.push(`Kontroll: bistanden til ${feil.length} land avviker fra Norads tall`);
+    }
+  } catch (e) { warnings.push('Bistanden (Norad) feilet: ' + e.message + (bistand ? ' – viser forrige' : '')); }
+
   // 7. Lagre: offentlig fil uten fødselsdatoer; intern fil for live-matching
   const internal = { reps: reps.map(r => ({ id: r.id, navn: r.navn, parti: r.parti, etternavn: r.etternavn, fodselsdato: r.fodselsdato })) };
   const pub = {
     hentet: new Date().toISOString(), regDato, regUrl, sessions, parti, kom,
     reps: reps.map(({ fodselsdato, fornavn, etternavn, ...r }) => r),
-    trades, tidligere, forrige, aksjonaer, radar, arkiv, paavirkning, stotte, sokkel, styring, kontrakter, moter, cos, pep, innside, flagging, aksjer, borsledelse, storeSelskaper, regnskap, profiler, partier, stemmer, lofter, faktasjekk, tall, dummies, partifin, fiskeri, short, dommere, oljefondet, statsbudsjett, budsjettForklart, staten, medier, kopier, bio, godtgjoring, warnings, byggetid: Math.round((Date.now() - t0) / 1000),
+    trades, tidligere, forrige, aksjonaer, radar, arkiv, paavirkning, stotte, sokkel, styring, kontrakter, moter, bistand, cos, pep, innside, flagging, aksjer, borsledelse, storeSelskaper, regnskap, profiler, partier, stemmer, lofter, faktasjekk, tall, dummies, partifin, fiskeri, short, dommere, oljefondet, statsbudsjett, budsjettForklart, staten, medier, kopier, bio, godtgjoring, warnings, byggetid: Math.round((Date.now() - t0) / 1000),
   };
   for (const f of kontroller(pub, previous)) { warnings.push('Kontroll: ' + f); log('KONTROLL', f); }
   pub.endringer = merge(previous?.endringer, diff(previous, pub));
