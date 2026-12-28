@@ -7,6 +7,7 @@ import { buildStatic } from './seo.js';
 import { buildExports } from './eksport.js';
 import { frister, lagIcs } from '../src/paavirkning.js';
 import { delt } from '../src/stotte.js';
+import { omBiter } from '../src/bistand.js';
 
 const root = new URL('..', import.meta.url).pathname;
 const [dataFile = path.join(root, 'data/eye.json'), out = path.join(root, 'site')] = process.argv.slice(2);
@@ -48,13 +49,14 @@ const kontakt = JSON.parse(await fs.readFile(path.join(root, 'content/kontakt.js
 if (process.env.KONTAKT_EPOST) kontakt.epost = process.env.KONTAKT_EPOST.trim();
 if (kontakt.epost && !/^[^@\s<>"]+@[\w.-]+\.[a-z]{2,}$/i.test(kontakt.epost)) throw new Error('kontakt.epost har feil format');
 const favicon = html.match(/<link rel="icon" href="([^"]+)"/)?.[1] || '';
+await fs.copyFile(path.join(root, 'public/verden.json'), path.join(out, 'verden.json'));
 await fs.copyFile(path.join(root, 'public/og.png'), path.join(out, 'og.png')).catch(() => {});
 await fs.mkdir(path.join(out, 'fonts'), { recursive: true });
 for (const f of await fs.readdir(path.join(root, 'public/fonts')).catch(() => [])) if (/^[a-z0-9-]+\.woff2$/.test(f)) await fs.copyFile(path.join(root, 'public/fonts', f), path.join(out, 'fonts', f));
 // Én vanlig HTML-side per politiker, parti, selskap og dommer, så søkemotorer finner dem og lenker kan deles
 const stat = await buildStatic({ data, out, site: SITE, csp: CSP, cssName, favicon, kontakt });
 // Store tilleggsdata lastes bare når de trengs: full biografi (åpnes på profilsider)
-const { bio = {}, dommere = null, oljefondet = null, radar = null, aksjonaer = null, arkiv = null, paavirkning = null, stotte = null, kontrakter = null, ...lean } = data;
+const { bio = {}, dommere = null, oljefondet = null, radar = null, aksjonaer = null, arkiv = null, paavirkning = null, stotte = null, kontrakter = null, bistand = null, ...lean } = data;
 if (dommere) lean.dommereAntall = dommere.liste?.length || 0;
 // Aksjonærregisteret er stort: egen fil som hentes i bakgrunnen, bare oppsummeringen ligger i data.json
 if (aksjonaer?.personer) lean.aksjonaerMeta = { hentet: aksjonaer.hentet, aar: aksjonaer.aar, grupper: aksjonaer.grupper, antall: Object.keys(aksjonaer.personer).length };
@@ -78,6 +80,14 @@ if (stotte?.mott?.length) {
 }
 // Offentlige kontrakter: egen fil som hentes når den trengs
 if (kontrakter?.rader?.length) { await fs.writeFile(path.join(out, 'kontrakter.json'), JSON.stringify(kontrakter)); lean.kontraktInfo = { hentet: kontrakter.hentet, n: kontrakter.n, fra: kontrakter.fra }; }
+// Bistanden: avtalene i én fil, og beskrivelsene (som er lange) i 64 små
+if (bistand?.rader?.length) {
+  await fs.writeFile(path.join(out, 'bistand.json'), JSON.stringify(bistand));
+  const biter = await omBiter(path.dirname(path.resolve(dataFile))); await fs.mkdir(path.join(out, 'bistand-om'), { recursive: true });
+  for (const [k, v] of Object.entries(biter || {})) if (/^\d{2}$/.test(k)) await fs.writeFile(path.join(out, 'bistand-om', k + '.json'), JSON.stringify(v));
+  const i = bistand.aar.length - 1, land = new Set(bistand.rader.filter(r => r[8][i] > 0 && /^[A-Z]{2}$/.test(r[2])).map(r => r[2]));
+  lean.bistandInfo = { hentet: bistand.hentet, aar: bistand.aar[i], sum: bistand.tot[bistand.aar[i]], n: bistand.rader.length, land: land.size, mottakere: new Set(bistand.rader.filter(r => r[8][i] > 0).map(r => r[5])).size, biter: biter ? 1 : 0 };
+}
 lean.lenker = stat.lenker; lean.kontakt = kontakt; lean.site = SITE;
 // Åpne data (CSV) og RSS med siste hendelser
 const eks = await buildExports({ data, out, site: SITE, lenker: stat.lenker });

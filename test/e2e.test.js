@@ -10,7 +10,7 @@ const mock = await startMock();
 const base = `http://127.0.0.1:${mock.address().port}`;
 const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'eye-'));
 Object.assign(process.env, {
-  STORTINGET_API: `${base}/st`, REGISTER_PAGE: `${base}/web/register/`, BRREG_API: `${base}/br`,
+  STORTINGET_API: `${base}/st`, REGISTER_PAGE: `${base}/web/register/`, BRREG_API: `${base}/br`, NORAD_URL: `${base}/norad`, DPORTAL_URL: `${base}/dportal`, MIN_BISTAND: '3',
   DATA_DIR: dataDir + '/', NEWS_FEEDS: `${base}/rss`, FAKTISK_URL: `${base}/faktisk`, FAKTISK_FRONT: `${base}/faktisk-forside`, WIKI_NO: `${base}/wiki/no`, WIKI_EN: `${base}/wiki/en`, WIKI_SV: `${base}/wiki/sv`, WIKI_DA: `${base}/wiki/da`, WIKIDATA_API: `${base}/wd`, COMMONS_FILE: `${base}/commons/`, WIKI_UPLOAD: `${base}/wiki/upload/`, OSLOBORS_API: `${base}/ob`, BRREG_REGNSKAP: `${base}/rr`, SSB_API: `${base}/ssb`, NB_API: `${base}/nb`, POLL_URL: `${base}/poll`, PARTIFIN_URL: `${base}/pf`, FDIR_AQUA: `${base}/aqua`, STOTTE_URL: `${base}/stotte`, TED_URL: `${base}/ted`, KALENDER_URL: `${base}/kalender`, SOKKEL_URL: `${base}/sokkel`, FDIR_VESSEL: `${base}/vessel`, SSR_API: `${base}/ssr`, DOMMER_API: `${base}/dom`, NBIM_URL: `${base}/nbim`, FTF_URL: `${base}/ftf`, WIKIDATA_URL: `${base}/wikidata`, STORTINGET_DELAY_MS: '0', WIKIDATA_DELAY_MS: '0', DELAY_MS: '0', CONCURRENCY: '8', REFRESH_HOUR: '-1',
 });
 const { buildData } = await import('../src/build.js');
@@ -180,4 +180,10 @@ test('API: data, søk og enhet', { timeout: 30_000 }, async () => {
   assert.equal((await fetch(url + '/../package.json')).status, 200); // faller tilbake til index.html, ikke filen
   assert.ok(!(await (await fetch(url + '/%2e%2e/package.json')).text()).includes('"dependencies"'));
   srv.close(); mock.close();
+});
+
+test('bistanden er lest fra Norads fil, og beskrivelsene ligger bare i cachen', async () => {
+  const B = pub.bistand; assert.ok(B?.rader.length >= 5, 'avtaler lest'); assert.match(B.kilde, /activity_file/); assert.deepEqual(B.aar, [2023, 2024, 2025]);
+  assert.ok(B.fast.sektorer['14031'] && B.fast.siden1960.land.MW); assert.ok(!JSON.stringify(pub).includes('Training of nurses'), 'beskrivelsene skal ikke ligge i datafilen');
+  assert.equal(Object.values(await (await import('../src/bistand.js')).omBiter(dataDir)).reduce((a, x) => a + Object.keys(x).length, 0) >= 2, true);
 });

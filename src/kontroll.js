@@ -23,6 +23,7 @@ const LISTER = [
   ['styring.etater', 'Statlige etater', x => [x.nr]],
   ['kontrakter.rader', 'Offentlige kontrakter', x => [x[0]]],
   ['moter.moter', 'Statsrådenes møter', x => [x.u]],
+  ['bistand.rader', 'Bistandsavtaler', x => [x[0]]],
 ];
 const hent = (o, sti) => sti.split('.').reduce((a, k) => a?.[k], o);
 const RART = /\bundefined\b|\[object |\bNaN\b|&(?:amp|nbsp|quot|#\d+);|\uFFFD|Ã[¥¸¦]/;
