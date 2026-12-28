@@ -290,7 +290,7 @@ td b a,td>a:first-child{font-weight:650}
 dl.facts{display:grid;grid-template-columns:minmax(8em,max-content) 1fr;gap:7px 20px;margin:14px 0}
 dl.facts.slim{margin:8px 0 4px}
 dt{color:var(--mute)}dd{margin:0}
-.reg dd{white-space:pre-line}
+.reg dd{white-space:pre-line}.rl{list-style:none;margin:0;padding:0}.rl li+li{margin-top:7px}
 .matrix td,.matrix th{text-align:center;padding:7px 6px;font-variant-numeric:lining-nums}
 .matrix th{white-space:nowrap}
 .mx{font-size:14.5px}.mx td,.mx th{vertical-align:middle}

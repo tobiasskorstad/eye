@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseRegister, parseTrades, publicEntry, companyCandidates, validOrgnr, dateFromName, matchPerson } from '../src/register.js';
+import { parseRegister, parseTrades, publicEntry, companyCandidates, validOrgnr, dateFromName, matchPerson, linjebrudd, publicBreaks, registerDeler } from '../src/register.js';
+import fs from 'node:fs';
 
 // Utdrag fra ekte register-tekst (pdf.js-uttrekk, ajourført 13.11.2026)
 const RAW = `Ajourført pr. 13. november 2026
@@ -116,4 +117,28 @@ test('statsråder som ikke sitter på Stortinget: «Stoltenberg, Jens (A)» uten
   assert.match(publicEntry(g[0])['2'], /Sikkerhetskonferansen/);
   assert.equal(publicEntry(g[1]).ingen, 1, '«Ingen registrerte opplysninger» = ingen interesser');
   assert.equal(parseRegisterSections('Representanter\nEquinor, aksjer (ASA)\n').length, 0, 'tilfeldige linjer med parentes er ikke personer');
+});
+
+test('linjeskift: egne opplysninger skilles, brutte linjer holdes samlet', () => {
+  const P = parseRegister(RAW), del = (p, k) => { const t = publicEntry(p)[k], b = [0, ...(publicBreaks(p)?.[k] || []), t.length]; return b.slice(1).map((n, i) => t.slice(b[i], n).trim()); };
+  assert.deepEqual(del(P[0], '2'), ['Kommunestyremedlem Lindesnes kommune (møtegodtgjørelse).', 'Styremedlem Egeland & Andersen Holding AS (ikke godtgjørelse).']);
+  assert.equal(del(P[0], '3').length, 1, 'navn på neste linje hører til setningen');
+  assert.deepEqual(del(P[3], '10'), ['- 14.-22. juli 2018, Tanzania, Forum', '- 16.-19. mai 2019, Colombia, Organisasjon']);
+  assert.equal(publicBreaks(P[2]), undefined, 'handelstabellen er kuttet og skal ikke gi brudd');
+  assert.equal(publicBreaks(P[1]), undefined);
+  assert.equal(publicBreaks(null), undefined);
+  assert.deepEqual(linjebrudd(['Aksjer i:', 'Vend', 'Autostore', 'Kongsberg Gruppen']), [10, 15, 25]);
+  assert.deepEqual(linjebrudd(['Eiendom i Lødingen kommune med gnr.', '28 og bnr. 23']), []);
+});
+
+test('registerteksten vises som liste, likt i appen og på de statiske sidene', () => {
+  const src = fs.readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  const regTekst = new Function('esc', src.match(/function regTekst[\s\S]*?\n}\n/)[0] + 'return regTekst;')(x => x);
+  const li = l => l.length > 1 ? `<ul class="rl">${l.map(x => `<li>${x}</li>`).join('')}</ul>` : l[0] || '';
+  for (const [t, br, fasit] of [
+    ['* Medlem av A. Ulønnet. * Medlem av B, juni-september 2022.', undefined, ['Medlem av A. Ulønnet.', 'Medlem av B, juni-september 2022.']],
+    ['Aksjer i: Vend Autostore', [10, 15], ['Aksjer i:', 'Vend', 'Autostore']],
+    ['Styreleder i Raet Raad AS - ikke betalt', undefined, ['Styreleder i Raet Raad AS - ikke betalt']],
+    ['- 14.-22. juli 2018, Tanzania - 16.-19. mai 2019, Colombia', [30], ['14.-22. juli 2018, Tanzania', '16.-19. mai 2019, Colombia']],
+  ]) { assert.deepEqual(registerDeler(t, br), fasit); assert.equal(regTekst(t, br), li(fasit)); }
 });

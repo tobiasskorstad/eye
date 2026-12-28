@@ -4,7 +4,7 @@
 // Kilde for hvem som er PEP: forskrift om stillinger og funksjoner som medfører status som PEP (1.10.2026).
 import { config } from './config.js';
 import { getJson, getText, getBuffer, allowHosts } from './http.js';
-import { pdfToText, norm, publicEntry, parseTrades } from './register.js';
+import { pdfToText, norm, publicEntry, publicBreaks, parseTrades } from './register.js';
 import { parseMsDate, isoDateOslo } from './stortinget.js';
 
 const REGJ_PAGE = 'https://www.regjeringen.no/no/om-regjeringa/verv-og-okonomiske-interesser/id3025637/';
@@ -76,7 +76,7 @@ export async function fetchStatssekRegister() {
 export function buildPep(gov, entries, statssek, kilder) {
   const trades = [], regjering = [];
   for (const { g, e } of governmentEntries(gov, entries)) {
-    regjering.push({ id: g.id, navn: g.navn, tittel: g.tittel, dep: g.dep, parti: g.parti, ...(g.fodt ? { fodt: g.fodt } : {}), reg: e ? publicEntry(e) : null });
+    regjering.push({ id: g.id, navn: g.navn, tittel: g.tittel, dep: g.dep, parti: g.parti, ...(g.fodt ? { fodt: g.fodt } : {}), reg: e ? publicEntry(e) : null, regBr: e ? publicBreaks(e) : undefined });
     if (e) for (const t of parseTrades(e)) trades.push({ pep: g.id, ...t });
   }
   return { regjering, statssek: statssek || [], trades, kilder, forskrift: 'https://www.regjeringen.no/no/dokumenter/forskrift-om-stillinger-og-funksjoner-som-medforer-status-som-politisk-eksponert-person/id3173733/' };
