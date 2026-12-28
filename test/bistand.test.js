@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { noradXml } from './mock.js';
-import { avtale, settSammen, formal, gruppe, partnerNavn, erPerson, giverNavn, bitFor, FORMAL, GRUPPE } from '../src/bistand.js';
+import { navneformer, velgEnhet, skillNorske, avtale, settSammen, formal, gruppe, partnerNavn, erPerson, giverNavn, bitFor, FORMAL, GRUPPE } from '../src/bistand.js';
 
 const lest = noradXml().split('</iati-activity>').filter(x => /<iati-activity[\s>]/.test(x)).map(x => avtale(x.slice(x.search(/<iati-activity[\s>]/)), { fra: 2015, til: 2031 }));
 const A = lest.filter(Boolean), { oversikt: B, om } = settSammen(A, { siste: 2025 }), rad = id => B.rader.find(r => r[0] === id), F = i => FORMAL[i][0];
@@ -20,8 +20,9 @@ test('hver avtale får land, formål, mottaker og beløp per år', () => {
 test('formål og mottakere kommer i riktig gruppe', () => {
   assert.equal(F(rad('JD2025-3')[4]), 'flyktninger'); assert.equal(F(rad('QZA-22/0100')[4]), 'kjerne', 'kjernestøtte har ikke noe formål');
   for (const [k, f] of [['72010', 'nodhjelp'], ['31220', 'klima'], ['31120', 'mat'], ['15160', 'styresett'], ['15220', 'fred'], ['23210', 'energi'], ['25010', 'naeringsliv'], ['91010', 'admin'], ['43071', 'mat'], ['43010', 'flere'], ['99810', 'uspes'], ['', 'uspes']]) assert.equal(F(formal(k)), f, k);
-  for (const [k, g] of [['41114', 'fn'], ['44001', 'bank'], ['46015', 'bank'], ['42000', 'multi'], ['47122', 'multi'], ['11000', 'offentlig'], ['12000', 'mottaker'], ['22000', 'norsk'], ['21016', 'annen'], ['23000', 'annen'], ['51000', 'privat'], ['60000', 'privat']]) assert.equal(GRUPPE[gruppe(k)][0], g, k);
-  assert.deepEqual(partnerNavn('JD', '11000'), ['Justisdepartementet', 'JD']); assert.deepEqual(partnerNavn('AID - Action in Development', '23000'), ['AID - Action in Development', ''], 'norske forkortelser gjelder bare norske etater');
+  for (const [k, g] of [['41114', 'fn'], ['44001', 'bank'], ['46015', 'bank'], ['42000', 'multi'], ['47122', 'multi'], ['11000', 'offentlig'], ['12000', 'mottaker'], ['22000', 'norsk'], ['21016', 'annen'], ['23000', 'annen'], ['51000', 'forskning'], ['60000', 'privat']]) assert.equal(GRUPPE[gruppe(k)][0], g, k);
+  assert.deepEqual(partnerNavn('JD', '11000'), ['Justisdepartementet', 'JD']); assert.deepEqual(partnerNavn('AID - Action in Development', '23000'), ['Action in Development (AID)', 'AID - Action in Development'], 'norske forkortelser gjelder bare norske etater');
+  assert.deepEqual(partnerNavn('Government of INDONESIA', '12000'), ['Myndighetene i Indonesia', 'Government of INDONESIA']); assert.equal(partnerNavn('Government of Atlantis', '12000')[0], 'Government of Atlantis');
   assert.equal(giverNavn('Norwegian Ministry of Climate and Environment'), 'Klima- og miljødepartementet');
 });
 
@@ -49,4 +50,19 @@ test('beskrivelsene ligger der appen leter, og Krim er en del av Ukraina i verde
   const js = fs.readFileSync(new URL('../public/app.js', import.meta.url), 'utf8'), bit = new Function(js.match(/const bitFor = [^\n]+/)[0] + ' return bitFor;')();
   for (const id of ['UKR-22/0012', 'QZA-17/0224', 'FK-JPO-24/00286', 'ÆØÅ']) assert.equal(bit(id), bitFor(id));
   const V = JSON.parse(fs.readFileSync(new URL('../public/verden.json', import.meta.url), 'utf8')); for (const c of ['UA', 'PS', 'XK', 'SS', 'MW', 'NO']) assert.ok(V.land[c] && V.midt[c], c); assert.ok((V.land.UA.match(/M/g) || []).length >= 2, 'Krim er egen flate i Ukraina');
+});
+
+test('samme organisasjon kjennes igjen i Enhetsregisteret, og utenlandske stiftelser regnes ikke som norske', () => {
+  const e = (navn, nr, ansatte, kode = 'FLI') => ({ navn, organisasjonsnummer: nr, antallAnsatte: ansatte, organisasjonsform: { kode } });
+  const KN = [e('NTL AVD 14083 NTL KIRKENS NØDHJELP', '2'), e('KIRKENS NØDHJELP/ NORWEGIAN CHURCH AID', '1', 153), e('KIRKENS SOS', '3', 113)];
+  assert.equal(velgEnhet('Kirkens Nødhjelp', KN).organisasjonsnummer, '1'); assert.equal(velgEnhet('Redd Barna Norge', [e('REDD BARNA', '4', 200), e('REDD BARNA LILLEHAMMER', '5')]).organisasjonsnummer, '4');
+  assert.equal(velgEnhet('Global Fund', [e('GLOBAL FUND CONSULT', '6', 9)]), undefined); assert.equal(velgEnhet('Digni', [e('DIGNI', '7', 0, 'ENK')]), undefined, 'enkeltpersonforetak er ikke organisasjonen');
+  assert.ok(navneformer('UiO - Universitetet i Oslo').includes('UNIVERSITETET I OSLO')); assert.deepEqual(partnerNavn('UiO - Universitetet i Oslo'), ['Universitetet i Oslo (UiO)', 'UiO - Universitetet i Oslo']); assert.deepEqual(partnerNavn('Norwac - Norwegian Aid Committee')[0], 'Norwac - Norwegian Aid Committee');
+  const n = GRUPPE.findIndex(g => g[0] === 'norsk'), a = GRUPPE.findIndex(g => g[0] === 'annen'), B = { part: [['Gordon and Betty Moore Foundation', n, '', ''], ['CARE Norge', n, '', ''], ['Digni', n, '979456452', ''], ['Forut', n, '', '']] };
+  assert.deepEqual(skillNorske(B, { norske: ['FORUT'] }), [0]); assert.deepEqual(B.part.map(p => p[1]), [a, n, n, n]);
+});
+test('gruppen følger pengene, og store mottakere er ikke enkeltpersoner', () => {
+  const a = (id, navn, kanal, kr) => ({ id, t: id, om: '', land: 'r998', sek: '43010', kjerne: false, giver: 'Norad', aar: { 2025: kr }, part: [{ navn, kanal }] });
+  const { oversikt: O } = settSammen([a('1', 'Global Vekst', '21000', 1e6), a('2', 'Global Vekst', '47000', 9e6), a('3', 'EC - European Commission', '21000', 5e6), a('4', 'Vest Finans', '60000', 150e6), a('5', 'Undefined', '', 1e6)], { siste: 2025 }), g = Object.fromEntries(O.part.map(p => [p[0], GRUPPE[p[1]][0]]));
+  assert.deepEqual(g, { 'Global Vekst': 'multi', 'EU-kommisjonen': 'multi', 'Vest Finans': 'privat', 'Ikke oppgitt av Norad': 'privat' });
 });

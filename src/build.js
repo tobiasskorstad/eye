@@ -389,9 +389,9 @@ export async function buildData() {
   // 6j. Bistanden: hver avtale, hvem som får pengene og hva de skal gå til
   let bistand = previous?.bistand || null;
   try {
-    const { siden1960, sektorer, regioner, forklart, url, kontroll } = await readJson(path.join(config.contentDir, 'bistand.json')) || {};
-    const b = await fetchBistand({ reps, forrige: forrige?.reps || [], gov: pep?.regjering || [], fast: { kontroll }, log });
-    bistand = { ...b, fast: { siden1960, sektorer, regioner, forklart, url } };
+    const { siden1960, sektorer, regioner, forklart, url, kontroll, norske, utenlandske, titler } = await readJson(path.join(config.contentDir, 'bistand.json')) || {};
+    const b = await fetchBistand({ reps, forrige: forrige?.reps || [], gov: pep?.regjering || [], fast: { kontroll, norske, utenlandske }, log });
+    bistand = { ...b, fast: { siden1960, sektorer, regioner, forklart, titler, url } };
     if (kontroll && b.tot[kontroll.aar]) {
       const land = {}, i = b.aar.indexOf(kontroll.aar); if (i >= 0) for (const r of b.rader) land[r[2]] = (land[r[2]] || 0) + (r[8][i] || 0) / 1000;
       const feil = Object.entries(kontroll.land).filter(([c, v]) => Math.abs((land[c] || 0) - v) > Math.max(1, v * 0.03)), d = b.tot[kontroll.aar] / 1000 / kontroll.sum - 1;
