@@ -3,6 +3,7 @@
   "epost": null,
   "svartid": "Vi svarer innen en uke, og retter åpenbare feil samme dag som vi ser dem.",
   "rettelser": [
+    { "d": "2026-12-28", "tekst": "Kolonnen «Eierandel» hos stortingsrepresentantene viste feil tall for enkelte selskaper, blant annet når aksjene eies gjennom et annet selskap. Tolkningen er skrevet på nytt, og siden sier nå fra når eierskapet går gjennom et selskap." },
     { "d": "2026-11-28", "tekst": "Flaggemeldinger fra J.P. Morgan Securities PLC ble tolket med feil eiernavn. Tolkningen er rettet, og alle meldinger er lest på nytt." },
     { "d": "2026-11-28", "tekst": "Landbaserte oppdrettsanlegg ble regnet med i rangeringen av de største oppdretterne i sjø. De vises nå for seg." },
     { "d": "2026-11-28", "tekst": "Godtgjøringen for stortingsrepresentantene ble ikke vist for perioden 2025–2029 fordi periodene ble skrevet ulikt. Rettet." }

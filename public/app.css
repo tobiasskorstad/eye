@@ -853,3 +853,4 @@ tr.fold,li.fold{display:none!important}.foldbar{display:flex;flex-wrap:wrap;alig
 .bdh{display:grid;grid-template-columns:1fr minmax(0,380px);gap:28px;align-items:start}.bdh>div:only-child{grid-column:1/-1}
 @media (max-width:760px){.bdh{grid-template-columns:1fr;gap:6px}.bdh #biZ{margin-bottom:14px}.hl{gap:2px}.hll button b{width:84px}.hll .meta{margin-left:98px}.bya{width:100%}}
 @media print{.verden,.hl{display:none}}
+.meta.db{display:block}
