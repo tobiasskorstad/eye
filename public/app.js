@@ -3768,7 +3768,7 @@ async function bisDetalj(type, key) {
   ${gr('Pengene',
     type !== 'formal' ? su(sec('b-formal', 'Hva pengene går til', bisListe(F.map(([f, b]) => [formalLenke(f), b, andel(b)]), 8)), F.length ? `mest til ${B.formal[F[0][0]][1].toLowerCase()}` : '') : '',
     type !== 'mottaker' ? su(sec('b-mott', 'Hvem som får pengene', bisListe(M.map(([i, b]) => [partLenke(i), b, `${andel(b)}. ${esc(B.grupper[B.part[i][1]][1])}`]), 8)), pl(M.length, 'mottaker', 'mottakere')) : '',
-    type !== 'land' && C.length ? su(sec('b-land', 'Landene', bisListe(C.map(([c, b]) => [landLenke(c), b, andel(b)]), 8)), pl(Cl.length, 'land', 'land')) : '',
+    type !== 'land' && C.some(([c]) => c !== 'r998') ? su(sec('b-land', 'Landene', bisListe(C.map(([c, b]) => [landLenke(c), b, andel(b)]), 8)), Cl.length ? pl(Cl.length, 'land', 'land') : pl(C.length, 'region', 'regioner')) : '',
     R.length ? su(sec('b-avt', 'Avtalene', bisAvtaler(R, type === 'land' ? 'land' : type === 'mottaker' ? 'part' : '')), pl(R.filter(r => bb(r)).length, 'avtale', 'avtaler')) : '',
     utf.some(r => bb(r)) ? su(sec('b-utf', 'Gjør arbeid i andres avtaler', `<p>Avtalen er med en annen organisasjon, men ${esc(navn)} står for gjennomføringen. Beløpene er ikke med i summen øverst.</p>${bisAvtaler(utf, '')}`), pl(utf.filter(r => bb(r)).length, 'avtale', 'avtaler')) : '')}
   <div id="bdX"></div>${bisKilde()}`;

@@ -10,7 +10,7 @@ import { gjenkjenn } from './styring.js';
 import { FORNAVN } from './paavirkning.js';
 
 allowHosts([config.noradUrl, config.dportalUrl]);
-const DAY = 864e5, VERSJON = 2, NORAD = 'NO-BRC-971277882';
+const DAY = 864e5, VERSJON = 3, NORAD = 'NO-BRC-971277882';
 
 /* ---------- formål: DACs koder samlet i grupper folk kjenner igjen ---------- */
 /** [nøkkel, navn, hva det er, kodene] */
@@ -54,7 +54,7 @@ const G = Object.fromEntries(GRUPPE.map((g, i) => [g[0], i]));
 export function gruppe(kode, type = '') {
   const k = String(kode || '');
   if (/^41/.test(k)) return G.fn; if (/^(43|44|46)/.test(k)) return G.bank; if (/^4/.test(k)) return G.multi;
-  if (/^(11|13)/.test(k)) return G.offentlig; if (/^12/.test(k)) return G.mottaker; if (/^22/.test(k)) return G.norsk; if (/^2/.test(k)) return G.annen; if (/^51/.test(k)) return G.forskning;
+  if (/^11/.test(k)) return G.offentlig; if (/^13/.test(k)) return G.annen; if (/^12/.test(k)) return G.mottaker; if (/^22/.test(k)) return G.norsk; if (/^2/.test(k)) return G.annen; if (/^51/.test(k)) return G.forskning;
   if (!k) return type === '40' ? G.multi : type === '22' ? G.norsk : type === '21' || type === '24' ? G.annen : type === '80' ? G.forskning : G.privat;
   return G.privat;
 }
@@ -69,7 +69,13 @@ const KJENT = {
   JD: 'Justisdepartementet', BFD: 'Barne- og familiedepartementet', BUFDIR: 'Barne-, ungdoms- og familiedirektoratet (Bufdir)', UDI: 'Utlendingsdirektoratet (UDI)', IMDI: 'Integrerings- og mangfoldsdirektoratet (IMDi)', AID: 'Arbeids- og inkluderingsdepartementet', KD: 'Kunnskapsdepartementet', HOD: 'Helse- og omsorgsdepartementet', KLD: 'Klima- og miljødepartementet', UD: 'Utenriksdepartementet', NORAD: 'Norad', NOREC: 'Norec',
 };
 /** Disse eies av mange land, uansett hvilken kode den enkelte avtalen har fått. */
-const FAST = { EC: 'multi', GAVI: 'multi', GFATM: 'multi', GCF: 'multi', GEF: 'multi', GPE: 'multi', IBRD: 'bank', IDA: 'bank', IFC: 'bank', EBRD: 'bank', EIB: 'bank', AFDB: 'bank', AFDF: 'bank', ASDB: 'bank', ADB: 'bank', IDB: 'bank', ICRC: 'annen', IFRC: 'annen' };
+const FAST = { EC: 'multi', GAVI: 'multi', GFATM: 'multi', GCF: 'multi', GEF: 'multi', GPE: 'multi', IBRD: 'bank', IDA: 'bank', IFC: 'bank', EBRD: 'bank', EIB: 'bank', AFDB: 'bank', AFDF: 'bank', ASDB: 'bank', ADB: 'bank', IDB: 'bank', ICRC: 'annen', IFRC: 'annen', GIZ: 'annen', KFW: 'annen', FCDO: 'annen', SNV: 'annen', SIDA: 'annen', DANIDA: 'annen' };
+/** Navn som Norad skriver på en annen måte enn organisasjonen selv. */
+const NAVN = new Map(Object.entries({
+  'Norwegian Ministry of Health and Care Services': 'Helse- og omsorgsdepartementet', 'Innovation Norway': 'Innovasjon Norge', 'Plan Norge': 'Plan International Norge', 'Nasjonalt Folkehelseinstitutt': 'Folkehelseinstituttet', 'Det Kgl. Selskap for Norges Vel': 'Det Kongelige Selskap for Norges Vel',
+  'Det norske Menneskerettighetsfond': 'Menneskerettighetsfondet', 'CMI - Chr Michelsen Institute': 'Chr. Michelsens Institutt', 'DSA - Direktoratet for strålevern og atomtsikkerhet': 'Direktoratet for strålevern og atomsikkerhet', 'Den norske helsingforskomiteen': 'Den norske Helsingforskomité', 'Norwac - Norwegian Aid Committee': 'Norwac', 'Dansk Folkehjelp - Danish Peoples\'s Aid': 'Dansk Folkehjelp',
+}));
+const DEP = { 'Ministry of Finance': 'Finansdepartementet', 'Ministry of Defence': 'Forsvarsdepartementet' };
 const PERSON = /^(?:(?:Mr|Mrs|Ms|Dr|Prof)\.?\s+)?\p{Lu}[\p{Ll}'’-]+(?:\s+(?:\p{Lu}\.|von|van|de|da|af|der|\p{Lu}[\p{Ll}'’-]+)){1,3}$/u;
 const ORGORD = /\b(institut\w*|universit\w*|center|centre|senter|consult\w*|group|gruppen|media|foundation|fund|trust|bank|network|nettverk|research|service\w*|international|association|council|college|school|academy|company|limited|ministry|government|energy|solutions?|partners?|forum|alliance|initiative|project|programme|embassy|office|agency|hospital|commission|society|union|church|kirke\w*|kommune|forening\w*|forbund\w*|stiftelse\w*|norge|norway|africa|asia|as|asa|ltd|inc|llc|plc|gmbh|sa|bv|srl)\b/iu;
 /** Konsulenter og stipendiater kan stå med navn i filen. De er privatpersoner og vises ikke. */
@@ -86,6 +92,7 @@ export function partnerNavn(s, kanal = '') {
   const t = String(s || '').replace(/\s+/g, ' ').trim(), fork = t.split(/\s[-–]\s/)[0].replace(/[\s.]/g, '').toUpperCase();
   if (/^undefined$/i.test(t)) return ['Ikke oppgitt av Norad', ''];
   const la = /^government of (?:the )?(.{3,40})$/i.exec(t)?.[1].trim().toLowerCase(); if (la && LAND.has(la)) return [`Myndighetene i ${LAND.get(la)}`, t];
+  if (NAVN.has(t)) return [NAVN.get(t), t]; if (/^11/.test(kanal) && Object.hasOwn(DEP, t)) return [DEP[t], t];
   if (Object.hasOwn(KJENT, fork) && !(STAT.has(fork) && !/^11/.test(kanal))) return [KJENT[fork], t === KJENT[fork] ? '' : t];
   // «UiO - Universitetet i Oslo» → «Universitetet i Oslo (UiO)»
   const m = /^([\p{L}\d&.-]{2,10}) [-–] (.{4,})$/u.exec(t); if (!m || (m[1].match(/\p{Lu}/gu) || []).length < 2) return [t, ''];
@@ -154,13 +161,13 @@ export function settSammen(A, { siste, kontroll = null, forklart = {} } = {}) {
 
 /** Navnet i de formene det kan stå i registrene: «KIRKENS NØDHJELP/ NORWEGIAN CHURCH AID», «UiO - Universitetet i Oslo», «Stiftelsen X». */
 export function navneformer(s) {
-  const t = String(s || ''), par = [...t.matchAll(/\(([^)]{4,})\)/g)].map(m => m[1]), u = t.replace(/\s*\([^)]*\)/g, ''), rens = x => normName(x).replace(/ (AS|ASA|SA|HF|SF|BA)$/, '').replace(/^STIFTELSEN /, '');
-  return [...new Set([rens(t), rens(u), ...[...u.split(/\s*\/\s*|\s[-–]\s/), ...par].map(rens).filter(x => x.length > 3)])].filter(x => x.length > 2);
+  const t = String(s || ''), par = [...t.matchAll(/\(([^)]{4,})\)/g)].map(m => m[1]), u = t.replace(/\s*\([^)]*\)/g, ''), rens = x => normName(x).replace(/ (AS|ASA|SA|HF|SF|BA|STI|STIFTELSE|STIFTELSEN)$/, '').replace(/^STIFTELSEN /, ''), m = /^(\S{2,8}) [-–] (.+)$/.exec(u);
+  return [...new Set([rens(t), rens(u), ...(m ? [rens(`${m[2]} ${m[1]}`)] : []), ...[...u.split(/\s*\/\s*|\s[-–]\s/), ...par].map(rens).filter(x => x.length > 3)])].filter(x => x.length > 2);
 }
 const utenNorge = x => x.replace(/ (I )?(NORGE|NORWAY)$/, '');
 /** Den riktige enheten blant treffene: samme navn først, så samme navn uten «Norge» (bare for enheter med ansatte). Flest ansatte vinner. */
 export function velgEnhet(navn, treff) {
-  const A = new Set(navneformer(navn)), B = new Set([...A].map(utenNorge)), n = e => e.antallAnsatte || 0, L = [...new Map(treff.filter(e => !e.slettedato && !/^(ENK|PRE)$/.test(e.organisasjonsform?.kode || '')).map(e => [e.organisasjonsnummer, e])).values()];
+  const A = new Set([navn].flat().flatMap(navneformer)), B = new Set([...A].map(utenNorge)), n = e => e.antallAnsatte || 0, L = [...new Map(treff.filter(e => !e.slettedato && !/^(ENK|PRE)$/.test(e.organisasjonsform?.kode || '')).map(e => [e.organisasjonsnummer, e])).values()];
   const lik = L.filter(e => navneformer(e.navn).some(x => A.has(x))), nesten = L.filter(e => n(e) >= 3 && navneformer(e.navn).some(x => utenNorge(x).length > 3 && B.has(utenNorge(x)))), best = X => [...X].sort((a, b) => n(b) - n(a))[0];
   const a = best(lik), b = best(nesten); return !a ? b : b && n(b) > 20 && !n(a) ? b : a;
 }
@@ -169,10 +176,10 @@ export async function finnOrg(B, { kjenn = () => ({}), cache = {}, min = 1000, m
   const s = new Map(); for (const r of B.rader) for (const i of new Set([r[5], r[6]])) if (i >= 0) s.set(i, (s.get(i) || 0) + r[8].slice(0, B.aar.length).reduce((a, x) => a + Math.max(0, x), 0));
   const L = [...s].filter(([i, b]) => b >= min && [G.norsk, G.offentlig, G.forskning].includes(B.part[i][1])).sort((a, b) => b[1] - a[1]).slice(0, maks), ut = {}, uten = [];
   await mapLimit(L, async ([i, b]) => {
-    const navn = B.part[i][3] || B.part[i][0], k = normName(navn); let c = cache[k];
+    const navn = B.part[i][3] || B.part[i][0], beggeN = [...new Set([B.part[i][0], navn])], k = normName(navn); let c = cache[k];
     if (!c || Date.now() - c.t > 30 * DAY) {
       try {
-        const T = []; let e = null; for (const q of [...new Set(navneformer(navn).flatMap(x => [x, utenNorge(x)]))].filter(x => x.length > 2).slice(0, 5)) { T.push(...await searchByName(q, 20)); e = velgEnhet(navn, T); if (e?.antallAnsatte) break; }
+        const T = []; let e = null; for (const q of [...new Set(beggeN.flatMap(navneformer).flatMap(x => [x, utenNorge(x)]))].filter(x => x.length > 2).slice(0, 6)) { T.push(...await searchByName(q, 20)); e = velgEnhet(beggeN, T); if (e?.antallAnsatte) break; }
         const R = e ? await getPersonRoles(e.organisasjonsnummer).catch(() => []) : [], en = p => ({ navn: [p.fornavn, p.etternavn].filter(Boolean).join(' '), ...kjenn(p) });
         c = { t: Date.now(), nr: e?.organisasjonsnummer || '', ans: e?.antallAnsatte || 0, leder: R.filter(p => p.kode === 'DAGL').map(en).slice(0, 2), styre: R.filter(p => p.kode === 'LEDE').map(en).slice(0, 1), ...(e ? {} : { lik: T.slice(0, 2).map(x => x.navn) }) }; cache[k] = c;
       } catch { return; }
