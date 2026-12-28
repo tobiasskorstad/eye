@@ -85,7 +85,7 @@ export async function buildData() {
     for (const rep of reps) {
       const p = reg.matchPerson(r.entries, rep);
       if (!p) { unmatched++; rep.reg = {}; continue; }
-      rep.reg = reg.publicEntry(p);
+      rep.reg = reg.publicEntry(p); rep.regBr = reg.publicBreaks(p);
       for (const t of reg.parseTrades(p)) trades.push({ rep: rep.id, ...t, reg: r.date });
       for (const c of reg.companyCandidates(p)) {
         if (!candidates.has(c)) candidates.set(c, new Set());
@@ -98,7 +98,7 @@ export async function buildData() {
     warnings.push('Interesseregisteret feilet: ' + e.message + ' – bruker forrige versjon');
     log('ADVARSEL', e.message);
     const prevReg = Object.fromEntries((previous?.reps || []).map(r => [r.id, r.reg || {}]));
-    for (const rep of reps) rep.reg = prevReg[rep.id] || {};
+    for (const rep of reps) { rep.reg = prevReg[rep.id] || {}; rep.regBr = prevRep[rep.id]?.regBr; }
     trades = (previous?.trades || []).filter(t => !t.arkiv && reps.some(r => r.id === t.rep));
   }
   trades.sort((a, b) => b.d.localeCompare(a.d));
