@@ -45,6 +45,7 @@ const SITE = (process.env.SITE_URL || 'https://tobiasskorstad.github.io/eye').re
 if (!/^https:\/\/[\w.-]+(\/[\w.-]+)*$/.test(SITE)) throw new Error('SITE_URL har feil format');
 await fs.writeFile(path.join(out, 'index.html'), html.replace('href="app.css"', `href="${cssName}"`).replace('src="app.js"', `src="${jsName}"`).replaceAll('%SITE%', SITE));
 const kontakt = JSON.parse(await fs.readFile(path.join(root, 'content/kontakt.json'), 'utf8').catch(() => '{}'));
+if (process.env.KONTAKT_EPOST) kontakt.epost = process.env.KONTAKT_EPOST.trim();
 if (kontakt.epost && !/^[^@\s<>"]+@[\w.-]+\.[a-z]{2,}$/i.test(kontakt.epost)) throw new Error('kontakt.epost har feil format');
 const favicon = html.match(/<link rel="icon" href="([^"]+)"/)?.[1] || '';
 await fs.copyFile(path.join(root, 'public/og.png'), path.join(out, 'og.png')).catch(() => {});
@@ -97,7 +98,7 @@ for (const f of await fs.readdir(imgDir).catch(() => [])) if (/^[a-z0-9-]{1,80}\
 await fs.writeFile(path.join(out, '.nojekyll'), '');
 await fs.writeFile(path.join(out, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
 await fs.mkdir(path.join(out, '.well-known'), { recursive: true });
-await fs.writeFile(path.join(out, '.well-known/security.txt'), 'Contact: https://github.com/tobiasskorstad/eye/security/advisories/new\nPreferred-Languages: no, en\nExpires: 2027-12-31T23:00:00.000Z\n');
+await fs.writeFile(path.join(out, '.well-known/security.txt'), `Contact: ${kontakt.epost ? 'mailto:' + kontakt.epost : SITE + '/#ansvar'}\nPreferred-Languages: no, en\nExpires: 2027-12-31T23:00:00.000Z\n`);
 // Cloudflare Pages: 404-side (ellers svarer alle ukjente adresser med forsiden) og sikkerhetshoder som ikke kan settes i HTML-en
 await fs.writeFile(path.join(out, '404.html'), `<!DOCTYPE html>
 <html lang="nb"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${CSP}"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Fant ikke siden | Maktkartet</title><link rel="stylesheet" href="${SITE}/${cssName}"></head>

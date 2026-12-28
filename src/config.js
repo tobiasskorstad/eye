@@ -1,5 +1,8 @@
 // All konfigurasjon via miljøvariabler, med fornuftige standardverdier.
+import fs from 'node:fs';
 const env = process.env;
+/** Hvem nettstedet er og hvordan man når det (content/kontakt.json). */
+const kontakt = (() => { try { return JSON.parse(fs.readFileSync(new URL('../content/kontakt.json', import.meta.url), 'utf8')); } catch { return {}; } })();
 
 export const config = {
   port: Number(env.PORT || 8080),
@@ -58,5 +61,6 @@ export const config = {
   // Stortingets API har kvote; voteringer hentes sakte
   stortingetDelayMs: Number(env.STORTINGET_DELAY_MS ?? 700),
   maxNewVotes: Number(env.MAX_NEW_VOTES || 150),
-  userAgent: env.USER_AGENT || 'Maktkartet/0.3 (https://tobiasskorstad.github.io/eye/; https://github.com/tobiasskorstad/eye/issues) node-fetch',
+  // Kildene får vite hvilket nettsted som spør og hvor de kan ta kontakt
+  userAgent: env.USER_AGENT || `Maktkartet/0.3 (${[env.SITE_URL, env.KONTAKT_EPOST || kontakt.epost].filter(Boolean).join('; ') || 'norsk nettsted om offentlige registre'}) node-fetch`,
 };
