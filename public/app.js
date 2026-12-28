@@ -1903,7 +1903,7 @@ function rTrade(t) {
 function rInt(i, sek) {
   const L = [];
   if (i.roller?.length) L.push(`${esc(i.roller.join(', '))} i ${esc(i.sel)} (Enhetsregisteret)`);
-  if (i.eier) L.push(`Eier aksjer i ${esc(i.sel)} (interesseregisteret § 9)`);
+  if (i.eier) L.push(`Har oppgitt aksjer i ${esc(i.sel)} (interesseregisteret § 9)`);
   else if (i.oppgitt && !i.roller?.length) L.push(`Har oppgitt ${esc(i.sel)} i interesseregisteret`);
   if (i.antHandler) L.push(`${pl(i.antHandler, 'meldt aksjehandel', 'meldte aksjehandler')} i ${esc(i.sel)}`);
   const why = i.grunn === 'navn' ? `Saken nevner ${esc(i.sel)}` : `${esc(i.sel)} er i bransjen ${esc((sek[i.sektor] || i.sektor || '').toLowerCase())}`;
@@ -2144,29 +2144,54 @@ const sec = (id, title, body, extra = '') => `<section class="block" id="${esc(i
 
 /**
  * Hvor mye representanten eier i et selskap, lest fra fritekst i § 9 i interesseregisteret.
- * Finner selskapsnavnet og leser antall aksjer/andeler eller prosent rett etter («Lildog AS: 50 000 aksjer»,
- * «Smite AS 100%») eller rett før («132 aksjer i Telenor ASA», «8 % av aksjene i dansekompaniet Kartellet AS»).
+ * Tallet må stå rett etter navnet («Lildog AS: 50 000 aksjer», «Smite AS 100%», «Vaara AS: Eies 100 pst. av meg») eller rett før
+ * («132 aksjer i Telenor ASA», «8 % av aksjene i dansekompaniet Kartellet AS»). Er det tvil, gis ingen andel.
+ * via: aksjene eies av et annet selskap. med: sammen med nærstående. br: linjeskiftene i registeret.
  */
-function holdingFor(text, coName) {
-  const t = String(text || ''), base = String(coName || '').replace(/\s+\b(ASA|AS|SA|AB|LTD|PLC)\b\.?$/i, '').trim();
-  if (base.length < 3) return null;
-  const m = new RegExp(base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s*'), 'i').exec(t);
-  if (!m) return null;
-  const after = t.slice(m.index + m[0].length, m.index + m[0].length + 90), before = t.slice(Math.max(0, m.index - 70), m.index);
-  const num = '(?<![\\d,])(\\d{1,3}(?:[\\u00a0 .]\\d{3})+|\\d+(?:,\\d+)?)', unit = '(aksjer|aksje|andeler|andel|egenkapitalbevis|grunnfondsbevis)';
-  const cut = after.split(/(?<=aksjer|aksje|andeler|andel|bevis|%\)?)\s*[.,;]|\n/)[0];
-  const fmt = (n, u) => {
-    const v = Number(n.replace(/[\s .]/g, '').replace(',', '.')), l = u.toLowerCase();
-    if (u === '%') return `${v.toLocaleString('nb-NO')} %`;
-    return `${v.toLocaleString('nb-NO')} ${l.startsWith('andel') ? (v === 1 ? 'andel' : 'andeler') : l.startsWith('aksje') ? (v === 1 ? 'aksje' : 'aksjer') : l}`;
+function holdingFor(text, coName, br) {
+  let t = String(text || ''); for (const n of [...(br || [])].sort((a, b) => b - a)) if (n > 0 && n < t.length) t = t.slice(0, n).trimEnd() + '\n' + t.slice(n);
+  const FORM = '(?:ASA|AS|A\\/S|SA|AB|LTD|PLC)', form = (/\s+(ASA|AS|A\/S|SA|AB|LTD|PLC)\.?$/i.exec(coName || '') || [])[1], base = String(coName || '').replace(new RegExp('\\s+' + FORM + '\\.?$', 'i'), '').trim(); if (base.length < 3) return null;
+  const NUM = '(\\d{1,3}(?:[\\u00a0 .]\\d{3})+(?![\\d])|\\d+(?:[,.]\\d+)?)', UNIT = '(%|pst\\.?|prosent|(?:pref\\.?\\s+)?(?:aksjer|aksjar|aksje|andeler|andel|egenkapitalbevis|grunnfondsbevis)|stk\\.?)', CA = '(?:(mindre enn|under)\\s+|ca\\.?\\s+)?';
+  const norm = x => x.toUpperCase().replace('/', ''), pros = u => /^(%|pst|prosent)/i.test(u);
+  const skriv = (n, u, under) => {
+    const v = Number(pros(u) ? n.replace(/[\s\u00a0]/g, '').replace(',', '.') : n.replace(/[\s\u00a0.]/g, '').replace(',', '.')), l = u.toLowerCase(); if (!Number.isFinite(v)) return null;
+    return (under ? 'under ' : '') + v.toLocaleString('nb-NO') + ' ' + (pros(u) ? '%' : /andel/.test(l) ? (v === 1 ? 'andel' : 'andeler') : /bevis/.test(l) ? l : v === 1 ? 'aksje' : 'aksjer');
   };
-  let x;
-  if ((x = new RegExp(num + '\\s*%').exec(cut))) return fmt(x[1], '%');
-  if ((x = new RegExp(num + '\\s*' + unit, 'i').exec(cut))) return fmt(x[1], x[2]);
-  if ((x = new RegExp('antall\\s+aksjer:?\\s*' + num, 'i').exec(cut))) return fmt(x[1], 'aksjer');
-  if ((x = new RegExp(num + '\\s*' + unit + '\\s+i\\s+(?:\\S+\\s+){0,3}$', 'i').exec(before))) return fmt(x[1], x[2]);
-  if ((x = new RegExp(num + '\\s*%\\s*(?:av\\s+aksjene\\s+)?i\\s+(?:\\S+\\s+){0,3}$', 'i').exec(before))) return fmt(x[1], '%');
-  return null;
+  const navn = new RegExp('(?<![\\p{L}\\d])' + base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s*') + '(?![\\p{L}\\d])', 'giu'), funn = []; let m;
+  while ((m = navn.exec(t))) {
+    const rest = t.slice(m.index + m[0].length), f = new RegExp('^\\s+(' + FORM + ')(?![\\p{L}\\d])', 'iu').exec(rest);
+    if (f ? form && norm(f[1]) !== norm(form) : /^[ \u00a0-]\p{Lu}[\p{L}]/u.test(rest)) continue; // et lengre navn, for eksempel «Pactum Epsilon AS» når vi leter etter «Pactum AS»
+    const linje = t.lastIndexOf('\n', m.index) + 1, for0 = t.slice(linje, m.index), et = rest.slice(f ? f[0].length : 0).split('\n')[0];
+    if (/(?<!\p{L})\p{Lu}\p{Ll}+ $/u.test(for0) && !/(?<!\p{L})(?:Eier|Eig|Selskapet|Aksjer?|Aksjar|Andeler?|Privat|Styreleder|Styremedlem|Varamedlem) $/.test(for0)) continue; // «My Nordic Travel AS» er ikke «Nordic Travel AS»
+    const setning = for0.split(/(?<=[.;])\s+(?=\p{Lu})/u).at(-1) + m[0] + et.split(/[.;]\s+(?=\p{Lu})/u).slice(0, 1); if (/(?:^|[^\p{L}])(?:tidligere|ikke lenger|overdro\w*|overdratt|solgt|solgte|var jeg|avviklet)(?!\p{L})/iu.test(setning)) continue;
+    const a = new RegExp('^(?:\\s*\\((?:org[^)]*|[^)\\d%]*)\\))?\\s*((?:[-–,:.(]\\s*)*)(?:(?:org(?:anisasjons)?\\.?\\s*(?:nr|nummer)\\.?:?\\s*)?\\d{3}\\s?\\d{3}\\s?\\d{3}\\s*[-–,:.]?\\s+)?\\s*(?:(eierandel|antall aksjer|jeg eier|eier|eies)\\s*:?\\s*)?' + CA + NUM + '\\s*' + UNIT + '?', 'iu').exec(et);
+    let v = null, via = false, med = false, u;
+    if (a) {
+      const [hel, skille, ord = '', under, n, enhet] = a, etter = et.slice(hel.length), o = ord.toLowerCase(), av = /^\s*(?:av|i)\s+/i.test(etter) && !/^\s*av\s+(?:aksjene|selskapet)\s*(?:[.,;)]|$)/i.test(etter); u = enhet || (o === 'antall aksjer' ? 'aksjer' : '');
+      const parent = /^[^()]*\)/.exec(etter)?.[0] || /^\s*\([^)]*/.exec(etter)?.[0] || '';
+      if (u && !(o === 'eier' && !skille) && (!av || o === 'eies') && !/(?<!\p{L})(?:sønn|datter|barn|ektefelle|samboer|kone|mann)(?!\p{L})/iu.test(parent)) {
+        const p = !pros(u) && new RegExp('^\\s*,?\\s*(?:som utgjør\\s+)?\\(?(?:ca\\.?\\s*)?' + NUM + '\\s*(%|pst|prosent)', 'i').exec(etter); v = p && Number(p[1].replace(',', '.')) > 0 ? skriv(p[1], '%') : skriv(n, u, under);
+        via = (o === 'eies' && new RegExp('^\\s*av\\s+(?:[^\\s.]+\\s+){1,5}' + FORM + '(?![\\p{L}])', 'iu').test(etter)) || /^[^.\d]{0,40}(?:gjennom|via)\s/i.test(etter); med = /sammen med/i.test(parent);
+      }
+    }
+    if (!v) {
+      const b = new RegExp('(?<![\\d,.])' + CA + '\\(?' + NUM + '\\)?\\s*' + UNIT + '\\s+(?:av|i)\\s+(?:[\\p{Ll}-]+\\s+){0,4}$', 'iu').exec(for0), foran = b ? for0.slice(0, b.index) : '';
+      if (b && !/eies\s+$/i.test(foran)) { v = skriv(b[2], b[3], b[1]); const s = foran.split(/(?<=[.;:])\s+(?=\p{Lu})/u).at(-1); const X = 'eier\\s+(?:[\\p{Lu}\\d][\\p{L}\\d&.-]*\\s+){1,4}' + FORM + '\\s+';
+        via = new RegExp(X + '$', 'iu').test(s) || (/(?:eier|og|samt|også|,)\s*$/i.test(s) && new RegExp('(?:(?:^|\\s)' + FORM + '|selskapet|konsernet|som(?:\\s+(?:igjen|også))?)\\s+eier\\s|' + X, 'iu').test(s)); }
+      else if (/heleide?\s+(?:datterselskap\w*|selskap\w*)\s+(?:[^.\d]*\s)?$/i.test(for0)) { v = '100 %'; via = true; }
+    }
+    if (!v) continue;
+    // Lister over det et selskap eier: «som eier aksjer i følgende selskaper:», «Porteføljen oppgis her:»
+    const alt = t.slice(0, m.index), siste = re => Math.max(-1, ...[...alt.matchAll(re)].map(x => x.index)); if (siste(/(?:som eier|eier selskapet|selskapet eier|konsernet (?:eier|investerer)|porteføljen)[^\n]{0,140}?(?:følgende|:)/gi) > siste(/(?<!\p{L})(?:privat|personlig|eget navn|jeg eier|jeg har)(?!\p{L})/giu)) via = true;
+    if (!funn.some(x => x.v === v && x.via === via)) funn.push({ v, via, med });
+  }
+  if (!funn.length) {
+    // «Sundrevegen 86 as, 3570 Ål Styreleder og aksjonær (50%)»: ett selskap og én prosent på linjen, og ingenting annet å ta feil av
+    const L = t.split('\n').filter(l => { navn.lastIndex = 0; return navn.test(l); }), l = L[0] || ''; if (L.length !== 1 || (l.match(new RegExp('\\s' + FORM + '(?![\\p{L}\\d])', 'giu')) || []).length !== 1) return null;
+    const p = [...l.matchAll(/(?:aksjonær|aksjeeier|medeier)\s*\((\d+(?:,\d+)?)\s*%\)/gi)]; return p.length === 1 ? { v: skriv(p[0][1], '%'), via: false, med: false } : null;
+  }
+  const egne = funn.filter(x => !x.via), V = egne.length ? egne : funn; if (V.length > 3) return null;
+  return { v: V.map(x => x.v).join(' og '), via: !egne.length, med: V.some(x => x.med) };
 }
 /** Aksjehandler oppsummert per selskap: kjøpt, solgt, netto antall, sum. */
 function tradeSummary(list) {
@@ -2198,8 +2223,8 @@ function renderRep(r) {
   const rg = r.reg, paras = PARA_ORDER.filter(k => rg[k]), g = govs.find(x => x.id === r.id);
   const coRows = [...r.cos].sort((a, b) => (b.roles?.[r.id] ? 1 : 0) - (a.roles?.[r.id] ? 1 : 0) || b.ans - a.ans).map(c => {
     const ro = c.roles?.[r.id], nr = org(c.nr).replace(/ /g, '');
-    const sh = holdingFor(rg['9'], c.navn);
-    return `<tr data-go="org-${nr}"><td><a href="#org-${nr}">${esc(c.navn)}</a><div class="meta">${esc(c.kommune || '–')}${flag(c.flag) ? ' · ' + flag(c.flag) : ''}${RS(c.nr)?.inn != null ? ` · omsetning ${money2(RS(c.nr).inn, RS(c.nr).valuta)} (${RS(c.nr).aar})` : ''}</div></td><td>${ro ? ro.map(x => `<span class="chip ok">${esc(x)}</span>`).join('') : '<span class="meta">Ingen rolle registrert</span>'}</td><td class="n">${sh ? esc(sh) : '–'}</td><td class="n hide-s">${c.ans > 0 ? nf(c.ans) : '–'}</td></tr>`;
+    const sh = holdingFor(rg['9'], c.navn, r.regBr?.['9']); const ea = sh ? `${esc(sh.v)}${sh.via ? `<span class="meta db">gjennom ${/ og /.test(sh.v) ? 'selskaper' : 'et selskap'}</span>` : sh.med ? '<span class="meta db">sammen med nærstående</span>' : ''}` : '';
+    return `<tr data-go="org-${nr}"><td><a href="#org-${nr}">${esc(c.navn)}</a><div class="meta">${esc(c.kommune || '–')}${flag(c.flag) ? ' · ' + flag(c.flag) : ''}${RS(c.nr)?.inn != null ? ` · omsetning ${money2(RS(c.nr).inn, RS(c.nr).valuta)} (${RS(c.nr).aar})` : ''}</div>${ea ? `<span class="show-s">Eierandel: ${ea}</span>` : ''}</td><td>${ro ? ro.map(x => `<span class="chip ok">${esc(x)}</span>`).join('') : '<span class="meta">Ingen rolle registrert</span>'}</td><td class="n hide-s">${ea || '–'}</td><td class="n hide-s">${c.ans > 0 ? nf(c.ans) : '–'}</td></tr>`;
   }).join('');
   const sum = r.trades.reduce((a, t) => a + t.ver, 0), om = S()?.oppmote[r.id];
   const partyLink = P?.partier[r.parti] ? `<a href="#parti-${r.parti}">${esc(D.parti[r.parti] || r.parti)}</a>` : esc(D.parti[r.parti] || r.parti);
@@ -2210,7 +2235,7 @@ function renderRep(r) {
   ${safe(() => repKort(r, g))}
   <div id="repRadar"></div>
   ${gr('Penger og verv',
-    r.cos.length ? su(sec('s-cos', 'Selskaper', `<div class="tw"><table class="list"><thead><tr><th>Selskap</th><th>Rolle i Brønnøysund${term('rolle')}</th><th class="n">Eierandel</th><th class="n hide-s">Ansatte</th></tr></thead><tbody>${coRows}</tbody></table></div>
+    r.cos.length ? su(sec('s-cos', 'Selskaper', `<div class="tw"><table class="list"><thead><tr><th>Selskap</th><th>Rolle i Brønnøysund${term('rolle')}</th><th class="n hide-s">Eierandel</th><th class="n hide-s">Ansatte</th></tr></thead><tbody>${coRows}</tbody></table></div>
   <p class="meta">Selskapene representanten har oppgitt i interesseregisteret. Rolle hentes fra Brønnøysundregistrene. Eierandel leses automatisk fra § 9 i interesseregisteret – sjekk teksten under «Interesseregisteret».</p>`), pl(r.cos.length, 'selskap', 'selskaper')) : '',
     r.trades.length ? su(sec('s-tr', 'Aksjehandler', tradeBlock(r.trades)), pl(r.trades.length, 'handel', 'handler')) : '',
     safe(() => arBlock(r.id)),

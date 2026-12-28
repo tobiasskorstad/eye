@@ -10,7 +10,7 @@ import { gjenkjenn } from './styring.js';
 import { FORNAVN } from './paavirkning.js';
 
 allowHosts([config.noradUrl, config.dportalUrl]);
-const DAY = 864e5, VERSJON = 3, NORAD = 'NO-BRC-971277882';
+const DAY = 864e5, VERSJON = 4, NORAD = 'NO-BRC-971277882';
 
 /* ---------- formål: DACs koder samlet i grupper folk kjenner igjen ---------- */
 /** [nøkkel, navn, hva det er, kodene] */
