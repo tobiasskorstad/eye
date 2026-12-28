@@ -2223,8 +2223,8 @@ function renderRep(r) {
   const rg = r.reg, paras = PARA_ORDER.filter(k => rg[k]), g = govs.find(x => x.id === r.id);
   const coRows = [...r.cos].sort((a, b) => (b.roles?.[r.id] ? 1 : 0) - (a.roles?.[r.id] ? 1 : 0) || b.ans - a.ans).map(c => {
     const ro = c.roles?.[r.id], nr = org(c.nr).replace(/ /g, '');
-    const sh = holdingFor(rg['9'], c.navn, r.regBr?.['9']);
-    return `<tr data-go="org-${nr}"><td><a href="#org-${nr}">${esc(c.navn)}</a><div class="meta">${esc(c.kommune || '–')}${flag(c.flag) ? ' · ' + flag(c.flag) : ''}${RS(c.nr)?.inn != null ? ` · omsetning ${money2(RS(c.nr).inn, RS(c.nr).valuta)} (${RS(c.nr).aar})` : ''}</div></td><td>${ro ? ro.map(x => `<span class="chip ok">${esc(x)}</span>`).join('') : '<span class="meta">Ingen rolle registrert</span>'}</td><td class="n">${sh ? `${esc(sh.v)}${sh.via ? `<span class="meta db">gjennom ${/ og /.test(sh.v) ? 'selskaper' : 'et selskap'}</span>` : sh.med ? '<span class="meta db">sammen med nærstående</span>' : ''}` : '–'}</td><td class="n hide-s">${c.ans > 0 ? nf(c.ans) : '–'}</td></tr>`;
+    const sh = holdingFor(rg['9'], c.navn, r.regBr?.['9']); const ea = sh ? `${esc(sh.v)}${sh.via ? `<span class="meta db">gjennom ${/ og /.test(sh.v) ? 'selskaper' : 'et selskap'}</span>` : sh.med ? '<span class="meta db">sammen med nærstående</span>' : ''}` : '';
+    return `<tr data-go="org-${nr}"><td><a href="#org-${nr}">${esc(c.navn)}</a><div class="meta">${esc(c.kommune || '–')}${flag(c.flag) ? ' · ' + flag(c.flag) : ''}${RS(c.nr)?.inn != null ? ` · omsetning ${money2(RS(c.nr).inn, RS(c.nr).valuta)} (${RS(c.nr).aar})` : ''}</div>${ea ? `<span class="show-s">Eierandel: ${ea}</span>` : ''}</td><td>${ro ? ro.map(x => `<span class="chip ok">${esc(x)}</span>`).join('') : '<span class="meta">Ingen rolle registrert</span>'}</td><td class="n hide-s">${ea || '–'}</td><td class="n hide-s">${c.ans > 0 ? nf(c.ans) : '–'}</td></tr>`;
   }).join('');
   const sum = r.trades.reduce((a, t) => a + t.ver, 0), om = S()?.oppmote[r.id];
   const partyLink = P?.partier[r.parti] ? `<a href="#parti-${r.parti}">${esc(D.parti[r.parti] || r.parti)}</a>` : esc(D.parti[r.parti] || r.parti);
@@ -2235,7 +2235,7 @@ function renderRep(r) {
   ${safe(() => repKort(r, g))}
   <div id="repRadar"></div>
   ${gr('Penger og verv',
-    r.cos.length ? su(sec('s-cos', 'Selskaper', `<div class="tw"><table class="list"><thead><tr><th>Selskap</th><th>Rolle i Brønnøysund${term('rolle')}</th><th class="n">Eierandel</th><th class="n hide-s">Ansatte</th></tr></thead><tbody>${coRows}</tbody></table></div>
+    r.cos.length ? su(sec('s-cos', 'Selskaper', `<div class="tw"><table class="list"><thead><tr><th>Selskap</th><th>Rolle i Brønnøysund${term('rolle')}</th><th class="n hide-s">Eierandel</th><th class="n hide-s">Ansatte</th></tr></thead><tbody>${coRows}</tbody></table></div>
   <p class="meta">Selskapene representanten har oppgitt i interesseregisteret. Rolle hentes fra Brønnøysundregistrene. Eierandel leses automatisk fra § 9 i interesseregisteret – sjekk teksten under «Interesseregisteret».</p>`), pl(r.cos.length, 'selskap', 'selskaper')) : '',
     r.trades.length ? su(sec('s-tr', 'Aksjehandler', tradeBlock(r.trades)), pl(r.trades.length, 'handel', 'handler')) : '',
     safe(() => arBlock(r.id)),
