@@ -2265,9 +2265,9 @@ async function pro2Click(e) {
   else if (on('[data-dagsett]')) dagSett();
   else if ((x = on('[data-sakfo2]'))) { await temaToggle(x.dataset.sakfo2); idagView(); }
   else if (on('[data-veieks]')) {
-    // Eksempelet skal vise noe: velg statsråden som er nærmest en av næringslivslederne i listen
-    const g = await proGraph(), folk = [...g.nodes.values()].filter(n => n.t === 'ins' || n.t === 'rik').sort((a, b) => b.deg - a.deg).slice(0, 40), mulig = govs.map(m => kFind(m.navn)).filter(Boolean).slice(0, 10).map(m => { const K = kNaer(g, m.key), N = folk.filter(x => x !== m).map(x => ({ x, es: K.vei(x.key) })).filter(r => r.es?.length).sort((a, b) => a.es.length - b.es.length); return { m, N }; }).filter(o => o.N.length).sort((a, b) => a.N[0].es.length - b.N[0].es.length || b.N.length - a.N.length)[0];
-    if (mulig) { $('veiT').value ||= mulig.m.navn; $('veiN').value = [...new Set([...mulig.N.slice(0, 5).map(r => r.x.navn), ...folk.slice(0, 3).map(x => x.navn)])].sort((a, b) => a.localeCompare(b, 'nb')).join('\n'); $('veiF').requestSubmit(); }
+    // Eksempelet skal vise noe: velg den statsråden (ellers den lederen) som er nærmest noen i listen
+    const g = await proGraph(), nytte = n => (g.adj.get(n.key) || []).filter(e => !LOST(e, n.key)).length, folk = [...g.nodes.values()].filter(n => ['ins', 'rik', 'makt'].includes(n.t)).map(n => [n, nytte(n)]).filter(x => x[1] > 1).sort((a, b) => b[1] - a[1]).slice(0, 60).map(x => x[0]), mulig = [...govs.map(m => kFind(m.navn)).filter(Boolean).slice(0, 12), ...folk.slice(0, 4)].map(m => { const K = kNaer(g, m.key), N = folk.filter(x => x !== m).map(x => ({ x, es: K.vei(x.key) })).filter(r => r.es?.length).sort((a, b) => a.es.length - b.es.length); return { m, N }; }).filter(o => o.N.length).sort((a, b) => a.N[0].es.length - b.N[0].es.length)[0];
+    if (mulig) { $('veiT').value = mulig.m.navn; $('veiN').value = [...new Set([...mulig.N.slice(0, 5).map(r => r.x.navn), ...folk.slice(0, 3).map(x => x.navn)])].sort((a, b) => a.localeCompare(b, 'nb')).join('\n'); $('veiF').requestSubmit(); } else $('veiT').focus();
   }
   else if (on('[data-anbfo],[data-anbics],[data-anbcsv]')) anbClick(e);
 }
