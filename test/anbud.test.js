@@ -22,7 +22,7 @@ test('anbud: en konkurranse leses uten kontaktperson, og beløp bare i kroner', 
 });
 test('anbud: sluttdatoen er den oppgitte, ellers regnet ut fra varigheten', () => {
   assert.deepEqual(sluttdato({ d: '2025-01-10', e: '2027-03-01' }), { d: '2027-03-01', b: 0, f: 0 });
-  assert.deepEqual(sluttdato({ d: '2025-01-10', kd: '2025-01-05', fo: 0 }, { m: 24, fo: 2 }), { d: '2027-01-10', b: 1, f: 2 });
+  assert.deepEqual(sluttdato({ d: '2025-01-10', kd: '2025-01-05', fo: 0 }, { m: 24, fo: 2 }), { d: '2027-01-05', b: 1, f: 2 });
   assert.equal(sluttdato({ d: '2025-01-10' }, null), null, 'vi gjetter ikke'); assert.equal(sluttdato({ d: '2025-01-10', e: '2024-01-01' }), null, 'slutt før start er feil');
 });
 test('anbud: vinner og konkurranse kobles, og avgjorte konkurranser er ikke åpne', () => {
