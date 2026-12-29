@@ -693,8 +693,8 @@ ol.howto{padding-left:20px;margin:6px 0 12px}ol.howto li{margin:7px 0}
 .qmore{border-top:1px solid var(--line);margin-top:16px;padding-top:10px}
 .qmore summary{font-weight:650}
 .notes{list-style:none;padding:0;font-size:14.5px;margin:10px 0}.notes li{margin:4px 0}
-.rrow{display:grid;grid-template-columns:11em minmax(0,1fr) auto;gap:10px;align-items:center;margin:7px 0;font-size:15px}
-.rrow a{color:var(--ink);text-decoration:none;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rrow{display:grid;grid-template-columns:11em minmax(0,1fr) minmax(4.6em,auto);gap:10px;align-items:center;margin:7px 0;font-size:15px}
+.rrow>.n{text-align:right}.rrow a{color:var(--ink);text-decoration:none;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mini .rrow{grid-template-columns:8em minmax(0,1fr) auto;font-size:14px;margin:5px 0}
 .final .why{margin:-2px 0 12px}
 .gloss{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:22px 36px;margin:0}
@@ -815,7 +815,7 @@ body.static main{padding-top:22px}
   .q .seg{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
   .q .seg button{min-width:0;font-size:12.5px;padding:8px 2px;line-height:1.2}
   .q .claim{font-size:18.5px}
-  .rrow{grid-template-columns:10.2em minmax(0,1fr) auto}
+  .rrow{grid-template-columns:10.2em minmax(0,1fr) minmax(4.6em,auto)}
   .flow{grid-template-columns:1fr 1fr}
   .strip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:4px;margin:0 -12px;padding:0 12px 6px}
   .strip a{flex:0 0 108px;scroll-snap-align:start}.strip .av{width:64px;height:64px}
