@@ -19,9 +19,12 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="alternate" type="application/rss+xml" title="Maktkartet – siste hendelser" href="feed.xml">
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<meta name="apple-mobile-web-app-title" content="Maktkartet">
 <link rel="stylesheet" href="app.css">
 </head>
-<body class="app">
+<body class="app lading">
 <a class="skip" href="#main">Hopp til innholdet</a>
 <aside class="side" id="side" aria-label="Meny">
   <div class="side-h">
@@ -38,7 +41,7 @@
     <a href="#pro">Pro</a>
   </nav>
   <div class="side-f">
-    <a href="#om">Kilder og metode</a><a href="#ansvar">Ansvar og retting</a><a href="#personvern">Personvern</a><a href="feed.xml">RSS</a>
+    <a href="#om">Kilder og metode</a><a href="#ansvar">Ansvar og retting</a>
   </div>
 </aside>
 <div class="scrim" id="scrim" hidden></div>
@@ -47,10 +50,11 @@
     <button type="button" class="menub" id="menuBtn" aria-label="Åpne menyen" aria-controls="side" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
     <a class="brand mob" href="#oversikt" aria-label="Maktkartet, til forsiden"><svg viewBox="0 0 32 32" aria-hidden="true"><g fill="currentColor"><circle cx="10.4" cy="24.5" r="1.8"/><circle cx="16.0" cy="18.9" r="1.8"/><circle cx="21.6" cy="24.5" r="1.8"/><circle cx="6.4" cy="24.5" r="1.8"/><circle cx="9.2" cy="17.7" r="1.8"/><circle cx="16.0" cy="14.9" r="1.8"/><circle cx="22.8" cy="17.7" r="1.8"/><circle cx="25.6" cy="24.5" r="1.8"/><circle cx="2.4" cy="24.5" r="1.8"/><circle cx="4.2" cy="17.7" r="1.8"/><circle cx="9.2" cy="12.7" r="1.8"/><circle cx="16.0" cy="10.9" r="1.8"/><circle cx="27.8" cy="17.7" r="1.8"/><circle cx="29.6" cy="24.5" r="1.8"/></g><circle cx="22.8" cy="12.7" r="2.6" fill="#f5d443"/></svg>Maktkartet</a>
     <div class="search" role="search">
-      <input id="gq" type="search" role="combobox" aria-autocomplete="list" autocomplete="off" placeholder="Søk etter politiker, selskap, dommer eller avis" aria-label="Søk" aria-controls="gres" aria-expanded="false" aria-keyshortcuts="/ Control+K">
+      <input id="gq" type="search" role="combobox" aria-autocomplete="list" autocomplete="off" placeholder="Søk etter person, selskap eller sak" aria-label="Søk" aria-controls="gres" aria-expanded="false" aria-keyshortcuts="/ Control+K">
       <kbd class="kb" aria-hidden="true">/</kbd>
       <div id="gres" class="gres" hidden></div>
     </div>
+    <button type="button" class="sokx" id="sokX">Avbryt</button>
     <div class="dateline" id="dateline"></div>
     <a id="kontoLink" class="konto" href="#konto" hidden>Logg inn</a>
   </div>
@@ -59,14 +63,16 @@
 
 <main id="main" tabindex="-1">
   <button type="button" id="totop" class="totop" hidden>↑ Til toppen</button>
+  <noscript><h1>Maktkartet</h1><p class="lede">Søket og kartet trenger JavaScript. Du kan lese <a href="alle/">alle sidene</a> uten.</p><style>#boot{display:none}</style></noscript>
+  <div class="boot" id="boot" role="status"><span class="sr">Henter opplysningene fra registrene …</span><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <section id="v-home" class="view">
     <section class="hero0" aria-labelledby="homeH">
       <p class="h0date" id="homeDate"></p>
       <h1 id="homeH">Hvem har makt, <span>og hva eier de?</span></h1>
       <div class="h0txt">
         <p class="lede" id="homeLede"></p>
+        <button type="button" class="hsok" data-sok><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Søk etter en person eller et selskap</span></button>
         <p class="try" id="homeTry"></p>
-        <p class="try" id="homeRecent"></p>
       </div>
       <figure class="h0sal" id="homeSal" hidden></figure>
     </section>
@@ -126,8 +132,8 @@
         <option value="q">Flest spørsmål</option><option value="cos">Flest selskaper</option><option value="tr">Flest aksjehandler</option><option value="navn">Navn</option>
       </select>
     </div>
-    <div class="tw"><table class="list" id="repTable">
-      <thead><tr><th>Representant</th><th class="hide-s">Parti</th><th class="n">Spørsmål</th><th class="n">Selskaper</th><th class="n">Handler</th></tr></thead>
+    <div class="tw"><table class="list" id="repTable" data-vis="q">
+      <thead><tr><th>Representant</th><th class="hide-s">Parti</th><th class="n vq">Spørsmål</th><th class="n vcos">Selskaper</th><th class="n vtr">Handler</th></tr></thead>
       <tbody></tbody>
     </table></div>
   </section>
@@ -204,7 +210,7 @@
     <h1>Hvem stemmer med hvem?</h1>
     <p class="lede" id="agreeLede"></p>
     <div class="tw"><table id="agreeTable" class="matrix"></table></div>
-    <p class="meta">Andel av voteringene der begge partiene stemte samlet og likt. Mørkere farge betyr mer enighet.</p>
+    <p class="meta">Andel av voteringene der begge partiene stemte samlet og likt. Jo sterkere farge, jo mer enige.</p>
   </section>
 
   <section id="v-promises" class="view" hidden>
@@ -302,7 +308,7 @@
       <select id="fr" aria-label="Retning"><option value="">Opp og ned</option><option value="opp">Økte eierandel</option><option value="ned">Reduserte eierandel</option></select>
       <input id="fq" type="search" placeholder="Søk etter eier eller selskap" aria-label="Søk i flaggemeldinger">
     </div>
-    <div class="tw"><table class="list" id="flagTable"><thead><tr><th>Dato</th><th>Selskap</th><th>Eier</th><th class="n">Andel etter</th><th class="hide-s">Melding</th></tr></thead><tbody></tbody></table></div>
+    <div class="tw"><table class="list stk" id="flagTable"><thead><tr><th>Dato</th><th>Selskap</th><th>Eier</th><th class="n">Andel etter</th><th class="hide-s">Melding</th></tr></thead><tbody></tbody></table></div>
     <p class="meta">Kilde: <a href="https://newsweb.oslobors.no/search?category=1006" rel="noopener">Oslo Børs NewsWeb, flagging</a>. Eier, retning og andel leses automatisk ut av teksten og kan være feil – noen meldinger har bare et vedlegg.</p>
   </section>
 
@@ -315,7 +321,7 @@
       <input id="iq" type="search" placeholder="Søk etter selskap eller navn" aria-label="Søk i innsidehandel">
       <label class="imp"><input type="checkbox" id="ip"> Bare der en politiker er nevnt</label>
     </div>
-    <div class="tw"><table class="list" id="insTable"><thead><tr><th>Dato</th><th>Selskap</th><th>Melding</th><th class="n hide-s">Verdi, kr</th></tr></thead><tbody></tbody></table></div>
+    <div class="tw"><table class="list stk" id="insTable"><thead><tr><th>Dato</th><th>Selskap</th><th>Melding</th><th class="n hide-s">Verdi, kr</th></tr></thead><tbody></tbody></table></div>
     <p class="meta">Kilde: <a href="https://newsweb.oslobors.no/search?category=1102" rel="noopener">Oslo Børs NewsWeb, meldepliktig handel for primærinnsidere</a>. Type, antall og verdi leses automatisk ut av meldingsteksten og kan være feil – sjekk alltid meldingen.</p>
   </section>
 
@@ -330,7 +336,7 @@
       <label class="imp"><input type="checkbox" id="hh" checked> Bare de som eier noe</label>
     </div>
     <div id="hAr"></div>
-    <div class="tw"><table class="list" id="holdTable"><thead><tr><th>Navn</th><th>Aksjer og eierinteresser (ordrett fra registeret)</th></tr></thead><tbody></tbody></table></div>
+    <div class="tw"><table class="list stk" id="holdTable"><thead><tr><th>Navn</th><th>Aksjer og eierinteresser (ordrett fra registeret)</th></tr></thead><tbody></tbody></table></div>
     <details class="card"><summary><b>Hvem er politisk eksponerte personer, og hvem mangler her?</b></summary>
       <p>Hvem som er PEP i Norge, står i <a href="https://www.regjeringen.no/no/dokumenter/forskrift-om-stillinger-og-funksjoner-som-medforer-status-som-politisk-eksponert-person/id3173733/" rel="noopener">forskriften fra Finansdepartementet (1. oktober 2026)</a>. Her er bare de gruppene som har et offentlig register over aksjer:</p>
       <ul><li><b>Med:</b> stortingsrepresentanter, statsministeren og statsrådene, statssekretærer (og politiske rådgivere, som står i samme register, men ikke er PEP).</li>
@@ -352,7 +358,7 @@
       <select id="tper" aria-label="Periode"><option value="">Begge stortingsperioder</option><option value="na">Denne perioden (fra oktober 2025)</option><option value="for">Forrige periode (2021–2025)</option></select>
     </div>
     <div id="tRegNote"></div>
-    <div class="tw"><table class="list" id="tradeTable">
+    <div class="tw"><table class="list stk" id="tradeTable">
       <thead><tr><th>Handelsdato</th><th>Politiker</th><th class="hide-s">Handel</th><th>Selskap</th><th class="n hide-s">Antall</th><th class="n">Verdi, kr</th></tr></thead>
       <tbody></tbody>
     </table></div>
@@ -376,7 +382,7 @@
       <select id="cf" aria-label="Filter"><option value="">Alle</option><option value="rolle">Rolle bekreftet i Brønnøysund</option><option value="flagg">Konkurs eller avvikling</option></select>
       <select id="cs" aria-label="Sorter"><option value="navn">Navn</option><option value="inn">Størst omsetning</option><option value="ans">Flest ansatte</option><option value="rep">Flest politikere</option></select>
     </div>
-    <div class="tw"><table class="list" id="coTable">
+    <div class="tw"><table class="list stk" id="coTable">
       <thead><tr><th>Selskap</th><th class="hide-s">Kommune</th><th class="n">Driftsinntekter</th><th class="n hide-s">Ansatte</th><th>Politikere</th></tr></thead>
       <tbody></tbody>
     </table></div>
@@ -387,7 +393,12 @@
   <section id="v-om" class="view" hidden></section>
 </main>
 
-<footer><div class="fwrap"><div><b class="fbrand">Maktkartet</b><p id="foot"></p></div><nav aria-label="Bunnmeny" class="flinks"><a href="#nytt">Siste hendelser</a><a href="#kart">Kartet</a><a href="feed.xml">RSS</a><a href="#om">Kilder og metode</a><a href="#personvern">Personvern</a><a id="meldFeil" href="#ansvar">Meld feil</a><a href="#ansvar">Ansvar og retting</a><a href="alle/">Alle sider</a></nav></div></footer>
+<footer><div class="fwrap">
+  <div><div class="fbrand"><svg viewBox="0 0 32 32" aria-hidden="true"><g fill="currentColor"><circle cx="10.4" cy="24.5" r="1.8"/><circle cx="16.0" cy="18.9" r="1.8"/><circle cx="21.6" cy="24.5" r="1.8"/><circle cx="6.4" cy="24.5" r="1.8"/><circle cx="9.2" cy="17.7" r="1.8"/><circle cx="16.0" cy="14.9" r="1.8"/><circle cx="22.8" cy="17.7" r="1.8"/><circle cx="25.6" cy="24.5" r="1.8"/><circle cx="2.4" cy="24.5" r="1.8"/><circle cx="4.2" cy="17.7" r="1.8"/><circle cx="9.2" cy="12.7" r="1.8"/><circle cx="16.0" cy="10.9" r="1.8"/><circle cx="27.8" cy="17.7" r="1.8"/><circle cx="29.6" cy="24.5" r="1.8"/></g><circle cx="22.8" cy="12.7" r="2.6" fill="#f5d443"/></svg>Maktkartet</div><p id="foot"></p></div>
+  <nav aria-label="Utforsk" class="fcol"><h2>Utforsk</h2><a href="#kart">Kartet</a><a href="#folk">Folk med makt</a><a href="#naeringsliv">Næringslivet</a><a href="#statspenger">Statens penger</a><a href="#forsta">Forstå politikken</a></nav>
+  <nav aria-label="Følg med" class="fcol"><h2>Følg med</h2><a href="#nytt">Siste hendelser</a><a href="#vakt">Vaktlisten</a><a href="#frister">Frister på Stortinget</a><a href="feed.xml">RSS</a></nav>
+  <nav aria-label="Om Maktkartet" class="fcol"><h2>Om Maktkartet</h2><a href="#om">Kilder og metode</a><a href="#ansvar">Ansvar og retting</a><a href="#personvern">Personvern</a><a id="meldFeil" href="#ansvar">Meld feil</a><a href="alle/">Alle sider</a></nav>
+</div></footer>
 <script src="app.js"></script>
 </body>
 </html>
