@@ -19,6 +19,7 @@ import { fetchStotte } from './stotte.js';
 import { fetchSokkel } from './sokkel.js';
 import { fetchStyring } from './styring.js';
 import { fetchKontrakter } from './kontrakter.js';
+import { fetchAnbud } from './anbud.js';
 import { fetchBistand } from './bistand.js';
 import { fetchKalender } from './kalender.js';
 import { fetchShort } from './short.js';
@@ -381,9 +382,10 @@ export async function buildData() {
   } catch (e) { warnings.push('Støtteregisteret feilet: ' + e.message + (stotte ? ' – viser forrige' : '')); }
 
   // 6i. Hvem som leder etatene og partiene, hvem som får de offentlige kontraktene, og hvem statsrådene møter
-  let styring = previous?.styring || null, kontrakter = previous?.kontrakter || null, moter = previous?.moter || null;
+  let styring = previous?.styring || null, kontrakter = previous?.kontrakter || null, moter = previous?.moter || null, anbud = previous?.anbud || null;
   try { styring = await fetchStyring({ reps, forrige: forrige?.reps || [], gov: pep?.regjering || [], log }); } catch (e) { warnings.push('Ledere og partistyrer feilet: ' + e.message + (styring ? ' – viser forrige' : '')); }
   try { kontrakter = await fetchKontrakter({ kjent, log }); } catch (e) { warnings.push('Offentlige kontrakter (TED) feilet: ' + e.message + (kontrakter ? ' – viser forrige' : '')); }
+  if (kontrakter?.tid) { const { tid, ...K } = kontrakter; kontrakter = K; try { anbud = await fetchAnbud({ tid, log }); } catch (e) { warnings.push('Åpne anbud (TED) feilet: ' + e.message + (anbud ? ' – viser forrige' : '')); } }
   try { moter = await fetchKalender({ warnings, log }); } catch (e) { warnings.push('Statsrådenes kalender feilet: ' + e.message + (moter ? ' – viser forrige' : '')); }
 
   // 6j. Bistanden: hver avtale, hvem som får pengene og hva de skal gå til
@@ -405,7 +407,7 @@ export async function buildData() {
   const pub = {
     hentet: new Date().toISOString(), regDato, regUrl, sessions, parti, kom,
     reps: reps.map(({ fodselsdato, fornavn, etternavn, ...r }) => r),
-    trades, tidligere, forrige, aksjonaer, radar, arkiv, paavirkning, stotte, sokkel, styring, kontrakter, moter, bistand, cos, pep, innside, flagging, aksjer, borsledelse, storeSelskaper, regnskap, profiler, partier, stemmer, lofter, faktasjekk, tall, dummies, partifin, fiskeri, short, dommere, oljefondet, statsbudsjett, budsjettForklart, staten, medier, kopier, bio, godtgjoring, warnings, byggetid: Math.round((Date.now() - t0) / 1000),
+    trades, tidligere, forrige, aksjonaer, radar, arkiv, paavirkning, stotte, sokkel, styring, kontrakter, anbud, moter, bistand, cos, pep, innside, flagging, aksjer, borsledelse, storeSelskaper, regnskap, profiler, partier, stemmer, lofter, faktasjekk, tall, dummies, partifin, fiskeri, short, dommere, oljefondet, statsbudsjett, budsjettForklart, staten, medier, kopier, bio, godtgjoring, warnings, byggetid: Math.round((Date.now() - t0) / 1000),
   };
   for (const f of kontroller(pub, previous)) { warnings.push('Kontroll: ' + f); log('KONTROLL', f); }
   pub.endringer = merge(previous?.endringer, diff(previous, pub));
