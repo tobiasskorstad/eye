@@ -414,7 +414,7 @@ const stateIdx = (() => { let m = null; return () => m ||= { nr: new Map((ST().e
 const ftfIdx = (() => { let m = null; return () => m ||= new Map((ST().ftf?.aksjer || []).map(x => [coKey(x.navn), x])); })();
 const stateFor = (navn, nr) => (nr && stateIdx().nr.get(String(nr).replace(/\s/g, ''))) || stateIdx().key.get(coKey(navn)) || null;
 const ftfFor = navn => ftfIdx().get(coKey(navn)) || ftfIdx().get(coKey(String(navn).replace(/\b(bank|forsikring)\b/i, ''))) || null;
-const pctx = x => x == null ? '–' : fmtNum(x, x < 10 ? 2 : 1) + ' %';
+const pctx = x => x == null ? '–' : fmtNum(x, x < 10 ? 2 : 1) + '\u00a0%';
 /** Offentlig eierskap i et selskap: staten direkte og Folketrygdfondet. */
 function pubOwnBlock(navn, nr) {
   const s = stateFor(navn, nr), f = ftfFor(navn); if (!s && !f) return '';
@@ -2004,13 +2004,14 @@ async function anbClick(e) {
 }
 
 /* ---------- Pro: innsideradaren. Når flere ledere kjøper samtidig, og hva andre gjør i samme aksje ---------- */
-/** Handlene de siste dagene samlet per selskap. Samme beløp samme dag er én handel meldt for flere. Ren funksjon. */
+/** Handlene de siste dagene samlet per selskap. Samme beløp samme dag er én handel meldt for flere.
+    Meldingene staver mellomnavn ulikt, så samme for- og etternavn i samme selskap telles som én. Ren funksjon. */
 function innsideRadar(L, fra) {
   const m = new Map(), sett = new Map();
   for (const x of L) {
     if (!['K', 'S'].includes(x.k) || x.d < fra) continue; const o = m.get(x.sel) || { sel: x.sel, kj: new Map(), se: new Map(), sumK: 0, sumS: 0, d: '', rader: [] }; m.set(x.sel, o);
-    const hvem = x.via && !x.navn ? x.via : x.navn || (x.flere ? 'Flere innsidere' : ''), k = [x.sel, x.d, x.k, x.ver || x.ant || x.id].join('|'), til = x.k === 'K' ? o.kj : o.se;
-    if (hvem) { const p = til.get(hvem) || { navn: hvem, rolle: x.rolle || '', ver: 0, x }; if (!sett.has(k)) p.ver += x.ver || 0; til.set(hvem, p); }
+    const hvem = x.via && !x.navn ? x.via : x.navn || (x.flere ? 'Flere innsidere' : ''), k = [x.sel, x.d, x.k, x.ver || x.ant || x.id].join('|'), til = x.k === 'K' ? o.kj : o.se, ord = hvem.toLowerCase().split(/\s+/), hk = x.navn && ord.length > 2 ? `${ord[0]} ${ord.at(-1)}` : ord.join(' ');
+    if (hvem) { const p = til.get(hk) || { navn: hvem, rolle: x.rolle || '', ver: 0, x }; if (!sett.has(k)) p.ver += x.ver || 0; til.set(hk, p); }
     if (!sett.has(k)) { sett.set(k, 1); if (x.k === 'K') o.sumK += x.ver || 0; else o.sumS += x.ver || 0; o.rader.push(x); }
     if (x.d > o.d) o.d = x.d;
   }
@@ -2036,7 +2037,7 @@ function radarInnside(v) {
 }
 function innsideKort(o, selg = false) {
   const P = [...(selg ? o.se : o.kj).values()].sort((a, b) => b.ver - a.ver), T = selg ? [] : innsideTegn(o), siste = o.rader.filter(x => x.k === (selg ? 'S' : 'K')).sort((a, b) => b.d.localeCompare(a.d))[0];
-  return `<li><span><b>${stockLink(o.sel)}</b>${T.length ? `<span class="tegn">${T.map(t => esc(t.replace(/^./, c => c.toUpperCase()))).join('. ')}.</span>` : ''}<span class="meta">${P.slice(0, 4).map(p => `${p.x.naer ? 'En nærstående til ' : ''}${insiderLink(p.navn)}${p.ver ? ` ${kr(p.ver)}` : ''}`).join(', ')}${P.length > 4 ? ` og ${P.length - 4} til` : ''}. Sist ${sdate(o.d)}${siste?.u ? `, <a href="${url(siste.u)}" rel="noopener">børsmeldingen</a>` : ''}.</span></span><b class="n">${money2(selg ? o.sumS : o.sumK)}</b></li>`;
+  return `<li><span><b>${stockLink(o.sel)}</b>${T.length ? `<span class="tegn">${T.map(t => esc(t.replace(/^./, c => c.toUpperCase()))).join('. ')}.</span>` : ''}<span class="meta">${P.slice(0, 4).map(p => `${p.x.naer ? 'En nærstående til ' : ''}${insiderLink(p.navn)}${p.ver ? ` ${kr(p.ver)}` : ''}`).join(', ')}${P.length > 4 ? ` og ${P.length - 4} til` : ''}</span><span class="meta">Sist ${sdate(o.d)}${siste?.u ? `, <a href="${url(siste.u)}" rel="noopener">børsmeldingen</a>` : ''}.</span></span><b class="n">${money2(selg ? o.sumS : o.sumK)}</b></li>`;
 }
 function kjopView() {
   const v = $('v-kjop'), L = radarInnside(IR.v), n = Object.fromEntries(Object.keys(IRV).map(k => [k, radarInnside(k).length]));
@@ -2160,6 +2161,8 @@ async function finnFunn() {
 const intern = h => /^#[\wæøåÆØÅ%().,!~*'-]*$/.test(h) ? esc(h) : '#pro';
 const funnTekst = f => f.t.join(''), funnHtml = f => `${esc(f.t[0])}<b>${esc(f.t[1])}</b>${esc(f.t[2])}`;
 const funnLi = f => `<li><p><a href="${intern(f.h)}">${funnHtml(f)}</a></p><p class="meta">Kilde: ${esc(f.k)}. <button type="button" class="linkbtn" data-funnbilde="${esc(f.id)}">Lag bilde</button></p></li>`;
+/** Tar ett funn fra hvert tema på rundgang, så listen ikke blir bare anbud. */
+const spredt = L => { const m = new Map(); for (const f of L) { const a = m.get(f.g) || []; m.set(f.g, a); a.push(f); } return Array.from({ length: L.length }, (_, i) => [...m.values()].map(a => a[i])).flat().filter(Boolean); };
 let FUNN = null;
 async function funnView() {
   const v = $('v-funn'); if (!v.firstChild) v.innerHTML = '<p class="loading">Leter i registrene …</p>';
@@ -2204,7 +2207,7 @@ async function idagView() {
   ${nytt.length ? `<section class="block"><div class="bh"><h2>Nytt for deg</h2><button type="button" class="linkbtn" data-dagsett>Marker som sett</button></div><ul class="rapl sakl">${nytt.join('')}</ul></section>` : ''}
   ${FR.length ? `<section class="block"><div class="bh"><h2>Frister de neste tre ukene</h2></div>${merLi(FR, 8, x => `<li><time datetime="${esc(x.d)}">${esc(fDag(x.d))}</time><div>${x.h}</div><b class="n">${esc(omDager(x.d))}</b></li>`, 'fr')}</section>` : ''}
   ${UT.length ? `<section class="block"><div class="bh"><h2>Kontrakter som går ut i markedene dine</h2></div>${merLi(UT, 5, slippLi, 'fr slipp', 30)}</section>` : ''}
-  <section class="block"><div class="bh"><h2>Dagens funn</h2><a href="#funn">Alle</a></div><ul class="funn">${F.slice(0, 4).map(funnLi).join('')}</ul></section>
+  <section class="block"><div class="bh"><h2>Dagens funn</h2><a href="#funn">Alle</a></div><ul class="funn">${spredt(F).slice(0, 4).map(funnLi).join('')}</ul></section>
   ${tomt ? '' : `<section class="block"><details class="kd1"><summary>Endre hva du følger</summary>${oppsett}</details></section>`}
   <p class="meta">Det du følger, lagres bare i denne nettleseren. Varsel på e-post kommer når kontoer er på plass. Til da kan du abonnere på <a href="#frister">frister</a> og <a href="#anbud">anbud</a> i kalenderen din.</p>${proNote()}`;
 }
@@ -2233,7 +2236,7 @@ async function proView() {
   const g = await proGraph(); if (location.hash !== '#pro') return; kNames();
   const [A, SK, PA] = await Promise.all([loadAnbud(), loadSaker(), loadPaav()]); FUNN ||= await finnFunn(); if (location.hash !== '#pro') return;
   const navn = [...g.nodes.values()].filter(x => x.deg).length, idag = naaOslo().slice(0, 10), LEST = [[D.stotteInfo?.n || D.stotte?.n, 'støttetildelinger'], [g.edges.length, 'koblinger mellom folk og selskaper'], [D.aksjonaerMeta?.antall || Object.keys(D.aksjonaer?.personer || {}).length, 'maktpersoner i Aksjonærregisteret'], [KON?.n, 'offentlige kontrakter'], [SK?.sp?.length, 'spørsmål til regjeringen'], [PA?.horinger?.length, 'høringer'], [(D.innside?.length || 0) + (D.flagging?.length || 0), 'børsmeldinger']].filter(([n]) => n > 0), tot = LEST.reduce((a, [n]) => a + n, 0), aarsverk = tot / 60 / 1695; // ett minutt per linje, 1695 timer i et årsverk
-  const V = FUNN.filter(f => ['storst', 'ettbud', 'innside', 'mot', 'tema', 'frist', 'utlop'].includes(f.id)).slice(0, 5), top = V.length >= 3 ? V : FUNN.slice(0, 5);
+  const V = spredt(FUNN.filter(f => ['ettbud', 'innside', 'mot', 'tema', 'frist', 'utlop'].includes(f.id))).slice(0, 5), top = V.length >= 3 ? V : spredt(FUNN).slice(0, 5);
   const rolle = (t, om, L) => `<section><h3>${t}</h3><p>${om}</p><ul>${L.map(([h, l, m]) => `<li><a href="${h}">${l}</a><span class="meta">${m}</span></li>`).join('')}</ul></section>`;
   v.innerHTML = `<section class="prohero"><h1>Ditt eget analysebyrå.<br>${PRO.pris} kroner i måneden.</h1><p class="lede">Pro leser de offentlige registrene hver dag og sier fra om det du kan tjene på, må rekke, eller burde visst. Skriv noe du jobber med, og se hva vi allerede vet.</p>
   <form class="kfind stor" id="proF"><input type="search" id="proQ" list="kartNames" placeholder="Firma, person, bransje eller sak" aria-label="Hva jobber du med?" autocomplete="off" required><button type="submit" class="btn">Se hva vi vet</button></form><p class="meta">Prøv ${orList(['renhold', 'datasenter', 'Equinor', 'bolig'].map(t => `<button type="button" class="linkbtn" data-prosok="${t}">${t}</button>`))}.</p><div id="proO" aria-live="polite"></div></section>
@@ -2848,7 +2851,7 @@ const stockLink = n => { const st = stockByName(n); return st ? `<a href="#aksje
 const ownerLink = n => n && owners.has(slug(n)) ? `<a href="#eier-${slug(n)}">${esc(n)}</a>` : esc(n || '–');
 const money = x => x.ver ? kr(x.ver) : x.bel ? `${nf(x.bel)} ${esc(x.cur)}` : '–';
 const moneyKr = x => x.ver ? kr(x.ver) + ' kr' : money(x);
-const pct = v => v != null ? String(v).replace('.', ',') + ' %' : '–';
+const pct = v => v != null ? String(v).replace('.', ',') + '\u00a0%' : '–';
 const arrow = r => r === 'opp' ? '<span class="k">▲ økte</span>' : r === 'ned' ? '<span class="s">▼ reduserte</span>' : '';
 
 function renderStock(st) {

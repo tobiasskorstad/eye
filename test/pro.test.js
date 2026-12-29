@@ -63,8 +63,13 @@ test('anbud: forrige kontrakt vises bare når den ligner nok', () => {
   assert.equal(P2.anbForrige(AN, KN, AN.aapne[0])[0], '3-2026'); assert.equal(P2.anbForrige(AN, KN, { t: 'Kjøp av busser', k: 'Oslo kommune', kn: '958935420', c: '34121000' }), null); assert.equal(P2.anbForrige(AN, KN, { t: 'Renhold', k: 'Ukjent', kn: '', c: '' }), null);
 });
 test('innsideradar: samme handel meldt for to telles én gang, og selskapets program er ikke med', () => {
+  const st = P2.innsideRadar([{ sel: 'H ASA', d: '2026-12-01', k: 'K', ver: 5, navn: 'Per Evindssøn Ås' }, { sel: 'H ASA', d: '2026-12-02', k: 'K', ver: 7, navn: 'Per Eivindssøn Ås' }, { sel: 'H ASA', d: '2026-12-03', k: 'K', ver: 9, navn: 'Pia Ås' }, { sel: 'H ASA', d: '2026-12-04', k: 'K', ver: 3, via: 'Nord En AS' }, { sel: 'H ASA', d: '2026-12-05', k: 'K', ver: 4, via: 'Nord To AS' }], '2026-11-01');
+  assert.equal(st[0].nK, 4, 'ulik stavemåte av mellomnavn er én person, ulike selskaper er to');
   const r = P2.innsideRadar([{ sel: 'X ASA', d: '2026-12-01', k: 'K', ver: 100, navn: 'A' }, { sel: 'X ASA', d: '2026-12-01', k: 'K', ver: 100, navn: 'B' }, { sel: 'X ASA', d: '2026-12-02', k: 'A', ver: 9e9 }, { sel: 'X ASA', d: '2020-01-01', k: 'K', ver: 5, navn: 'C' }, { sel: 'X ASA', d: '2026-12-03', k: 'S', ver: 40, navn: 'A' }], '2026-11-01')[0];
   assert.deepEqual([r.sumK, r.sumS, r.nK, r.nS, r.rader.length], [100, 40, 2, 1, 2]);
+});
+test('funn: ett fra hvert tema før neste runde', () => {
+  assert.deepEqual(new Function(`${src.match(/const spredt = [^\n]*/)[0]}; return spredt`)()([{ g: 'A', id: 1 }, { g: 'A', id: 2 }, { g: 'B', id: 3 }, { g: 'A', id: 4 }, { g: 'C', id: 5 }]).map(f => f.id), [1, 3, 5, 2, 4]);
 });
 test('pengespor: bare eiere med minst fem prosent får bidragene sine vist, og beløp leses riktig', () => {
   const s = N('c-9', 'sel', 'Selskap AS'), e1 = N('r-1', 'rik', 'Stor Eier'), e2 = N('r-2', 'rik', 'Liten Eier'), p = N('q-H', 'parti', 'H'), L = [{ a: e1, b: s, k: 'eide', label: '40 %', w: 3 }, { a: e2, b: s, k: 'eide', label: '2,5 %', w: 2 }, { a: e1, b: p, k: 'bidrag', label: '1,5 mill. kr (2023–2025)', w: 3 }, { a: e2, b: p, k: 'bidrag', label: '200 000 kr (2025)', w: 2 }], G2 = { nodes: new Map([s, e1, e2, p].map(n => [n.key, n])), adj: new Map([s, e1, e2, p].map(n => [n.key, L.filter(e => e.a === n || e.b === n)])) }, r = P2.pengeBand(G2, s);
