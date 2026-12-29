@@ -116,7 +116,7 @@ test('profiler: offisielle bilder, kontrollert Wikipedia-omtale uten fødselsdat
   assert.ok(!/196[01]-|fodselsdato/.test(JSON.stringify(pub.styring)));
   assert.equal(pub.kontrakter.n, 3); const smiteK = pub.kontrakter.lev.find(l => l[0] === '913054210'); assert.deepEqual(smiteK.slice(1), ['Smite AS', 3, 2500, 2, '2026-12-24'], 'delt rammeavtale og beløp med for mange nuller teller ikke i summen'); assert.deepEqual([pub.kontrakter.rader[2][2], pub.kontrakter.rader[2][8]], ['Car & sharing', 1]);
   assert.deepEqual(pub.anbud.aapne.map(x => [x.id, x.k, x.b, x.u]), [['800002-2026', 'Oslo kommune', 12000, 'https://eks.example/anbud/2']]); assert.deepEqual(pub.anbud.slutt['900692-2026'], ['2028-12-20', 1, 2]); assert.equal(pub.anbud.bud['900692-2026'], 1); assert.ok(!pub.kontrakter.tid && !JSON.stringify(pub.anbud).includes('Hemmelig'));
-  assert.ok(!JSON.stringify(pub.kontrakter).includes('Hemmelig')); assert.equal(pub.kontrakter.rader[1][7], 1); assert.equal(pub.kontrakter.kjop.find(k => k[1] === 'Oslo Kommune')[0], '958935420');
+  assert.ok(!JSON.stringify(pub.kontrakter).includes('Hemmelig')); assert.equal(pub.kontrakter.rader[1][7], 1); assert.equal(pub.kontrakter.kjop.find(k => k[1] === 'Oslo kommune')[0], '958935420');
   assert.equal(pub.moter.direkte, true); assert.deepEqual(pub.moter.moter[0], { d: '2026-12-21', u: 'https://www.regjeringen.no/no/aktuelt/x/id900/', hvem: 'Statsministeren', mot: ['Tverga', 'NHO'] });
   assert.ok(!JSON.stringify(pub.moter).includes('Hemmeligsen')); assert.ok(pub.moter.moter.length > 20, 'kopien er med');
   assert.deepEqual(pub.sokkel.selskaper.map(c => c.navn), ['Petoro AS', 'Equinor Energy AS']); assert.equal(pub.sokkel.felt[0].navn, 'Troll');
