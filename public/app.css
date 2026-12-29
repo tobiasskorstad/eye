@@ -564,7 +564,7 @@ button.kgt:hover span{text-decoration:underline;text-decoration-color:var(--hi);
 .rapt{list-style:none;margin:0;padding:0}.rapt li{display:grid;grid-template-columns:84px 1fr;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}.rapt time{color:var(--mute);font-variant-numeric:lining-nums}
 .rapl.kutt>li:nth-child(n+11){display:none}@media print{.rapl.kutt>li:nth-child(n+11){display:list-item}}
 .vk>.bh h2 a{font-size:20px;color:var(--ink);white-space:normal}
-#sjIn{width:100%;max-width:640px;padding:12px 14px;font:inherit;line-height:1.5;color:var(--ink);background:var(--paper);border:1px solid var(--line2);border-radius:var(--r);resize:vertical}
+.veif textarea,#sjIn{width:100%;max-width:640px;padding:12px 14px;font:inherit;line-height:1.5;color:var(--ink);background:var(--paper);border:1px solid var(--line2);border-radius:var(--r);resize:vertical}
 .sakl li{display:grid;gap:2px}.sakm li{display:flex;gap:16px;justify-content:space-between;align-items:baseline}.sakm li>span{min-width:0}.sakm li>span>.meta:last-child:not(:nth-child(2)),.sakm li>span>a+.meta+.meta,.sakm.tema .meta{display:block}.sakm li>span{overflow-wrap:anywhere}
 .flr{display:flex;flex-wrap:wrap;gap:8px}.flr button{min-height:44px;padding:0 14px;font:500 16px/1 var(--sans);color:var(--ink);background:none;border:1px solid var(--line2);border-radius:var(--r);cursor:pointer}.flr button:hover{border-color:var(--ink2)}.flr button[aria-pressed=true]{border-color:var(--hi);box-shadow:inset 0 0 0 1px var(--hi)}
 .flb{position:relative;height:10px;margin:16px 0 8px;background:var(--soft);border-radius:2px}.flb i{display:block;height:100%;width:0;background:var(--ink2);border-radius:2px;transition:width .2s}.flb.ok i{background:var(--hi)}.flb::after{content:"";position:absolute;left:50.3%;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
@@ -887,6 +887,28 @@ tr.fold,li.fold{display:none!important}.foldbar{display:flex;flex-wrap:wrap;alig
 @media (max-width:760px){.bdh{grid-template-columns:1fr;gap:18px}.bdh #biZ{margin-bottom:14px}.hl{gap:2px}.hll button b{width:84px}.hll .meta{margin-left:98px}.bya{width:100%}}
 @media print{.verden,.hl{display:none}}
 .meta.db{display:block}
+
+input[list]::-webkit-calendar-picker-indicator{display:none!important}
+/* ================= Pro: salgsside, funn, marked, pengespor og veien inn ================= */
+.prohero{padding:10px 0 6px}.prohero h1{font-size:clamp(38px,6.2vw,74px);line-height:1;letter-spacing:-.04em;margin:0 0 18px;max-width:none}
+.kfind.stor input{flex:1 1 320px;max-width:560px;min-height:56px;font-size:19px;padding:0 18px}.kfind.stor .btn{min-height:56px;padding:0 24px;font-size:17px}
+.prou{list-style:none;margin:20px 0 0;padding:0;max-width:820px;border-top:1px solid var(--line2)}.prou a{display:grid;gap:3px;padding:15px 34px 15px 0;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;position:relative}.prou b{font-size:19px;letter-spacing:-.01em}.prou span{color:var(--ink2)}
+.prou a::after{content:"";position:absolute;right:6px;top:50%;width:9px;height:9px;border:solid var(--mute);border-width:2px 2px 0 0;transform:translateY(-50%) rotate(45deg)}.prou a:hover b{text-decoration:underline;text-decoration-color:var(--hi);text-underline-offset:4px}
+.funn{list-style:none;margin:0;padding:0;max-width:940px}.funn li{padding:20px 0 16px;border-bottom:1px solid var(--line)}.funn li:first-child{padding-top:6px}.funn p{margin:0}.funn li>p:first-child{font-size:clamp(21px,2.6vw,29px);line-height:1.25;font-weight:640;letter-spacing:-.02em;text-wrap:pretty}.funn a{color:var(--ink);text-decoration:none}.funn a b{color:var(--hi);font-weight:inherit}.funn a:hover{text-decoration:underline;text-decoration-color:var(--hi);text-decoration-thickness:2px;text-underline-offset:5px}.funn .meta{margin-top:8px}.funn .linkbtn{font-size:inherit;color:inherit;margin-left:10px}
+.roller{display:grid;grid-template-columns:1fr 1fr;gap:36px 64px}.roller h3{font-size:21px;margin:0 0 4px;letter-spacing:-.015em}.roller p{margin:0 0 8px;color:var(--ink2)}.roller ul{list-style:none;margin:0;padding:0}.roller li{padding:10px 0;border-top:1px solid var(--line)}.roller li a{font-weight:620;color:var(--ink)}.roller .meta{display:block;margin-top:2px}
+.lest .lede{max-width:60ch}.lest .lede b{color:var(--ink);font-weight:680}
+.pris{display:grid;grid-template-columns:1fr 1.4fr;gap:36px 64px}.pris h3{margin:0 0 6px;font-size:21px}.pris .pp{border-top:3px solid var(--hi);padding-top:16px;margin-top:-19px}
+.brl{list-style:none;margin:0;padding:0;columns:3 240px;column-gap:40px}.brl li{break-inside:avoid;padding:7px 0}.brl a{color:var(--ink)}
+.slipp time{white-space:normal}.fr.slipp>li{grid-template-columns:130px 1fr auto}.forr b{color:var(--ink);font-weight:620}
+.rap.bred{max-width:1000px}.rap .cols2 h2{margin-top:38px}
+.filt{gap:8px!important}.filt .ghost,.chips .ghost{width:auto}.filt .ghost[aria-pressed=true],.chips .ghost[aria-pressed=true]{border-color:var(--hi);background:var(--soft)}.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 18px}.chips .kd1{flex:1 1 100%;border:0;padding:4px 0 0}
+.ir li>span>b{font-size:18px}.tegn{display:block;margin:2px 0;color:var(--ink)}.ir .meta{display:block}
+.spor{list-style:none;margin:10px 0 0;padding:0;counter-reset:sp}.spor>li{counter-increment:sp;position:relative;padding:0 0 30px 52px}.spor>li::before{content:counter(sp);position:absolute;left:0;top:0;width:32px;height:32px;display:grid;place-items:center;border:1px solid var(--line2);border-radius:var(--r);font-weight:680;background:var(--bg);z-index:1}.spor>li:not(:last-child)::after{content:"";position:absolute;left:16px;top:32px;bottom:0;width:1px;background:var(--line2)}
+.spor>li>h2{margin:2px 0 8px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 20px}.spor h2 span{color:var(--hi)}.spor>li>p{margin:0 0 6px}
+.stolp{list-style:none;margin:0 0 8px;padding:0}.stolp li{display:grid;grid-template-columns:minmax(0,1fr) minmax(80px,34%) 6em;gap:14px;align-items:center;padding:6px 0}.stolp i{display:block;height:10px;width:var(--w);min-width:2px;border-radius:2px;background:var(--bar)}.stolp li:first-child i{background:var(--hi)}.stolp b{text-align:right;font-weight:620}
+.veif{display:grid;gap:8px;max-width:640px;margin:22px 0 10px}.veif label{font-weight:640;margin-top:8px}.veif .chk{font-weight:400;margin-top:2px}.veif input[type=search],.veif textarea{width:100%}
+.kjede{list-style:none;margin:0 0 10px;padding:0}.kjede li{position:relative;padding:8px 0 8px 26px;line-height:1.45}.kjede li::before{content:"";position:absolute;left:4px;top:17px;width:8px;height:8px;border-radius:50%;background:var(--hi)}.kjede li:not(:last-child)::after{content:"";position:absolute;left:7.5px;top:25px;bottom:-17px;width:1px;background:var(--line2)}
+@media (max-width:760px){.roller,.pris{grid-template-columns:1fr;gap:30px}.pris .pp{margin-top:0}.kfind.stor .btn{width:100%;justify-content:center;text-align:center}.fr.slipp>li{grid-template-columns:1fr auto}.stolp li{grid-template-columns:1fr auto;gap:4px 12px}.stolp i{grid-column:1/-1;grid-row:2}.spor>li{padding-left:42px}.spor>li::before{width:28px;height:28px}.spor>li:not(:last-child)::after{left:14px;top:28px}.brl{columns:1}}
 
 /* ================= 13 små skjermer ================= */
 @media (max-width:720px){
