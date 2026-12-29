@@ -2104,8 +2104,9 @@ const parseBelop = s => { const m = /([\d\s\u00a0]+(?:,\d+)?)\s*(mrd|mill)?/i.ex
 const kSentHtmlLenke = e => kSentence(e, x => `<a href="${nodeHref(x)}">${esc(x.navn)}</a>`, true);
 
 /* ---------- Pro: veien inn. Hvem du kjenner som er nærmest den du vil nå ---------- */
-/** Koblinger som ikke betyr at noen kjenner noen: små aksjeposter, aksjehandler og shortposisjoner. */
-const LOST = e => (e.k === 'eide' && e.w < 3) || ['aksje', 'short', 'dommer', 'ftf', 'oppgitt'].includes(e.k);
+/** Koblinger som ikke betyr at noen har møtt noen, og som derfor aldri er en vei inn: små aksjeposter, handler, shortposisjoner,
+    støtte fra samme etat, tillatelser og bistand. En kontrakt teller bare når den er med den du vil nå, for to leverandører kjenner ikke hverandre. */
+const LOST = (e, til) => (e.k === 'eide' && e.w < 3) || ['aksje', 'short', 'dommer', 'ftf', 'oppgitt', 'tilsk', 'stotte', 'bistand', 'bigiv', 'havbruk', 'olje'].includes(e.k) || (e.k === 'kontrakt' && e.a.key !== til && e.b.key !== til);
 /** Avstanden fra ett navn til alle andre, med samme vekter som kPath: store knutepunkter og parti/komité koster mer. */
 function kNaer(g, til, maks = 14) {
   const dist = new Map([[til, 0]]), neste = new Map(), done = new Set(), Q = [[0, til]];
@@ -2114,7 +2115,7 @@ function kNaer(g, til, maks = 14) {
     const [d, k] = top; if (done.has(k)) continue; done.add(k); if (d > maks) break; const her = g.nodes.get(k); if (k !== til && (her.t === 'kom' || her.t === 'domst')) continue;
     // Å gå gjennom et stort knutepunkt koster. Prisen legges på når vi går videre fra det, så endepunktet selv er gratis
     const pris = k === til ? 0 : Math.log2(1 + her.deg) * 0.4;
-    for (const e of g.adj.get(k) || []) { const m = e.a.key === k ? e.b : e.a; if (done.has(m.key)) continue; const nd = d + 1 + pris + (LOST(e) ? 3 : 0) + (KWEAK.has(e.k) ? 2 : 0) + (KSTRUCT.has(e.k) ? 0.3 : 0); if (nd < (dist.get(m.key) ?? Infinity)) { dist.set(m.key, nd); neste.set(m.key, [k, e]); let i = Q.length; const x = [nd, m.key]; while (i) { const u = (i - 1) >> 1; if (Q[u][0] <= nd) break; Q[i] = Q[u]; i = u; } Q[i] = x; } }
+    for (const e of g.adj.get(k) || []) { if (LOST(e, til)) continue; const m = e.a.key === k ? e.b : e.a; if (done.has(m.key)) continue; const nd = d + 1 + pris + (KWEAK.has(e.k) ? 2 : 0) + (KSTRUCT.has(e.k) ? 0.3 : 0); if (nd < (dist.get(m.key) ?? Infinity)) { dist.set(m.key, nd); neste.set(m.key, [k, e]); let i = Q.length; const x = [nd, m.key]; while (i) { const u = (i - 1) >> 1; if (Q[u][0] <= nd) break; Q[i] = Q[u]; i = u; } Q[i] = x; } }
   }
   return { dist, vei: fra => { const es = []; let k = fra; while (k !== til) { const p = neste.get(k); if (!p) return null; es.push(p[1]); k = p[0]; } return es; } };
 }
@@ -2130,10 +2131,10 @@ async function veienView(key) {
 }
 function veiRun(g, n, tekst) {
   const O = $('veiO'), L = checkList(g, tekst), F = L.filter(r => r.s === 'sikker' && r.hits[0] !== n), K = kNaer(g, n.key), T = [...new Map(F.map(r => [r.hits[0].key, r.hits[0]])).values()].map(x => ({ x, d: K.dist.get(x.key), es: K.vei(x.key) })).filter(r => r.es?.length).sort((a, b) => a.es.length - b.es.length || a.d - b.d).slice(0, 12);
-  const nær = [...K.dist].filter(([k]) => k !== n.key).map(([k, d]) => ({ x: g.nodes.get(k), d })).filter(r => KPERS(r.x.t) && r.d < 5).sort((a, b) => a.d - b.d).slice(0, 10).map(r => ({ ...r, es: K.vei(r.x.key) })).filter(r => r.es);
+  const nær = [...K.dist].filter(([k]) => k !== n.key).map(([k, d]) => ({ x: g.nodes.get(k), d })).filter(r => KPERS(r.x.t) && r.d < 5).sort((a, b) => a.d - b.d).slice(0, 10).map(r => ({ ...r, es: K.vei(r.x.key) })).filter(r => r.es).filter((r, i, A) => A.findIndex(y => nameKey(y.x.navn) === nameKey(r.x.navn)) === i); // samme person kan stå i to registre
   const kjede = es => `<ol class="kjede">${es.map(e => `<li>${kSentHtmlLenke(e)}</li>`).join('')}</ol>`, ledd = r => r.es.length === 1 ? 'Direkte koblet' : `${nf(r.es.length)} ledd unna`;
   VEI = { n, T };
-  O.innerHTML = `${tekst.trim() ? T.length ? `<section class="block"><div class="bh"><h2>${esc(T[0].x.navn)} er veien inn</h2></div>${kjede(T[0].es)}</section>${T.length > 1 ? `<section class="block"><div class="bh"><h2>Andre du kan spørre</h2></div>${T.slice(1).map(r => `<details class="kd1"><summary>${esc(r.x.navn)} <span class="meta">${ledd(r).toLowerCase()}</span></summary>${kjede(r.es)}</details>`).join('')}</section>` : ''}` : `<section class="block"><p>${F.length ? `Ingen av de ${nf(F.length)} vi kjenner igjen, er nær ${esc(n.navn)}.` : 'Ingen av navnene står i registrene våre. Prøv med hele navn, eller med selskaper og organisasjoner du kjenner.'}</p></section>` : ''}
+  O.innerHTML = `${tekst.trim() ? T.length ? `<section class="block"><div class="bh"><h2>${esc(T[0].x.navn)} ${T[0].es.length <= 3 ? 'er veien inn' : `er nærmest, men ${nf(T[0].es.length)} ledd unna`}</h2></div>${kjede(T[0].es)}</section>${T.length > 1 ? `<section class="block"><div class="bh"><h2>Andre du kan spørre</h2></div>${T.slice(1).map(r => `<details class="kd1"><summary>${esc(r.x.navn)} <span class="meta">${ledd(r).toLowerCase()}</span></summary>${kjede(r.es)}</details>`).join('')}</section>` : ''}` : `<section class="block"><p>${F.length ? `Ingen av de ${nf(F.length)} vi kjenner igjen, er nær ${esc(n.navn)}.` : 'Ingen av navnene står i registrene våre. Prøv med hele navn, eller med selskaper og organisasjoner du kjenner.'}</p></section>` : ''}
   ${nær.length ? `<section class="block"><div class="bh"><h2>De som er nærmest</h2></div><p>Personene med de sterkeste koblingene til ${esc(n.navn)}. Kjenner du en av dem?</p>${nær.map(r => `<details class="kd1"><summary>${esc(r.x.navn)} <span class="meta">${esc(r.x.rolle || KT[r.x.t][3])}, ${ledd(r).toLowerCase()}</span></summary>${kjede(r.es)}</details>`).join('')}</section>` : ''}
   ${tekst.trim() ? `<p class="meta">${nf(F.length)} av ${nf(L.length)} navn sto i registrene. En kobling betyr ikke at de kjenner hverandre, bare at de møtes i et offentlig register. Personer med samme navn kan bli forvekslet, så sjekk før du ringer.</p>` : ''}`;
 }
@@ -2263,7 +2264,11 @@ async function pro2Click(e) {
   else if ((x = on('[data-prosok]'))) { $('proQ').value = x.dataset.prosok; proSok(x.dataset.prosok); }
   else if (on('[data-dagsett]')) dagSett();
   else if ((x = on('[data-sakfo2]'))) { await temaToggle(x.dataset.sakfo2); idagView(); }
-  else if (on('[data-veieks]')) { const g = await proGraph(), s = strongest(g, 6), gr = s[0] ? kGroups(g, s[0]).filter(k => k.side === 'l').flatMap(k => k.rows.slice(0, 2).map(r => r[0].navn)) : []; $('veiT').value ||= govs[1]?.navn || govs[0]?.navn || ''; $('veiN').value = [...new Set([...gr.slice(0, 4), ...s.slice(1, 5).map(n => n.navn)])].join('\n'); $('veiF').requestSubmit(); }
+  else if (on('[data-veieks]')) {
+    // Eksempelet skal vise noe: velg statsråden som er nærmest en av næringslivslederne i listen
+    const g = await proGraph(), folk = [...g.nodes.values()].filter(n => n.t === 'ins' || n.t === 'rik').sort((a, b) => b.deg - a.deg).slice(0, 40), mulig = govs.map(m => kFind(m.navn)).filter(Boolean).slice(0, 10).map(m => { const K = kNaer(g, m.key), N = folk.filter(x => x !== m).map(x => ({ x, es: K.vei(x.key) })).filter(r => r.es?.length).sort((a, b) => a.es.length - b.es.length); return { m, N }; }).filter(o => o.N.length).sort((a, b) => a.N[0].es.length - b.N[0].es.length || b.N.length - a.N.length)[0];
+    if (mulig) { $('veiT').value ||= mulig.m.navn; $('veiN').value = [...new Set([...mulig.N.slice(0, 5).map(r => r.x.navn), ...folk.slice(0, 3).map(x => x.navn)])].sort((a, b) => a.localeCompare(b, 'nb')).join('\n'); $('veiF').requestSubmit(); }
+  }
   else if (on('[data-anbfo],[data-anbics],[data-anbcsv]')) anbClick(e);
 }
 async function pro2Submit(e) {

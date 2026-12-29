@@ -67,7 +67,7 @@ export function kontroller(pub, forrige, naa = Date.now()) {
   for (const [del, verdi] of Object.entries(pub)) {
     if (del === 'warnings') continue;
     let n = 0, felt = '';
-    const gaa = (o, sti) => { if (typeof o === 'string') { if (RART.test(o)) { n++; felt ||= sti; } } else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) gaa(v, Array.isArray(o) ? sti : /^[a-z]{1,14}$/i.test(k) ? `${sti}.${k}` : sti); };
+    const gaa = (o, sti) => { if (typeof o === 'string') { if (RART.test(o)) { n++; felt ||= `${sti}, «${o.match(RART)[0]}»`; } } else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) gaa(v, Array.isArray(o) ? sti : /^[a-z]{1,14}$/i.test(k) ? `${sti}.${k}` : sti); };
     gaa(verdi, del);
     if (n) ut.push(`Tekst: ${n} felt i «${del}» har rester av kode eller feil tegn (først i ${felt})`);
   }
