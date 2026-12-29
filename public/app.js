@@ -1062,6 +1062,8 @@ function kaFit() {
   const x0 = q(X, .015), x1 = q(X, .985), y0 = q(Y, .015), y1 = q(Y, .985);
   KA.k = KA.k0 = Math.min(c.clientWidth / (x1 - x0 + 160), c.clientHeight / (y1 - y0 + 120), 1.6); KA.x = c.clientWidth / 2 - (x0 + x1) / 2 * KA.k; KA.y = c.clientHeight / 2 - (y0 + y1) / 2 * KA.k;
 }
+/** Navnet i kartet: uten AS, og med forkortelsen når det offisielle navnet er langt («Norad»). */
+function kaNavn(n) { n = n.replace(/ (ASA|AS)$/, ''); return n.length > 40 && /\(([\p{L}-]{3,12})\)$/u.exec(n)?.[1] || cut(n, 40).replace(/ og …$/, ' …'); }
 function kaDraw() {
   const c = $('kaC'); if (!c) return; const W = c.clientWidth, H = c.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
   if (!W) return; if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
@@ -1081,7 +1083,7 @@ function kaDraw() {
   const inn = k / (KA.k0 || k), maks = sel ? 420 : Math.min(420, Math.round(W * H / 15000 * Math.max(1, inn) ** 1.6));
   const L = sel ? [...vis.filter(p => p.n.key === sel), ...vis.filter(p => near.has(p.n.key) && p.n.key !== sel)] : inn < 2 ? vis.filter(p => !p.oy) : vis;
   x.textBaseline = 'middle'; x.lineJoin = 'round'; x.globalAlpha = 1;
-  for (const p of L) { if (n >= maks) break; const r = Math.max(1.3, p.r * Math.pow(k, .8)), me = p.n.key === sel, fs = me ? 16 : Math.max(11.5, Math.min(17, 9 + r * .55)), t = p.n.t === 'parti' ? short(p.n.parti) : cut(p.n.navn.replace(/ (ASA|AS)$/, ''), 30), w = t.length * fs * .53 + 4, hø = sx(p) + r + 4, vs = hø + w > W, X = vs ? sx(p) - r - 4 - w : hø, Y = sy(p); // ved høyre kant står navnet til venstre
+  for (const p of L) { if (n >= maks) break; const r = Math.max(1.3, p.r * Math.pow(k, .8)), me = p.n.key === sel, fs = me ? 16 : Math.max(11.5, Math.min(17, 9 + r * .55)), t = p.n.t === 'parti' ? short(p.n.parti) : kaNavn(p.n.navn), w = t.length * fs * .53 + 4, hø = sx(p) + r + 4, vs = hø + w > W, X = vs ? sx(p) - r - 4 - w : hø, Y = sy(p); // ved høyre kant står navnet til venstre
     const a0 = Math.floor((vs ? X : X - r - 4) / cw), a1 = Math.floor((X + w + (vs ? r + 4 : 0)) / cw), b0 = Math.floor((Y - fs * .55) / ch), b1 = Math.floor((Y + fs * .55) / ch); if (a0 < 0 || b0 < 0 || (a1 >= gw && !vs) || b1 >= gh) continue;
     let free = true; if (!me) for (let b = b0; b <= b1 && free; b++) for (let a = a0; a <= Math.min(gw - 1, a1); a++) if (occ[b * gw + a]) { free = false; break; } if (!free) continue;
     for (let b = b0; b <= b1; b++) occ.fill(1, b * gw + a0, b * gw + Math.min(gw - 1, a1) + 1);
@@ -4178,7 +4180,7 @@ function fundMain(F) {
   const partial = verdi && verdi[0] >= yrNow;
   const best = [...aarlig].sort((a, b) => b[1] - a[1])[0], worst = [...aarlig].sort((a, b) => a[1] - b[1])[0];
   const til = last(H.tilforsel), avk = last(H.avkastning), kr = last(H.krone);
-  const C = ['var(--hi)', '#1f2a37', '#8a96a3', '#c9d1d9'];
+  const C = ['var(--hi)', '#66788c', '#a9b4c0', '#e1e5ea'];
   const top = (B?.aksjer || []).slice(0, 10);
   $('v-fund').innerHTML = `<h1>Oljefondet${term('oljefondet')}</h1><p class="lede">Statens pensjonsfond utland er Norges sparekonto for inntektene fra olje og gass. Pengene er investert i utlandet, og politikerne skal over tid bare bruke avkastningen.</p>
   <div class="kpis"><div><b>${verdi ? nf(verdi[1]) + ' mrd. kr' : '–'}</b><span>markedsverdi${partial ? ' ved siste kvartal' : ''}</span></div><div><b>${snitt ? fmtNum(snitt[1], 2) + ' %' : '–'}</b><span>årlig avkastning i snitt siden 1998</span></div><div><b>${B ? nf(B.antall.aksjer) : '–'}</b><span>selskaper fondet eier aksjer i</span></div><div><b>${B ? nf(B.land.length) : '–'}</b><span>land</span></div></div>
