@@ -8,6 +8,7 @@ import { getJson, allowHosts } from './http.js';
 import { erSelskap, pent } from './stotte.js';
 import { decode } from './news.js';
 import { FORNAVN } from './paavirkning.js';
+import { getEnhet } from './brreg.js';
 
 allowHosts([config.tedUrl]);
 const DAY = 864e5, VERSJON = 3, FRA = '20240101', TYPER = 'can-standard can-social can-desg can-tran';
@@ -105,13 +106,23 @@ export function summer(rader, kjent = new Map()) {
   return { n: R.length, fra: R.at(-1)?.[1] || '', lev: LI.map(ut), kjop: KI.map(ut), rader: R };
 }
 
+const ENGELSK = /\b(the|norwegian|norway|municipality|county|university|college|hospital|authority|agency|services?|directorate|administration|police|trust|health|railway|council|department|office|institute|national|museum of)\b/i;
+/** TED viser mange norske oppdragsgivere med engelsk navn. Navnet hentes fra Enhetsregisteret på organisasjonsnummeret, og huskes. Endrer radene (k = navn, kn = org.nr.). */
+export async function norskeNavn(R, { log = () => {}, maks = 400 } = {}) {
+  const file = path.join(config.dataDir, 'kjoper-navn.json'); let c = {}; try { c = JSON.parse(await fs.readFile(file, 'utf8')); } catch { }
+  const mangler = [...new Set(R.filter(r => r.kn && ENGELSK.test(r.k) && !(r.kn in c)).map(r => r.kn))].slice(0, maks); let nye = 0;
+  for (const nr of mangler) { try { const e = await getEnhet(nr); c[nr] = e?.navn ? pentNavn(rydd(e.navn)) : ''; nye++; } catch { } }
+  if (nye) { await fs.mkdir(config.dataDir, { recursive: true }); await fs.writeFile(file, JSON.stringify(c)); }
+  let n = 0; for (const r of R) if (r.kn && c[r.kn] && ENGELSK.test(r.k)) { r.k = c[r.kn]; n++; }
+  if (R.length) log('norske navn på oppdragsgivere:', n, 'rader,', nye, 'nye oppslag'); return R;
+}
 /** Det src/anbud.js trenger for hver kontrakt. */
 const tidAv = R => Object.fromEntries(R.map(r => [r.id, { d: r.d, c: r.c, p: r.p, s: r.s, e: r.e, m: r.m, fo: r.fo, kd: r.kd, nt: r.nt }]));
 /** Første gang leses alt siden 2024, siden bare det som er nytt eller endret de siste 45 dagene. */
 export async function fetchKontrakter({ kjent = new Map(), log = () => {} } = {}) {
   const file = path.join(config.dataDir, 'kontrakter-cache.json');
   let c = null; try { c = JSON.parse(await fs.readFile(file, 'utf8')); } catch { } if (c?.v !== VERSJON) c = null;
-  if (c && Date.now() - c.t < 12 * 36e5) return { hentet: new Date(c.t).toISOString(), ...summer(Object.values(c.r), kjent), tid: tidAv(Object.values(c.r)) };
+  if (c && Date.now() - c.t < 12 * 36e5) return { hentet: new Date(c.t).toISOString(), ...summer(await norskeNavn(Object.values(c.r), { log }), kjent), tid: tidAv(Object.values(c.r)) };
   const fra = c?.full ? new Date(Date.now() - 45 * DAY).toISOString().slice(0, 10).replace(/-/g, '') : FRA, r = { ...(c?.r || {}) }; let tok = null, lest = 0, tot = 0, ferdig = false, felt = [...FELT, ...KONTROLL, ...TID, ...TILBUD];
   try {
     for (let i = 0; i < 120; i++) {
@@ -124,5 +135,5 @@ export async function fetchKontrakter({ kjent = new Map(), log = () => {} } = {}
     if (!Object.keys(r).length) throw new Error('ingen kunngjøringer lest');
   } catch (e) { if (!Object.keys(r).length) throw e; log('TED stoppet:', e.message); }
   await fs.mkdir(config.dataDir, { recursive: true }); await fs.writeFile(file, JSON.stringify({ v: VERSJON, t: Date.now(), full: c?.full || ferdig, r }));
-  const S = summer(Object.values(r), kjent); log('kontrakter', S.n, 'kunngjøringer,', S.lev.length, 'leverandører, leste', lest, 'av', tot + ',', S.rader.filter(x => x[8]).length, 'usikre beløp'); return { hentet: new Date().toISOString(), ...S, tid: tidAv(Object.values(r)) };
+  const S = summer(await norskeNavn(Object.values(r), { log }), kjent); log('kontrakter', S.n, 'kunngjøringer,', S.lev.length, 'leverandører, leste', lest, 'av', tot + ',', S.rader.filter(x => x[8]).length, 'usikre beløp'); return { hentet: new Date().toISOString(), ...S, tid: tidAv(Object.values(r)) };
 }

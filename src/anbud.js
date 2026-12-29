@@ -5,7 +5,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { config } from './config.js';
 import { getJson } from './http.js';
-import { sprak, orgnr, rydd, kjoperNavn, tidFelt, datoen, TID } from './kontrakter.js';
+import { sprak, orgnr, rydd, kjoperNavn, tidFelt, datoen, TID, norskeNavn } from './kontrakter.js';
 import { lagKalender } from './paavirkning.js';
 
 const DAY = 864e5, VERSJON = 1, FRA = '20231001', TYPER = 'cn-standard cn-social cn-desg';
@@ -63,10 +63,10 @@ export async function fetchAnbud({ tid, log = () => {} }) {
     } catch (e) { if (!Object.keys(r).length) throw e; log('TED (anbud) stoppet:', e.message); }
     await fs.mkdir(config.dataDir, { recursive: true }); await fs.writeFile(file, JSON.stringify({ v: VERSJON, t: Date.now(), full: c?.full || ferdig, r }));
   }
-  const S = samleAnbud(Object.values(r), tid), n = Object.keys(tid).length, ar = new Date(Date.now() + 365 * DAY).toISOString().slice(0, 10), nu = new Date().toISOString().slice(0, 10);
+  const S = samleAnbud(Object.values(r), tid); await norskeNavn(S.aapne, { log }); const n = Object.keys(tid).length, ar = new Date(Date.now() + 365 * DAY).toISOString().slice(0, 10), nu = new Date().toISOString().slice(0, 10);
   log('anbud', Object.keys(r).length, 'konkurranser, leste', lest, 'av', tot + ',', S.aapne.length, 'åpne,', n - S.uten, 'av', n, 'kontrakter har sluttdato,', Object.values(S.slutt).filter(x => x[0] >= nu && x[0] <= ar).length, 'går ut innen ett år,', Object.keys(S.cpv).length, 'har varekode,', Object.keys(S.bud).length, 'har antall tilbud');
-  const { bransjer, grupper } = JSON.parse(await fs.readFile(path.join(config.contentDir, 'bransjer.json'), 'utf8'));
-  return { hentet: new Date().toISOString(), ...S, bransjer, grupper };
+  const { bransjer, grupper, engelsk } = JSON.parse(await fs.readFile(path.join(config.contentDir, 'bransjer.json'), 'utf8'));
+  return { hentet: new Date().toISOString(), ...S, bransjer, grupper, engelsk };
 }
 
 const slug = s => String(s).toLowerCase().replace(/æ/g, 'ae').replace(/ø/g, 'o').replace(/å/g, 'a').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
