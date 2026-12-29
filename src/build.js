@@ -413,6 +413,7 @@ export async function buildData() {
   pub.endringer = merge(previous?.endringer, diff(previous, pub));
   await writeJsonAtomic(files.internal(), internal);
   await writeJsonAtomic(files.public(), pub);
+  for (const w of warnings.filter(w => /feilet/.test(w))) log('ADVARSEL', w);
   log(`ferdig på ${pub.byggetid}s`, warnings.length ? `(${warnings.length} advarsler)` : '');
   return pub;
 }

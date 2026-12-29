@@ -8,7 +8,7 @@ import { getJson } from './http.js';
 import { sprak, orgnr, rydd, kjoperNavn, tidFelt, datoen, TID } from './kontrakter.js';
 import { lagKalender } from './paavirkning.js';
 
-const DAY = 864e5, VERSJON = 1, FRA = '20231001', TYPER = 'cn-standard cn-social cn-desg cn-tran';
+const DAY = 864e5, VERSJON = 1, FRA = '20231001', TYPER = 'cn-standard cn-social cn-desg';
 const FELT = ['publication-number', 'publication-date', 'title-proc', 'buyer-name', 'buyer-identifier', 'deadline-receipt-tender-date-lot', 'framework-agreement-lot', 'estimated-value-proc', 'estimated-value-cur-proc'];
 const EKSTRA = ['document-url-lot', 'framework-maximum-value-lot', 'framework-maximum-value-cur-lot', 'estimated-value-lot', 'estimated-value-cur-lot', 'deadline-receipt-request'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
