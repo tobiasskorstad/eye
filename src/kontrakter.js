@@ -111,7 +111,7 @@ export function summer(rader, kjent = new Map()) {
 const ENGELSK = /\b(the|norwegian|norway|municipality|county|university|college|hospital|authority|agency|services?|directorate|administration|police|trust|health|railway|council|department|office|institute|national|museum of)\b/i;
 /** TED viser mange norske oppdragsgivere med engelsk navn. Navnet hentes fra Enhetsregisteret på organisasjonsnummeret, og huskes. Endrer radene (k = navn, kn = org.nr.). */
 export async function norskeNavn(R, { log = () => {}, maks = 400 } = {}) {
-  const file = path.join(config.dataDir, 'kjoper-navn.json'); let c = {}; try { c = JSON.parse(await fs.readFile(file, 'utf8')); } catch { }
+  const file = path.join(config.dataDir, 'kjopernavn-cache.json'); let c = {}; try { c = JSON.parse(await fs.readFile(file, 'utf8')); } catch { }
   const mangler = [...new Set(R.filter(r => r.kn && ENGELSK.test(r.k) && !(r.kn in c)).map(r => r.kn))].slice(0, maks); let nye = 0;
   for (const nr of mangler) { try { const e = await getEnhet(nr); c[nr] = e?.navn ? pentNavn(rydd(e.navn)) : ''; nye++; } catch { } }
   if (nye) { await fs.mkdir(config.dataDir, { recursive: true }); await fs.writeFile(file, JSON.stringify(c)); }

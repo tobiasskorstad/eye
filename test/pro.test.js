@@ -82,4 +82,7 @@ test('pengespor: bare eiere med minst fem prosent får bidragene sine vist, og b
 test('veien inn: går gjennom styrer framfor en liten aksjepost', () => {
   const m = N('p-m', 'pol', 'Mål'), k = N('i-k', 'ins', 'Kontakt'), x = N('c-x', 'sel', 'X AS', { deg: 2 }), y = N('c-y', 'sel', 'Y ASA', { deg: 2 }), L = [{ a: m, b: y, k: 'eide', w: 1 }, { a: k, b: y, k: 'leder', w: 2 }, { a: m, b: x, k: 'rolle', w: 2 }, { a: k, b: x, k: 'leder', w: 2 }], G3 = { nodes: new Map([m, k, x, y].map(n => [n.key, n])), adj: new Map([m, k, x, y].map(n => [n.key, L.filter(e => e.a === n || e.b === n)])) };
   assert.deepEqual(P2.kNaer(G3, 'p-m').vei('i-k').map(e => e.k), ['leder', 'rolle']); assert.equal(P2.kNaer(G3, 'p-m').vei('finnes-ikke'), null);
+  // Ekte tilfelle: Mowi og Vestre har begge fått støtte fra Enova. Det gjør ikke Mowi til en vei inn til eieren av Vestre
+  const mo = N('c-m', 'sel', 'Mowi ASA', { deg: 2 }), en = N('d-e', 'stat', 'Enova SF', { deg: 9 }), ve = N('c-v', 'sel', 'Vestre AS', { deg: 2 }), M = [{ a: en, b: mo, k: 'tilsk', w: 1 }, { a: en, b: ve, k: 'tilsk', w: 1 }, { a: m, b: ve, k: 'eide', w: 4 }, { a: en, b: mo, k: 'kontrakt', w: 1 }, { a: en, b: ve, k: 'kontrakt', w: 1 }], G4 = { nodes: new Map([mo, en, ve, m].map(n => [n.key, n])), adj: new Map([mo, en, ve, m].map(n => [n.key, M.filter(e => e.a === n || e.b === n)])) };
+  assert.equal(P2.kNaer(G4, 'p-m').vei('c-m'), null); assert.equal(P2.kNaer(G4, 'd-e').vei('c-m').length, 1, 'en leverandør er en vei inn til kjøperen selv');
 });
