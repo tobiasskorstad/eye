@@ -2162,7 +2162,7 @@ async function finnFunn() {
   if (SK?.sp) safe(() => { const o = paaVeiOpp(SK).find(o => !/budsjett|forlik/.test(o.w)); if (o) ta('tema', 'Politikk', [`«${o.w.charAt(0).toUpperCase() + o.w.slice(1)}» er på vei opp på Stortinget: `, pl(o.ny, 'spørsmål', 'spørsmål'), ` på 30 dager, mot ${o.gml < 3 ? 'nesten ingen' : `${nf(Math.round(o.gml / 3))} i måneden`} før.`], `#sak-${encodeURIComponent(o.w)}`, 'Stortinget'); });
   if (PA) safe(() => { const x = frister(PA, naaOslo()).find(x => x.type === 'innspill' || x.type === 'mote'); if (x) ta('frist', 'Politikk', [`Fristen for innspill om «${cut(x.h.t, 90)}» går ut `, omDager(x.d), `.${hAnt(x.h) ? ` ${nf(hAnt(x.h))} har gitt innspill.` : ''}`], `#innspill-${x.h.id}`, 'Stortinget'); });
   if (SK?.avv?.length) safe(() => { const S = SK.avv.filter(x => byId[x[0]] && x[2] >= dag(120)).length; if (S > 3) ta('avvik', 'Politikk', ['', `${nf(S)} ganger`, ' har en representant stemt mot sitt eget parti de siste fire månedene. Vi vet hvem, og i hvilke saker.'], '#puls', 'Stortinget'); });
-  safe(() => { const n = [...g.nodes.values()].filter(x => x.deg).length; ta('kart', 'Nettverk', ['Vi har koblet ', `${nf(n)} navn`, ` med ${nf(g.edges.length)} koblinger. Du kan finne veien mellom hvem som helst av dem.`], '#veien', 'Offentlige registre'); });
+  safe(() => { const n = [...g.nodes.values()].filter(x => x.deg).length; ta('kart', 'Nettverk', ['Vi har koblet ', `${nf(n)} navn`, ` med ${nf(g.edges.length)} koblinger. Se hvem du kjenner som er nærmest den du vil nå.`], '#veien', 'Offentlige registre'); });
   return F;
 }
 /** Lenke innad på siden, også når søkeordet i den er kodet (%C3%B8). Alt annet blir til Pro-forsiden. */
