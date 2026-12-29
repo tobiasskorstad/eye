@@ -1,0 +1,43 @@
+{
+ "name": "Maktkartet",
+ "short_name": "Maktkartet",
+ "description": "Makt og penger i Norge, rett fra offentlige registre.",
+ "lang": "nb",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#0e141c",
+ "theme_color": "#0e141c",
+ "icons": [
+  {
+   "src": "ikon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "ikon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "ikon-maske-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Kartet",
+   "url": "./#kart"
+  },
+  {
+   "name": "Siste hendelser",
+   "url": "./#nytt"
+  },
+  {
+   "name": "Vaktlisten",
+   "url": "./#vakt"
+  }
+ ]
+}

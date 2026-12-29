@@ -3,7 +3,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { buildStatic } from './seo.js';
+import { buildStatic, topp, bunn } from './seo.js';
 import { buildExports } from './eksport.js';
 import { frister, lagIcs } from '../src/paavirkning.js';
 import { delt } from '../src/stotte.js';
@@ -44,13 +44,12 @@ await fs.writeFile(path.join(out, jsName), js);
 // Nettstedets faste adresse (til kanoniske lenker, sitemap og deling). Settes til eget domene senere.
 const SITE = (process.env.SITE_URL || 'https://tobiasskorstad.github.io/eye').replace(/\/$/, '');
 if (!/^https:\/\/[\w.-]+(\/[\w.-]+)*$/.test(SITE)) throw new Error('SITE_URL har feil format');
-await fs.writeFile(path.join(out, 'index.html'), html.replace('href="app.css"', `href="${cssName}"`).replace('src="app.js"', `src="${jsName}"`).replaceAll('%SITE%', SITE));
 const kontakt = JSON.parse(await fs.readFile(path.join(root, 'content/kontakt.json'), 'utf8').catch(() => '{}'));
 if (process.env.KONTAKT_EPOST) kontakt.epost = process.env.KONTAKT_EPOST.trim();
 if (kontakt.epost && !/^[^@\s<>"]+@[\w.-]+\.[a-z]{2,}$/i.test(kontakt.epost)) throw new Error('kontakt.epost har feil format');
 const favicon = html.match(/<link rel="icon" href="([^"]+)"/)?.[1] || '';
 await fs.copyFile(path.join(root, 'public/verden.json'), path.join(out, 'verden.json'));
-await fs.copyFile(path.join(root, 'public/og.png'), path.join(out, 'og.png')).catch(() => {});
+for (const f of ['og.png', 'app.webmanifest', 'ikon-180.png', 'ikon-192.png', 'ikon-512.png', 'ikon-maske-512.png']) await fs.copyFile(path.join(root, 'public', f), path.join(out, f)).catch(() => {});
 await fs.mkdir(path.join(out, 'fonts'), { recursive: true });
 for (const f of await fs.readdir(path.join(root, 'public/fonts')).catch(() => [])) if (/^[a-z0-9-]+\.woff2$/.test(f)) await fs.copyFile(path.join(root, 'public/fonts', f), path.join(out, 'fonts', f));
 // Én vanlig HTML-side per politiker, parti, selskap og dommer, så søkemotorer finner dem og lenker kan deles
@@ -100,7 +99,11 @@ await fs.writeFile(path.join(out, 'dommere.json'), JSON.stringify(dommere || { l
 await fs.writeFile(path.join(out, 'saker.json'), JSON.stringify(arkiv || { saker: [], sp: [], til: [] }));
 await fs.writeFile(path.join(out, 'radar.json'), JSON.stringify(radar || { saker: [] }));
 if (aksjonaer?.personer) await fs.writeFile(path.join(out, 'aksjonaer.json'), JSON.stringify(aksjonaer));
-await fs.writeFile(path.join(out, 'data.json'), JSON.stringify(lean));
+const dataTekst = JSON.stringify(lean);
+await fs.writeFile(path.join(out, 'data.json'), dataTekst);
+// Forsiden ber om dataene med én gang, med versjon i adressen: da slipper nettleseren å spørre på nytt når ingenting er endret
+const forhånd = `<link rel="preload" as="fetch" crossorigin href="data.json?v=${hash(dataTekst).replace(/[^\w]/g, '')}">\n<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/schibsted-grotesk-latin-wght-normal.woff2">\n`;
+await fs.writeFile(path.join(out, 'index.html'), html.replace('<link rel="stylesheet"', forhånd + '<link rel="stylesheet"').replace('href="app.css"', `href="${cssName}"`).replace('src="app.js"', `src="${jsName}"`).replaceAll('%SITE%', SITE));
 // Portretter lastet ned i bygget (data/img): publiseres sammen med siden, så de besøkende ikke kontakter tredjeparter.
 const imgDir = path.join(path.dirname(dataFile), 'img'), used = new Set(Object.values(data.profiler || {}).map(p => p.foto).filter(Boolean));
 await fs.mkdir(path.join(out, 'img'), { recursive: true });
@@ -112,7 +115,7 @@ await fs.writeFile(path.join(out, '.well-known/security.txt'), `Contact: ${konta
 // Cloudflare Pages: 404-side (ellers svarer alle ukjente adresser med forsiden) og sikkerhetshoder som ikke kan settes i HTML-en
 await fs.writeFile(path.join(out, '404.html'), `<!DOCTYPE html>
 <html lang="nb"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${CSP}"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Fant ikke siden | Maktkartet</title><link rel="stylesheet" href="${SITE}/${cssName}"></head>
-<body class="static"><main><h1>Vi fant ikke siden</h1><p class="lede">Adressen er feil, eller siden er flyttet.</p><p><a class="btn" href="${SITE}/">Til forsiden</a> <a href="${SITE}/alle/">Alle sider</a></p></main></body></html>\n`);
+<body class="static">${topp(SITE + '/')}<main id="main"><h1>Vi fant ikke siden</h1><p class="lede">Adressen er feil, eller siden er flyttet.</p><p><a class="btn" href="${SITE}/">Til forsiden</a> <a href="${SITE}/#sok">Søk</a> <a href="${SITE}/alle/">Alle sider</a></p></main>${bunn(SITE + '/')}</body></html>\n`);
 await fs.writeFile(path.join(out, '_headers'), `/*
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY

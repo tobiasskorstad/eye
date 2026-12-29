@@ -20,8 +20,13 @@ const cut = (s, n = 155) => { s = String(s || '').replace(/\s+/g, ' ').trim(); r
 const PARA = { 2: 'Styreverv mv.', 3: 'Selvstendig næring', 4: 'Lønnet stilling', 5: 'Tidligere arbeidsgiver', 6: 'Framtidig arbeidsgiver', 7: 'Økonomisk støtte', 8: 'Eiendom i næring', 9: 'Selskapsinteresser', '9a': 'Gjeld', 10: 'Utenlandsreiser', 11: 'Gaver', 15: 'Andre forhold' };
 const ORG = /\b(as|asa|ab|ltd|limited|plc|inc|llc|lp|sa|se|nv|ag|gmbh|fund|fond|fondet|bank|capital|management|partners|holding|holdings|invest|investments|securities|group|trust|asset|advisors|kapitalforvaltning)\b|(fond|fondet|banken|pensjon|forsikring|kasse|stiftelse)\b/i;
 
-const LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><g fill="currentColor"><circle cx="10.4" cy="24.5" r="1.8"/><circle cx="16.0" cy="18.9" r="1.8"/><circle cx="21.6" cy="24.5" r="1.8"/><circle cx="6.4" cy="24.5" r="1.8"/><circle cx="9.2" cy="17.7" r="1.8"/><circle cx="16.0" cy="14.9" r="1.8"/><circle cx="22.8" cy="17.7" r="1.8"/><circle cx="25.6" cy="24.5" r="1.8"/><circle cx="2.4" cy="24.5" r="1.8"/><circle cx="4.2" cy="17.7" r="1.8"/><circle cx="9.2" cy="12.7" r="1.8"/><circle cx="16.0" cy="10.9" r="1.8"/><circle cx="27.8" cy="17.7" r="1.8"/><circle cx="29.6" cy="24.5" r="1.8"/></g><circle cx="22.8" cy="12.7" r="2.6" fill="#f5d443"/></svg>';
+const LOGO = '<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><g fill="currentColor"><circle cx="10.4" cy="24.5" r="1.8"/><circle cx="16.0" cy="18.9" r="1.8"/><circle cx="21.6" cy="24.5" r="1.8"/><circle cx="6.4" cy="24.5" r="1.8"/><circle cx="9.2" cy="17.7" r="1.8"/><circle cx="16.0" cy="14.9" r="1.8"/><circle cx="22.8" cy="17.7" r="1.8"/><circle cx="25.6" cy="24.5" r="1.8"/><circle cx="2.4" cy="24.5" r="1.8"/><circle cx="4.2" cy="17.7" r="1.8"/><circle cx="9.2" cy="12.7" r="1.8"/><circle cx="16.0" cy="10.9" r="1.8"/><circle cx="27.8" cy="17.7" r="1.8"/><circle cx="29.6" cy="24.5" r="1.8"/></g><circle cx="22.8" cy="12.7" r="2.6" fill="#f5d443"/></svg>';
 const NAV = [['oversikt', 'Forsiden'], ['kart', 'Kartet'], ['folk', 'Folk med makt'], ['naeringsliv', 'Næringslivet'], ['statspenger', 'Statens penger'], ['forsta', 'Forstå politikken'], ['pro', 'Pro']];
+/** Topp og bunn på sidene uten JavaScript. pre er veien til forsiden, f.eks. «../../». */
+export const topp = pre => `<header class="top"><div class="bar"><a class="brand" href="${pre}">${LOGO}Maktkartet</a><a class="sopen" href="${pre}#sok">Søk i Maktkartet</a></div>
+<nav aria-label="Hovedmeny" id="mainnav">${NAV.map(([h, l]) => `<a href="${pre}#${h}">${l}</a>`).join('')}</nav></header>`;
+const FOT = [['Utforsk', [['#kart', 'Kartet'], ['#folk', 'Folk med makt'], ['#naeringsliv', 'Næringslivet'], ['#statspenger', 'Statens penger'], ['#forsta', 'Forstå politikken']]], ['Følg med', [['#nytt', 'Siste hendelser'], ['#vakt', 'Vaktlisten'], ['#frister', 'Frister på Stortinget'], ['feed.xml', 'RSS']]], ['Om Maktkartet', [['#om', 'Kilder og metode'], ['#ansvar', 'Ansvar og retting'], ['rettelser/', 'Rettelser'], ['#personvern', 'Personvern'], ['alle/', 'Alle sider']]]];
+export const bunn = pre => `<footer><div class="fwrap"><div><div class="fbrand">${LOGO}Maktkartet</div><p>Makt og penger i Norge, fra offentlige kilder.</p></div>${FOT.map(([t, L]) => `<nav aria-label="${t}" class="fcol"><h2>${t}</h2>${L.map(([h, l]) => `<a href="${pre}${h}">${l}</a>`).join('')}</nav>`).join('')}</div></footer>`;
 
 /** Lager alle de statiske sidene. Returnerer { lenker: { '#hash': 'sti/' }, urls: [...] } til sitemap og deling. */
 export async function buildStatic({ data, out, site, csp, cssName, favicon, kontakt, now = new Date() }) {
@@ -61,8 +66,7 @@ export async function buildStatic({ data, out, site, csp, cssName, favicon, kont
 ${ldAll.map(x => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, '\\u003c')}</script>`).join('\n')}
 </head>
 <body class="static">
-<header class="top"><div class="bar"><a class="brand" href="${pre}">${LOGO}Maktkartet</a><a class="sopen" href="${pre}#oversikt">Søk i Maktkartet</a></div>
-<nav aria-label="Hovedmeny" id="mainnav">${NAV.map(([h, l]) => `<a href="${pre}#${h}">${l}</a>`).join('')}</nav></header>
+${topp(pre)}
 <main id="main">
 <div class="crumbs" role="navigation" aria-label="Brødsmuler"><a href="${pre}">Maktkartet</a>${crumbs.map(([n, u]) => ` › <a href="${pre}${u.slice(site.length + 1)}">${esc(n)}</a>`).join('')}</div>
 <div class="shead">${foto?.foto ? `<figure><img src="${pre}${esc(foto.foto)}" alt="${esc(h1)}" width="120" height="150"><figcaption>Foto: ${esc(foto.fotoKilde || '')}</figcaption></figure>` : ''}<div>${kicker ? `<p class="kicker">${kicker}</p>` : ''}<h1>${esc(h1)}</h1></div></div>
@@ -70,7 +74,7 @@ ${body}
 <p class="cta"><a class="btn" href="${app}">Se hele siden i Maktkartet</a></p>
 <p class="meta">Alle opplysninger er hentet fra offentlige registre, sist ${date(data.hentet)}. Ser du noe som er feil? <a href="${esc(meld)}">Meld feil</a>${kontakt?.epost ? ` til ${esc(kontakt.epost)}` : ''}. Se også <a href="${pre}rettelser/">rettelser</a>.</p>
 </main>
-<footer><div class="fwrap"><div><b class="fbrand">Maktkartet</b><p>Makt og penger i Norge, fra offentlige kilder.</p></div><nav aria-label="Bunnmeny" class="flinks"><a href="${pre}#nytt">Siste hendelser</a><a href="${pre}feed.xml">RSS</a><a href="${pre}#om">Kilder og metode</a><a href="${pre}#personvern">Personvern</a><a href="${pre}rettelser/">Rettelser</a><a href="${pre}alle/">Alle sider</a></nav></div></footer>
+${bunn(pre)}
 </body>
 </html>
 `;
@@ -251,8 +255,8 @@ ${body}
 
   // Alle sider
   { const p = 'alle/'; used.add(p); pages.push({ p, build: p => layout({ p, title: 'Alle sider | Maktkartet', desc: 'Oversikt over alle politikere, partier, selskaper og dommere på Maktkartet.', h1: 'Alle sider',
-    body: [['stortinget', 'Stortinget'], ['regjeringen', 'Regjeringen'], ['partier', 'Partier'], ['aksjer', 'Børsselskaper'], ['selskap', 'Selskaper med politikere'], ['dommere', 'Dommere'], ['bistand', 'Bistand til land']].map(([d, t]) => block(t, `<p class="cols">${pages.filter(x => x.p.startsWith(d + '/') && x.p !== d + '/').map(x => link(p, x.p, x.label || x.p)).join(' · ')}</p>`)).join('')
-      + block('Temasider', ul(['stortinget', 'regjeringen', 'partier', 'aksjer', 'dommere', 'bistand', 'statsbudsjettet', 'oljefondet', 'staten', 'folketrygdfondet', 'svingdora', 'mediene', 'rettelser'].filter(d => used.has(d + '/')).map(d => li(link(p, d + '/', d[0].toUpperCase() + d.slice(1)))))) }) }); }
+    body: [['stortinget', 'Stortinget'], ['regjeringen', 'Regjeringen'], ['partier', 'Partier'], ['aksjer', 'Børsselskaper'], ['selskap', 'Selskaper med politikere'], ['dommere', 'Dommere'], ['bistand', 'Bistand til land']].map(([d, t]) => { const L = pages.filter(x => x.p.startsWith(d + '/') && x.p !== d + '/').map(x => [x.label || x.p, x.p]).sort((a, b) => a[0].localeCompare(b[0], 'nb')); return L.length ? `<details class="kd1 alle"><summary>${esc(t)} <span class="meta">${nf(L.length)}</span></summary><ul>${L.map(([n, u]) => `<li>${link(p, u, n)}</li>`).join('')}</ul></details>` : ''; }).join('')
+      + block('Temasidene', ul(['stortinget', 'regjeringen', 'partier', 'aksjer', 'dommere', 'bistand', 'statsbudsjettet', 'oljefondet', 'staten', 'folketrygdfondet', 'svingdora', 'mediene', 'rettelser'].filter(d => used.has(d + '/')).map(d => li(link(p, d + '/', d[0].toUpperCase() + d.slice(1)))))) }) }); }
 
   // Skriv alt
   for (const x of pages) { await fs.mkdir(path.join(out, x.p), { recursive: true }); await fs.writeFile(path.join(out, x.p, 'index.html'), x.build(x.p)); }

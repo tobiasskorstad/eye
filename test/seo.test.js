@@ -31,4 +31,7 @@ test('statiske sider: profiler, sitemap, store eiere, ingen innsidesider', async
   assert.match(sm, /<loc>https:\/\/eks\.no\/eye\/dommere\/kari-dommer-7\/<\/loc>/);
   assert.ok((await fs.readFile(path.join(out, 'rettelser/index.html'), 'utf8')).includes('Rettet noe'));
   assert.ok(!(await fs.readdir(out)).includes('person'), 'ingen sider for innsidere');
+  const alle = await fs.readFile(path.join(out, 'alle/index.html'), 'utf8');
+  assert.match(alle, /<summary>Stortinget <span class="meta">1<\/span><\/summary><ul><li><a href="\.\.\/stortinget\/ase-odegard\/">Åse Ødegård<\/a>/);
+  assert.match(rep, /href="\.\.\/\.\.\/#sok">Søk i Maktkartet/); assert.match(rep, /href="\.\.\/\.\.\/rettelser\/">Rettelser/);
 });

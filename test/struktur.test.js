@@ -22,3 +22,22 @@ test('struktur: menyen uten JavaScript og alle visninger finnes', () => {
   for (const t of OMR) assert.ok(html.includes(`<a href="#${t.id}">${t.navn}</a>`), t.id);
   for (const [v] of Object.values(HASHVIEW)) assert.ok(html.includes(`id="v-${v}"`), v);
 });
+test('struktur: lenkene i topp og bunn finnes, både i appen og på sidene uten JavaScript', async () => {
+  const { topp, bunn } = await import('../tools/seo.js');
+  const bunnApp = html.slice(html.indexOf('<footer>'));
+  for (const [hvor, t] of [['appen', bunnApp], ['statisk', topp('../') + bunn('../')]]) {
+    const L = [...t.matchAll(/href="(?:\.\.\/)*#([a-z]+)"/g)].map(m => m[1]); assert.ok(L.length > 8, hvor);
+    for (const h of L) assert.ok(h === 'sok' || HASHVIEW[h], `${hvor}: #${h}`);
+  }
+  assert.ok(app.includes("h === 'sok'"), 'søkeknappen på sidene uten JavaScript åpner søket');
+});
+test('struktur: menyen markerer bare lenker i temaene', () => {
+  // «Sist besøkt» ligger også i #mainnav, men har ikke noe tema rundt seg
+  assert.ok(!/querySelectorAll\('#mainnav a'\)/.test(app));
+});
+test('struktur: ikonene i app.webmanifest finnes og har riktig størrelse', () => {
+  const m = JSON.parse(fs.readFileSync(new URL('../public/app.webmanifest', import.meta.url), 'utf8')); assert.ok(m.icons.length >= 2);
+  const mål = f => { const b = fs.readFileSync(new URL('../public/' + f, import.meta.url)); assert.equal(b.toString('latin1', 1, 4), 'PNG', f); return `${b.readUInt32BE(16)}x${b.readUInt32BE(20)}`; };
+  for (const i of m.icons) assert.equal(mål(i.src), i.sizes, i.src);
+  assert.equal(mål('og.png'), '1200x630'); assert.equal(mål('ikon-180.png'), '180x180');
+});
