@@ -166,16 +166,22 @@ const icsEsc = s => String(s ?? '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\
 const fold = l => { const ut = []; let b = Buffer.from(l), n = 74; while (b.length > n) { let i = n; while ((b[i] & 0xC0) === 0x80) i--; ut.push(b.subarray(0, i).toString()); b = Buffer.concat([Buffer.from(' '), b.subarray(i)]); } ut.push(b.toString()); return ut.join('\r\n'); };
 const pluss = (d, min) => { const x = new Date(Date.parse(d + ':00Z') + min * 6e4); return x.toISOString().slice(0, 16); };
 const it = d => d.replace(/[-:]/g, '') + '00';
+const icsStart = (navn, st) => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Maktkartet//Frister//NO', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${icsEsc(navn)}`, 'X-WR-TIMEZONE:Europe/Oslo', 'REFRESH-INTERVAL;VALUE=DURATION:PT12H', 'X-PUBLISHED-TTL:PT12H',
+  'BEGIN:VTIMEZONE', 'TZID:Europe/Oslo', 'BEGIN:STANDARD', 'DTSTART:19701025T030000', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU', 'TZOFFSETFROM:+0200', 'TZOFFSETTO:+0100', 'END:STANDARD', 'BEGIN:DAYLIGHT', 'DTSTART:19700329T020000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU', 'TZOFFSETFROM:+0100', 'TZOFFSETTO:+0200', 'END:DAYLIGHT', 'END:VTIMEZONE'];
+const icsSlutt = ut => [...ut, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n', icsStempel = t => t.replace(/[-:]/g, '').replace(/\.\d+/, ''), icsDag = x => x.slice(0, 10).replace(/-/g, '');
+/** Kalender med hele dager: L = [{ uid, d: 'ÅÅÅÅ-MM-DD', tittel, tekst, url }]. */
+export function lagKalender(L, { navn, hentet = new Date().toISOString() }) {
+  const st = icsStempel(hentet);
+  return icsSlutt([...icsStart(navn, st), ...L.flatMap(x => ['BEGIN:VEVENT', `UID:${x.uid}@maktkartet`, `DTSTAMP:${st}`, `DTSTART;VALUE=DATE:${icsDag(x.d)}`, `DTEND;VALUE=DATE:${icsDag(pluss(x.d.slice(0, 10) + 'T00:00', 1440))}`, `SUMMARY:${icsEsc(x.tittel)}`, `DESCRIPTION:${icsEsc(x.tekst)}`, `URL:${x.url}`, 'TRANSP:TRANSPARENT', 'END:VEVENT'])]);
+}
 /** Kalender (iCalendar) som Outlook, Google og Apple kan abonnere på. */
 export function lagIcs(L, { navn, hentet = new Date().toISOString() }) {
-  const st = hentet.replace(/[-:]/g, '').replace(/\.\d+/, '');
-  const ut = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Maktkartet//Frister//NO', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${icsEsc(navn)}`, 'X-WR-TIMEZONE:Europe/Oslo', 'REFRESH-INTERVAL;VALUE=DURATION:PT12H', 'X-PUBLISHED-TTL:PT12H',
-    'BEGIN:VTIMEZONE', 'TZID:Europe/Oslo', 'BEGIN:STANDARD', 'DTSTART:19701025T030000', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU', 'TZOFFSETFROM:+0200', 'TZOFFSETTO:+0100', 'END:STANDARD', 'BEGIN:DAYLIGHT', 'DTSTART:19700329T020000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU', 'TZOFFSETFROM:+0100', 'TZOFFSETTO:+0200', 'END:DAYLIGHT', 'END:VTIMEZONE'];
+  const st = icsStempel(hentet), ut = icsStart(navn, st);
   for (const { type, d, h } of L) {
     const fr = type !== 'horing'; // en frist ligger i den siste halvtimen før den går ut
-    const hel = d.endsWith('T00:00'), dato = x => x.slice(0, 10).replace(/-/g, ''); // uten klokkeslett: hele dagen
+    const hel = d.endsWith('T00:00'), dato = icsDag; // uten klokkeslett: hele dagen
     ut.push('BEGIN:VEVENT', `UID:${h.id}-${type}@maktkartet`, `DTSTAMP:${st}`, ...(hel ? [`DTSTART;VALUE=DATE:${dato(d)}`, `DTEND;VALUE=DATE:${dato(pluss(d, 1440))}`] : [`DTSTART;TZID=Europe/Oslo:${it(fr ? pluss(d, -30) : d)}`, `DTEND;TZID=Europe/Oslo:${it(fr ? d : pluss(d, 120))}`]),
       `SUMMARY:${icsEsc(`${{ innspill: 'Frist innspill', mote: 'Frist møte på høring', notat: 'Frist notat', horing: 'Høring' }[type]}: ${h.t}`)}`, `DESCRIPTION:${icsEsc(`${FTXT[type]}. ${h.k}.\n${HURL(h.id)}`)}`, `URL:${HURL(h.id)}`, ...(type === 'horing' && h.sted ? [`LOCATION:${icsEsc(h.sted)}`] : []), 'TRANSP:TRANSPARENT', 'END:VEVENT');
   }
-  return [...ut, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
+  return icsSlutt(ut);
 }

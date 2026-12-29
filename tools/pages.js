@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import { buildStatic, topp, bunn } from './seo.js';
 import { buildExports } from './eksport.js';
 import { frister, lagIcs } from '../src/paavirkning.js';
+import { anbudKalendere } from '../src/anbud.js';
 import { delt } from '../src/stotte.js';
 import { omBiter } from '../src/bistand.js';
 
@@ -55,7 +56,7 @@ for (const f of await fs.readdir(path.join(root, 'public/fonts')).catch(() => []
 // Én vanlig HTML-side per politiker, parti, selskap og dommer, så søkemotorer finner dem og lenker kan deles
 const stat = await buildStatic({ data, out, site: SITE, csp: CSP, cssName, favicon, kontakt });
 // Store tilleggsdata lastes bare når de trengs: full biografi (åpnes på profilsider)
-const { bio = {}, dommere = null, oljefondet = null, radar = null, aksjonaer = null, arkiv = null, paavirkning = null, stotte = null, kontrakter = null, bistand = null, ...lean } = data;
+const { bio = {}, dommere = null, oljefondet = null, radar = null, aksjonaer = null, arkiv = null, paavirkning = null, stotte = null, kontrakter = null, anbud = null, bistand = null, ...lean } = data;
 if (dommere) lean.dommereAntall = dommere.liste?.length || 0;
 // Aksjonærregisteret er stort: egen fil som hentes i bakgrunnen, bare oppsummeringen ligger i data.json
 if (aksjonaer?.personer) lean.aksjonaerMeta = { hentet: aksjonaer.hentet, aar: aksjonaer.aar, grupper: aksjonaer.grupper, antall: Object.keys(aksjonaer.personer).length };
@@ -79,6 +80,12 @@ if (stotte?.mott?.length) {
 }
 // Offentlige kontrakter: egen fil som hentes når den trengs
 if (kontrakter?.rader?.length) { await fs.writeFile(path.join(out, 'kontrakter.json'), JSON.stringify(kontrakter)); lean.kontraktInfo = { hentet: kontrakter.hentet, n: kontrakter.n, fra: kontrakter.fra }; }
+// Åpne anbud og kontrakter som går ut (Pro), og én kalender per bransje
+if (anbud?.aapne) {
+  const kal = anbudKalendere(anbud); for (const k of kal) await fs.writeFile(path.join(out, k.fil), k.ics);
+  await fs.writeFile(path.join(out, 'anbud.json'), JSON.stringify({ ...anbud, kalender: Object.fromEntries(kal.map(k => [k.navn, k.fil])) }));
+  lean.anbudInfo = { hentet: anbud.hentet, aapne: anbud.aapne.length };
+}
 // Bistanden: avtalene i én fil, og beskrivelsene (som er lange) i 64 små
 if (bistand?.rader?.length) {
   await fs.writeFile(path.join(out, 'bistand.json'), JSON.stringify(bistand));
