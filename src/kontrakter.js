@@ -41,7 +41,7 @@ export const kjoperNavn = s => { const t = rydd(s), m = /^(.*?)[\s,]+(?:v\s?\/|a
 const nokkel = s => s.toLowerCase().replace(/[éèê]/g, 'e').replace(/ü/g, 'u').replace(/[^\p{L}\d]/gu, '');
 const pentNavn = t => t.length > 5 && t === t.toUpperCase() ? pent(t) : t;
 /** Navnet på en oppdragsgiver: ikke bare store bokstaver, og «og», «for» og «i» med liten bokstav inni navnet. */
-export const kjopVis = t => pentNavn(rydd(t)).replace(/([\s-])(Og|For|Av|I|Med|Til)(?=\s)/g, (m, a, o) => a + o.toLowerCase());
+export const kjopVis = t => pentNavn(rydd(t)).replace(/([\s-])(Og|For|Av|I|Med|Til)(?=\s)/g, (m, a, o) => a + o.toLowerCase()).replace(/ (Fylkeskommune|Kommune)(?![\p{L}])/gu, m => m.toLowerCase());
 const MAKS = 3e10; // større enn dette er nesten alltid feil tall fra oppdragsgiveren
 const tall = v => [].concat(v ?? []).map(Number).filter(x => x >= 1000), sum = L => L.reduce((a, x) => a + x, 0);
 /** Er beløpet troverdig? Et tall som er fem ganger høyere enn alle andre beløp i samme kunngjøring, er nesten alltid en skrivefeil.

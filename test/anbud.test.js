@@ -40,6 +40,6 @@ test('anbud: bransjene treffer på varekode og på ord, og får hver sin kalende
 });
 test('anbud: tomme felt tar ikke plass', () => assert.deepEqual(tidFelt({}), {}));
 test('anbud: navn på oppdragsgivere skrives som vanlige navn', () => {
-  assert.equal(kjopVis('SYKEHUSINNKJØP HF'), 'Sykehusinnkjøp HF'); assert.equal(kjopVis('Oslo kommune v/ Økonomi- Og Forvaltningsetaten'), 'Oslo kommune v/ Økonomi- og Forvaltningsetaten'); assert.equal(kjopVis('Direktoratet For Forvaltning Og Økonomistyring'), 'Direktoratet for Forvaltning og Økonomistyring'); assert.equal(rydd('Berg &amp;amp; Dal AS'), 'Berg & Dal AS');
+  assert.equal(kjopVis('SYKEHUSINNKJØP HF'), 'Sykehusinnkjøp HF'); assert.equal(kjopVis('Møre og Romsdal Fylkeskommune'), 'Møre og Romsdal fylkeskommune'); assert.equal(kjopVis('Oslo kommune v/ Økonomi- Og Forvaltningsetaten'), 'Oslo kommune v/ Økonomi- og Forvaltningsetaten'); assert.equal(kjopVis('Direktoratet For Forvaltning Og Økonomistyring'), 'Direktoratet for Forvaltning og Økonomistyring'); assert.equal(rydd('Berg &amp;amp; Dal AS'), 'Berg & Dal AS');
   const r = n => bransjer.find(x => x.navn === 'Renhold') && iBransje(bransjer.find(x => x.navn === 'Renhold'), 'x', n); assert.ok(r('98310000') && r('90919000')); assert.ok(!r('98371100') && !r('90922000'), 'bårebiler og skadedyr er ikke renhold');
 });
