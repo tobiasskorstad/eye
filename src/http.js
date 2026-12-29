@@ -42,7 +42,7 @@ export async function fetchRaw(url, { retries = 3, accept = 'application/json', 
       if (res.status === 404 || res.status === 410) return null;
       if (res.status === 429 && i < retries) { const ra = Number(res.headers.get('retry-after')); await sleep(Math.min(60, Number.isFinite(ra) && ra > 0 ? ra : 5 * 2 ** i) * 1000); continue; } // høflig ved kvote
       if (res.status === 429 || res.status >= 500) throw new Error(`HTTP ${res.status} ${url}`);
-      if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status} ${url}`), { fatal: true });
+      if (!res.ok) { const hva = res.status === 400 ? (await res.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 240) : ''; throw Object.assign(new Error(`HTTP ${res.status} ${url}${hva ? ` – ${hva}` : ''}`), { fatal: true }); } // 400 forklarer som regel hva i spørringen som er feil
       return res;
     } catch (e) {
       lastErr = e;
