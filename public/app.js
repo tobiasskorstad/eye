@@ -2153,8 +2153,10 @@ async function finnFunn() {
   safe(() => { const n = [...g.nodes.values()].filter(x => x.deg).length; ta('kart', 'Nettverk', ['Vi har koblet ', `${nf(n)} navn`, ` med ${nf(g.edges.length)} koblinger. Du kan finne veien mellom hvem som helst av dem.`], '#veien', 'Offentlige registre'); });
   return F;
 }
+/** Lenke innad på siden, også når søkeordet i den er kodet (%C3%B8). Alt annet blir til Pro-forsiden. */
+const intern = h => /^#[\wæøåÆØÅ%().,!~*'-]*$/.test(h) ? esc(h) : '#pro';
 const funnTekst = f => f.t.join(''), funnHtml = f => `${esc(f.t[0])}<b>${esc(f.t[1])}</b>${esc(f.t[2])}`;
-const funnLi = f => `<li><p><a href="${/^#[\wæøåÆØÅ%().,~-]*$/.test(f.h) ? esc(f.h) : '#pro'}">${funnHtml(f)}</a></p><p class="meta">Kilde: ${esc(f.k)}. <button type="button" class="linkbtn" data-funnbilde="${esc(f.id)}">Lag bilde</button></p></li>`;
+const funnLi = f => `<li><p><a href="${intern(f.h)}">${funnHtml(f)}</a></p><p class="meta">Kilde: ${esc(f.k)}. <button type="button" class="linkbtn" data-funnbilde="${esc(f.id)}">Lag bilde</button></p></li>`;
 let FUNN = null;
 async function funnView() {
   const v = $('v-funn'); if (!v.firstChild) v.innerHTML = '<p class="loading">Leter i registrene …</p>';
@@ -2221,7 +2223,7 @@ async function proSok(q) {
   const b = A && s.length > 1 && anbBrief(A, KON, q, idag); if (b && (b.R.length || b.apne.length)) { const br = anbBransje(A.bransjer, q); U.push([`#anbud-${e(br?.navn || q)}`, `Markedet for ${(br?.navn || q).toLowerCase()}`, `${pl(b.apne.length, 'åpent anbud', 'åpne anbud')}, ${pl(b.snart.length, 'kontrakt', 'kontrakter')} som går ut snart, ${pl(b.R.length, 'kontrakt', 'kontrakter')} siden 2024${b.sum ? ` for ${money2(b.sum * 1000)}` : ''}.`]); }
   const k = s.length > 2 && sakBrief(SK, q); if (k && (k.apne.length || k.sp.length)) U.push([`#sak-${e(q)}`, `${stor(q)} på Stortinget`, `${[k.apne.length && pl(k.apne.length, 'åpen sak', 'åpne saker'), k.sp.length && `${pl(k.sp.length, 'spørsmål', 'spørsmål')} til regjeringen`].filter(Boolean).join(', ')}${k.tell[0] && byId[k.tell[0][0]] ? `. ${byId[k.tell[0][0]].navn} spør oftest` : ''}.`]);
   if (location.hash !== '#pro') return;
-  O.innerHTML = U.length ? `<ul class="prou">${U.map(([h, t, m]) => `<li><a href="${esc(h)}"><b>${esc(t)}</b><span>${esc(m)}</span></a></li>`).join('')}</ul>` : `<p class="empty">Fant ingenting om «${esc(q)}». Prøv et firmanavn, en person, en bransje som renhold, eller en sak som bolig.</p>`;
+  O.innerHTML = U.length ? `<ul class="prou">${U.map(([h, t, m]) => `<li><a href="${intern(h)}"><b>${esc(t)}</b><span>${esc(m)}</span></a></li>`).join('')}</ul>` : `<p class="empty">Fant ingenting om «${esc(q)}». Prøv et firmanavn, en person, en bransje som renhold, eller en sak som bolig.</p>`;
 }
 async function proView() {
   const v = $('v-pro'); if (!v.firstChild) v.innerHTML = '<p class="loading">Henter registrene …</p>';
