@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { konkurranse, sluttdato, samleAnbud, iBransje, anbudKalendere } from '../src/anbud.js';
-import { varighet, cpvKode, antallTilbud, tidFelt } from '../src/kontrakter.js';
+import { varighet, cpvKode, antallTilbud, tidFelt, kjopVis, rydd } from '../src/kontrakter.js';
 
 const { bransjer, grupper } = JSON.parse(fs.readFileSync(new URL('../content/bransjer.json', import.meta.url), 'utf8'));
 const K = x => konkurranse({ 'publication-number': '1-2026', 'publication-date': '2026-12-01+01:00', 'title-proc': { nor: ['Renhold av skoler'] }, 'buyer-name': { nor: ['Oslo kommune v/ Kari Nordmann'] }, 'buyer-identifier': ['958935420'], 'deadline-receipt-tender-date-lot': ['2027-01-10+01:00', '2027-01-15+01:00'], ...x });
@@ -39,3 +39,7 @@ test('anbud: bransjene treffer på varekode og på ord, og får hver sin kalende
   assert.equal(r.fil, 'kalender/anbud-renhold.ics'); assert.equal(r.n, 1); assert.match(r.ics, /DTSTART;VALUE=DATE:20270201\r\nDTEND;VALUE=DATE:20270202/); assert.match(r.ics, /SUMMARY:Tilbudsfrist: Renhold\\, vask\\; skoler/); assert.ok(r.ics.endsWith('END:VCALENDAR\r\n'));
 });
 test('anbud: tomme felt tar ikke plass', () => assert.deepEqual(tidFelt({}), {}));
+test('anbud: navn på oppdragsgivere skrives som vanlige navn', () => {
+  assert.equal(kjopVis('SYKEHUSINNKJØP HF'), 'Sykehusinnkjøp HF'); assert.equal(kjopVis('Oslo kommune v/ Økonomi- Og Forvaltningsetaten'), 'Oslo kommune v/ Økonomi- og Forvaltningsetaten'); assert.equal(kjopVis('Direktoratet For Forvaltning Og Økonomistyring'), 'Direktoratet for Forvaltning og Økonomistyring'); assert.equal(rydd('Berg &amp;amp; Dal AS'), 'Berg & Dal AS');
+  const r = n => bransjer.find(x => x.navn === 'Renhold') && iBransje(bransjer.find(x => x.navn === 'Renhold'), 'x', n); assert.ok(r('98310000') && r('90919000')); assert.ok(!r('98371100') && !r('90922000'), 'bårebiler og skadedyr er ikke renhold');
+});
