@@ -27,7 +27,7 @@ export const orgnr = s => {
   const nr = (String(s || '').replace(/[\s.]/g, '').match(/(?:^|\D)([89]\d{8})(?:\D|$)/) || [])[1]; if (!nr) return '';
   const r = 11 - [3, 2, 7, 6, 5, 4, 3, 2].reduce((a, v, i) => a + v * +nr[i], 0) % 11; return (r === 11 ? 0 : r) === +nr[8] ? nr : '';
 };
-export const rydd = s => decode(String(s || '')).replace(/\s+/g, ' ').trim();
+export const rydd = s => decode(decode(String(s || ''))).replace(/\s+/g, ' ').trim();
 const FORM = 'AS|ASA|A\\/S|SA|SF|HF|RHF|KF|IKS|NUF|DA|ANS';
 /** «Atea AS (Hovedenhet)», «NCC Norge AS (Building)» og «X AS avd. Oslo» er samme selskap som «Atea AS», «NCC Norge AS» og «X AS». Kontaktpersoner etter «v/» fjernes. */
 export const levNavn = s => {
@@ -40,6 +40,8 @@ export const kjoperNavn = s => { const t = rydd(s), m = /^(.*?)[\s,]+(?:v\s?\/|a
 /** Samme navn med ulik skrivemåte får samme nøkkel. Selskaper i Norge kan ikke ha helt like navn. */
 const nokkel = s => s.toLowerCase().replace(/[éèê]/g, 'e').replace(/ü/g, 'u').replace(/[^\p{L}\d]/gu, '');
 const pentNavn = t => t.length > 5 && t === t.toUpperCase() ? pent(t) : t;
+/** Navnet på en oppdragsgiver: ikke bare store bokstaver, og «og», «for» og «i» med liten bokstav inni navnet. */
+export const kjopVis = t => pentNavn(rydd(t)).replace(/([\s-])(Og|For|Av|I|Med|Til)(?=\s)/g, (m, a, o) => a + o.toLowerCase());
 const MAKS = 3e10; // større enn dette er nesten alltid feil tall fra oppdragsgiveren
 const tall = v => [].concat(v ?? []).map(Number).filter(x => x >= 1000), sum = L => L.reduce((a, x) => a + x, 0);
 /** Er beløpet troverdig? Et tall som er fem ganger høyere enn alle andre beløp i samme kunngjøring, er nesten alltid en skrivefeil.
@@ -90,7 +92,7 @@ export function samle(par, kjent = new Map()) {
   for (const o of N.values()) { const vekt = ([nr, n]) => n * (kjent.has(nr) ? 3 : 1); o.valgt = [...o.nr].sort((a, b) => vekt(b) - vekt(a) || a[0].localeCompare(b[0]))[0]?.[0] || ''; if (o.valgt) { if (!eier.has(o.valgt)) eier.set(o.valgt, []); eier.get(o.valgt).push(o); } }
   const til = new Map([...N.keys()].map(k => [k, k]));
   for (const L of eier.values()) { L.sort((a, b) => b.nr.get(b.valgt) - a.nr.get(a.valgt) || a.k.localeCompare(b.k)); for (const o of L.slice(1)) if (o.start === L[0].start) til.set(o.k, L[0].k); else o.valgt = ''; }
-  const visning = o => { const L = [...o.navn].map(([t, n]) => [pentNavn(t), n, t === t.toUpperCase() && t.length > 5]).sort((a, b) => a[2] - b[2] || b[1] - a[1]); return L[0][0]; };
+  const visning = o => { const L = [...o.navn].map(([t, n]) => [pentNavn(rydd(t)), n, t === t.toUpperCase() && t.length > 5]).sort((a, b) => a[2] - b[2] || b[1] - a[1]); return L[0][0]; };
   return navn => { const o = N.get(til.get(nokkel(navn))); return { k: o.k, nr: o.valgt, navn: (o.vis ||= visning(o)) }; };
 }
 /** Summerer per leverandør og oppdragsgiver. Verdien regnes bare med når kontrakten har én leverandør; ellers vet vi ikke hvem som fikk hva. */
@@ -113,7 +115,7 @@ export async function norskeNavn(R, { log = () => {}, maks = 400 } = {}) {
   const mangler = [...new Set(R.filter(r => r.kn && ENGELSK.test(r.k) && !(r.kn in c)).map(r => r.kn))].slice(0, maks); let nye = 0;
   for (const nr of mangler) { try { const e = await getEnhet(nr); c[nr] = e?.navn ? pentNavn(rydd(e.navn)) : ''; nye++; } catch { } }
   if (nye) { await fs.mkdir(config.dataDir, { recursive: true }); await fs.writeFile(file, JSON.stringify(c)); }
-  let n = 0; for (const r of R) if (r.kn && c[r.kn] && ENGELSK.test(r.k)) { r.k = c[r.kn]; n++; }
+  let n = 0; for (const r of R) { if (r.kn && c[r.kn] && ENGELSK.test(r.k)) { r.k = c[r.kn]; n++; } if (r.k) r.k = kjopVis(r.k); }
   if (R.length) log('norske navn på oppdragsgivere:', n, 'rader,', nye, 'nye oppslag'); return R;
 }
 /** Det src/anbud.js trenger for hver kontrakt. */
