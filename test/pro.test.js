@@ -47,7 +47,7 @@ test('selskapsoppslag: org.nr. vises bare der nummeret finnes', () => {
 });
 
 /* ---------- anbud, innsideradar, pengespor og veien inn ---------- */
-const lin = n => src.match(new RegExp(`(?:^|\\n)((?:async )?function ${n}\\([^\\n]*)\\n`))[1], P2 = new Function(`const DAY = 864e5, nf = String;${konst('KT')}${konst('KWEAK')}${konst('KSTRUCT')}${konst('nameKey')}${konst('anbRe')}${konst('anbBransje')}${konst('plussMnd')}${konst('ANBSTOPP')}${konst('anbOrd')}${konst('LOST')}${konst('eierKant')}${konst('pstAv')}${konst('parseBelop')}const KPERS = t => KT[t][2] === 'p';${lin('anbTreff')}\n${fn('anbBrief')}${fn('anbForrige')}${fn('innsideRadar')}${fn('pengeBand')}${fn('kNaer')}return { anbBransje, anbBrief, anbForrige, innsideRadar, pengeBand, kNaer, parseBelop };`)();
+const lin = n => src.match(new RegExp(`(?:^|\\n)((?:async )?function ${n}\\([^\\n]*)\\n`))[1], P2 = new Function(`const DAY = 864e5, nf = String;${konst('KT')}${konst('KWEAK')}${konst('KSTRUCT')}${konst('nameKey')}${konst('anbRe')}${konst('anbBransje')}${konst('anbEn')}${konst('plussMnd')}${konst('ANBSTOPP')}${konst('anbOrd')}${konst('LOST')}${konst('eierKant')}${konst('pstAv')}${konst('parseBelop')}const KPERS = t => KT[t][2] === 'p';${lin('anbTreff')}\n${fn('anbBrief')}${fn('anbForrige')}${fn('innsideRadar')}${fn('pengeBand')}${fn('kNaer')}return { anbBransje, anbBrief, anbForrige, innsideRadar, pengeBand, kNaer, parseBelop };`)();
 const B = JSON.parse(fs.readFileSync(new URL('../content/bransjer.json', import.meta.url), 'utf8')).bransjer;
 const KN = { kjop: [['958935420', 'Oslo kommune'], ['', 'Statsbygg']], lev: [['1', 'Rent AS'], ['2', 'Vask AS']], rader: [['3-2026', '2026-05-01', 'Renhold av skoler', 0, [0], 5000, 0, 0], ['2-2025', '2025-03-01', 'Vaskeritjenester', 1, [1], 9000, 0, 0], ['1-2024', '2024-02-01', 'Nytt rådhus', 0, [1], 90000, 0, 0]] };
 const AN = { bransjer: B, cpv: { '2-2025': '98310000', '3-2026': '90911200' }, slutt: { '3-2026': ['2027-05-01', 1, 2], '2-2025': ['2030-01-01', 0, 0], '1-2024': ['2026-01-01', 0, 0] }, bud: { '3-2026': 1 }, aapne: [{ id: '9-2026', t: 'Rengjøring av skolebygg, renhold', k: 'Oslo kommune', kn: '958935420', c: '90911200', f: '2027-01-10' }, { id: '8-2026', t: 'Renhold', k: 'Statsbygg', kn: '', c: '', f: '2026-01-01' }] };
@@ -57,13 +57,19 @@ test('anbud: markedet for en bransje finner åpne anbud, kontrakter som går ut,
   assert.deepEqual(b.apne.map(x => x.id), ['9-2026'], 'utløpte frister er ikke med'); assert.deepEqual(b.R.map(r => r[0]), ['3-2026', '2-2025'], 'varekoden for vaskeri hører til renhold, rådhuset gjør ikke'); assert.deepEqual(b.snart.map(x => x.r[0]), ['3-2026']); assert.equal(b.lite.length, 1); assert.equal(b.sum, 14000);
   assert.equal(P2.anbBransje(B, 'IT').navn, 'IT og programvare'); assert.equal(P2.anbBransje(B, 'tolk').navn, 'Tolk og oversettelse'); assert.equal(P2.anbBransje(B, 'ufo'), null);
   assert.equal(P2.anbBrief(AN, KN, 'oslo kommune', '2026-12-29').R.length, 2, 'søk på oppdragsgiver');
+  const EN = { ...KN, rader: [['5-2026', '2026-05-01', 'New nursing home in Bodø', 0, [0], 1, 0, 0]] }; assert.equal(P2.anbBrief({ ...AN, engelsk: { sykehjem: 'nursing home' } }, EN, 'sykehjem', '2026-12-29').R.length, 1, 'norske ord finner engelske titler');
 });
 test('anbud: forrige kontrakt vises bare når den ligner nok', () => {
   assert.equal(P2.anbForrige(AN, KN, AN.aapne[0])[0], '3-2026'); assert.equal(P2.anbForrige(AN, KN, { t: 'Kjøp av busser', k: 'Oslo kommune', kn: '958935420', c: '34121000' }), null); assert.equal(P2.anbForrige(AN, KN, { t: 'Renhold', k: 'Ukjent', kn: '', c: '' }), null);
 });
 test('innsideradar: samme handel meldt for to telles én gang, og selskapets program er ikke med', () => {
+  const st = P2.innsideRadar([{ sel: 'H ASA', d: '2026-12-01', k: 'K', ver: 5, navn: 'Per Evindssøn Ås' }, { sel: 'H ASA', d: '2026-12-02', k: 'K', ver: 7, navn: 'Per Eivindssøn Ås' }, { sel: 'H ASA', d: '2026-12-03', k: 'K', ver: 9, navn: 'Pia Ås' }, { sel: 'H ASA', d: '2026-12-04', k: 'K', ver: 3, via: 'Nord En AS' }, { sel: 'H ASA', d: '2026-12-05', k: 'K', ver: 4, via: 'Nord To AS' }], '2026-11-01');
+  assert.equal(st[0].nK, 4, 'ulik stavemåte av mellomnavn er én person, ulike selskaper er to');
   const r = P2.innsideRadar([{ sel: 'X ASA', d: '2026-12-01', k: 'K', ver: 100, navn: 'A' }, { sel: 'X ASA', d: '2026-12-01', k: 'K', ver: 100, navn: 'B' }, { sel: 'X ASA', d: '2026-12-02', k: 'A', ver: 9e9 }, { sel: 'X ASA', d: '2020-01-01', k: 'K', ver: 5, navn: 'C' }, { sel: 'X ASA', d: '2026-12-03', k: 'S', ver: 40, navn: 'A' }], '2026-11-01')[0];
   assert.deepEqual([r.sumK, r.sumS, r.nK, r.nS, r.rader.length], [100, 40, 2, 1, 2]);
+});
+test('funn: ett fra hvert tema før neste runde', () => {
+  assert.deepEqual(new Function(`${src.match(/const spredt = [^\n]*/)[0]}; return spredt`)()([{ g: 'A', id: 1 }, { g: 'A', id: 2 }, { g: 'B', id: 3 }, { g: 'A', id: 4 }, { g: 'C', id: 5 }]).map(f => f.id), [1, 3, 5, 2, 4]);
 });
 test('pengespor: bare eiere med minst fem prosent får bidragene sine vist, og beløp leses riktig', () => {
   const s = N('c-9', 'sel', 'Selskap AS'), e1 = N('r-1', 'rik', 'Stor Eier'), e2 = N('r-2', 'rik', 'Liten Eier'), p = N('q-H', 'parti', 'H'), L = [{ a: e1, b: s, k: 'eide', label: '40 %', w: 3 }, { a: e2, b: s, k: 'eide', label: '2,5 %', w: 2 }, { a: e1, b: p, k: 'bidrag', label: '1,5 mill. kr (2023–2025)', w: 3 }, { a: e2, b: p, k: 'bidrag', label: '200 000 kr (2025)', w: 2 }], G2 = { nodes: new Map([s, e1, e2, p].map(n => [n.key, n])), adj: new Map([s, e1, e2, p].map(n => [n.key, L.filter(e => e.a === n || e.b === n)])) }, r = P2.pengeBand(G2, s);
