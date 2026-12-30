@@ -900,6 +900,10 @@ input[list]::-webkit-calendar-picker-indicator{display:none!important}
 .pris{display:grid;grid-template-columns:1fr 1.4fr;gap:36px 64px}.pris h3{margin:0 0 6px;font-size:21px}.pris .pp{border-top:3px solid var(--hi);padding-top:16px;margin-top:-19px}
 .brl{list-style:none;margin:0;padding:0;columns:3 240px;column-gap:40px}.brl li{break-inside:avoid;padding:7px 0}.brl a{color:var(--ink)}
 .slipp time{white-space:normal}.fr.slipp>li{grid-template-columns:130px 1fr auto}.forr b{color:var(--ink);font-weight:620}
+.fyv{display:flex;align-items:center;gap:10px;margin:18px 0 16px;font-weight:620}.fyv select{width:auto;font-weight:400}
+.fak{display:flex;flex-wrap:wrap;gap:14px 40px;margin:18px 0 4px}.fak dt{color:var(--mute);font-size:14.5px}.fak dd{margin:2px 0 0;font-size:18px;font-weight:620;font-variant-numeric:lining-nums}
+.kortsagt{font-size:20px;line-height:1.5;max-width:62ch}.innsyn pre{white-space:pre-wrap;font:inherit;font-size:15.5px;line-height:1.55;border-left:1px solid var(--line2);padding-left:18px;margin:12px 0;max-width:68ch;color:var(--ink2)}
+.stolp.ant li{grid-template-columns:minmax(0,1fr) minmax(60px,34%) 2.2em}
 .rap.bred{max-width:1000px}.rap .cols2 h2{margin-top:38px}
 .filt{gap:8px!important}.filt .ghost,.chips .ghost{width:auto}.filt .ghost[aria-pressed=true],.chips .ghost[aria-pressed=true]{border-color:var(--hi);background:var(--soft)}.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 18px}.chips .kd1{flex:1 1 100%;border:0;padding:4px 0 0}
 .ir li>span>b{font-size:18px}.tegn{display:block;margin:2px 0;color:var(--ink)}.ir .meta{display:block}
