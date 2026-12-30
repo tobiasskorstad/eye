@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { konkurranse, sluttdato, samleAnbud, iBransje, anbudKalendere } from '../src/anbud.js';
+import { konkurranse, sluttdato, samleAnbud, iBransje, anbudKalendere, fylkene, prisvekt, overskrift, FYLKER } from '../src/anbud.js';
 import { varighet, cpvKode, antallTilbud, tidFelt, kjopVis, rydd } from '../src/kontrakter.js';
 
 const { bransjer, grupper } = JSON.parse(fs.readFileSync(new URL('../content/bransjer.json', import.meta.url), 'utf8'));
@@ -42,4 +42,16 @@ test('anbud: tomme felt tar ikke plass', () => assert.deepEqual(tidFelt({}), {})
 test('anbud: navn på oppdragsgivere skrives som vanlige navn', () => {
   assert.equal(kjopVis('SYKEHUSINNKJØP HF'), 'Sykehusinnkjøp HF'); assert.equal(kjopVis('Møre og Romsdal Fylkeskommune'), 'Møre og Romsdal fylkeskommune'); assert.equal(kjopVis('Oslo kommune v/ Økonomi- Og Forvaltningsetaten'), 'Oslo kommune v/ Økonomi- og Forvaltningsetaten'); assert.equal(kjopVis('Direktoratet For Forvaltning Og Økonomistyring'), 'Direktoratet for Forvaltning og Økonomistyring'); assert.equal(rydd('Berg &amp;amp; Dal AS'), 'Berg & Dal AS');
   const r = n => bransjer.find(x => x.navn === 'Renhold') && iBransje(bransjer.find(x => x.navn === 'Renhold'), 'x', n); assert.ok(r('98310000') && r('90919000')); assert.ok(!r('98371100') && !r('90922000'), 'bårebiler og skadedyr er ikke renhold');
+});
+test('anbud: sted og prisvekt leses, og er tomme når kunngjøringen ikke er klar', () => {
+  const f = n => fylkene(n).map(i => FYLKER[i]);
+  assert.deepEqual(f({ 'place-of-performance': ['NOR', 'NO0A1'] }), ['Rogaland']); assert.deepEqual(f({ 'place-of-performance': ['NO0A', 'NO0A2'] }), ['Vestland'], 'fylket går foran landsdelen');
+  assert.deepEqual(f({ 'place-of-performance': ['NO082'] }), ['Østfold', 'Akershus', 'Buskerud'], 'gamle Viken'); assert.deepEqual(f({ 'place-of-performance': ['NOR'] }), []); assert.deepEqual(f({ 'place-of-performance': ['SE110'] }), []);
+  assert.deepEqual(f({ 'place-of-performance': ['NOR'], 'buyer-name': { eng: ['Bodø municipality'] }, 'buyer-country-sub': ['NO071'] }), ['Nordland']); assert.deepEqual(f({ 'buyer-name': { eng: ['Statsbygg'] }, 'buyer-country-sub': ['NO081'] }), [], 'en statlig etat i Oslo kjøper for hele landet');
+  const v = (t, n) => prisvekt({ 'award-criterion-type-lot': t, 'award-criterion-number-lot': n });
+  assert.equal(v(['price', 'quality'], ['40', '60']), 40); assert.equal(v(['cost', 'quality', 'quality', 'price', 'quality'], ['30', '50', '20', '30', '70']), 30, 'to deler med samme vekt'); assert.equal(v(['price', 'quality', 'price', 'quality'], ['30', '70', '50', '50']), null, 'delene vektes ulikt'); assert.equal(v(['price', 'quality'], ['1', '2']), null, 'rangering, ikke prosent'); assert.equal(v(['price'], []), null);
+});
+test('anbud: norsk overskrift med den mest presise varegruppen', async () => {
+  const { grupper } = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../content/bransjer.json', import.meta.url), 'utf8'));
+  assert.equal(overskrift(grupper, '98310000', 'Moss kommune', 'Laundry'), 'Vaskeri for Moss kommune'); assert.equal(overskrift(grupper, '90910000', 'X', 'y'), 'Renhold for X'); assert.equal(overskrift(grupper, '', 'X', 'Title'), 'Title'); assert.equal(overskrift(grupper, '45214200', 'X', 'y'), 'Skole- og barnehagebygg for X');
 });
