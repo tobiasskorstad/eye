@@ -19,6 +19,11 @@ test('hvem avgjør: saker, komité, spørsmål og stemmer om temaet', () => {
   assert.deepEqual(b.tell, [['a', 1]]);
   assert.equal(b.vot.length, 1, 'samme votering over to saker telles én gang'); assert.deepEqual(b.parti, { A: { n: 1, vant: 1 }, H: { n: 1, vant: 0 } });
 });
+test('hvem avgjør: statsbudsjettet teller ikke i stemmer og komité for andre temaer', () => {
+  const v = (id, tit) => ({ id, t: tit, e: ['Bolig'], k: /budsjett/.test(tit) ? 'Finanskomiteen' : 'Kommunalkomiteen', d: '2026-12-0' + id, s: 1, v: [['2026-12-0' + id, 'x', 1, 5, 4, { A: 'F', H: 'M' }]] }), X = { saker: [v(9, 'Statsbudsjettet 2027 (kapitler fordelt til utdanningskomiteen)'), v(2, 'Endringer i boliglova'), v(8, 'Endringar i statsbudsjettet 2026')], sp: [], til: [] };
+  const b = sakBrief(X, 'bolig'); assert.equal(b.vot.length, 1); assert.deepEqual(b.kom.map(k => k.navn), ['Kommunalkomiteen']); assert.equal(b.ferdig[0].id, 2, 'saken som handler om temaet står først'); assert.equal(b.ferdig.length, 3, 'budsjettsakene er fortsatt med i listen');
+  assert.equal(sakBrief(X, 'statsbudsjett').vot.length, 2);
+});
 test('temasøk: sammensatte ord treffer, korte ord bare alene', () => {
   assert.ok(temaRe('skatt').test('Petroleumsskatt')); assert.ok(!temaRe('tog').test('fotografi')); assert.ok(temaRe('tog').test('Flere tog i nord')); assert.equal(temaRe(' '), null);
 });
@@ -38,7 +43,7 @@ test('snakk med: saksordføreren først, med grunner', () => {
   assert.deepEqual(L.map(x => x.r.id), ['z', 'a']); assert.match(L[0].g[0], /^saksordfører for «Endringer i energiloven»/);
 });
 test('på vei opp: nytt ord fra flere representanter, vanlige ord hoppes over', () => {
-  const sp = (r, d, t, i) => [r, d, 0, 'S', i, t], L = [sp('a', '2026-12-01', 'Skabb på sykehjem', 1), sp('b', '2026-12-02', 'Utbrudd av skabb', 2), sp('c', '2026-12-03', 'Skabb i skolen', 3), sp('d', '2026-12-04', 'Regjeringens tiltak mot skabb', 4), sp('a', '2026-09-20', 'Bompenger', 5)];
+  const sp = (r, d, t, i) => [r, d, 0, 'S', i, t], L = [sp('a', '2026-12-01', 'Skabb på sykehjem', 1), sp('b', '2026-12-02', 'Utbrudd av skabb', 2), sp('c', '2026-12-03', 'Skabb i skolen', 3), sp('d', '2026-12-04', 'Regjeringens tiltak mot skabb', 4), sp('a', '2026-09-20', 'Bompenger', 5), ...['a', 'b', 'c', 'd'].map((x, i) => sp(x, '2026-12-0' + (i + 5), ['Generelt om ukrainske forhold', 'Hva har det generelt vist', 'Fullmakten generelt', 'Ukrainske saker generelt'][i], 20 + i))];
   assert.deepEqual(F.paaVeiOpp({ sp: L }).map(o => o.w), ['skabb']);
 });
 test('uvanlige allianser: bare når avviket er stort og det er nok voteringer', () => {
