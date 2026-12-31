@@ -100,3 +100,12 @@ test('veien inn: går gjennom styrer framfor en liten aksjepost', () => {
   const mo = N('c-m', 'sel', 'Mowi ASA', { deg: 2 }), en = N('d-e', 'stat', 'Enova SF', { deg: 9 }), ve = N('c-v', 'sel', 'Vestre AS', { deg: 2 }), M = [{ a: en, b: mo, k: 'tilsk', w: 1 }, { a: en, b: ve, k: 'tilsk', w: 1 }, { a: m, b: ve, k: 'eide', w: 4 }, { a: en, b: mo, k: 'kontrakt', w: 1 }, { a: en, b: ve, k: 'kontrakt', w: 1 }], G4 = { nodes: new Map([mo, en, ve, m].map(n => [n.key, n])), adj: new Map([mo, en, ve, m].map(n => [n.key, M.filter(e => e.a === n || e.b === n)])) };
   assert.equal(P2.kNaer(G4, 'p-m').vei('c-m'), null); assert.equal(P2.kNaer(G4, 'd-e').vei('c-m').length, 1, 'en leverandør er en vei inn til kjøperen selv');
 });
+test('møtebrief: deltakerne leses ut av en møteinnkalling', () => {
+  const les = new Function(`${konst('nameKey')}${konst('IKKEDELTAKER')}${konst('POSTFELLES')}${fn('deltakere')}return deltakere;`)(), q = t => les(t).map(x => x.q);
+  assert.deepEqual(q('Til: Nordmann, Kari Anne <kari@stortinget.no>; Hansen, Ola <ola@prove.no>; Per Vik <per@gmail.com>'), ['Kari Anne Nordmann', 'Ola Hansen', 'Prove', 'Per Vik'], 'etternavnet kan stå først, og Stortinget og Gmail er ikke firmaer');
+  assert.deepEqual(q('Kari Nordmann, Ola Hansen, Prøve ASA, DNB Bank ASA'), ['Kari Nordmann', 'Ola Hansen', 'Prøve ASA', 'DNB Bank ASA']);
+  assert.deepEqual(q('1. Kari Nordmann (FrP)\n• Ola Hansen, konsernsjef\nMøterom 4\nSelskapet, AS'), ['Kari Nordmann', 'Ola Hansen', 'Selskapet, AS'], 'titler, partier i parentes og møterom er ikke deltakere');
+  assert.deepEqual(les('ola.hansen@prove.no').map(x => [x.q, x.fra]), [['Ola Hansen', 'post'], ['Prove', 'post']]);
+  assert.deepEqual(les('Nordmann, Ola')[0].alt, ['Nordmann', 'Ola']);
+  assert.equal(les([...Array(90)].map((_, i) => 'Navn Nr' + i).join('\n')).length, 60);
+});
