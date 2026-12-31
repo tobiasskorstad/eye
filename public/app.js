@@ -651,8 +651,10 @@ function kartGraph(withJudges = !!JUD) {
   for (const s of ST().eierskap?.selskaper || []) reg(s.navn, s.nr);
   for (const e of D.fiskeri?.havbruk?.eiere || []) reg(e.navn, e.nr);
   regSF();
+  // Organisasjoner som både gir innspill i høringer og får bistand (NHO, Røde Kors), er ett punkt
+  const orgNr = new Map((BIS?.part || []).filter(p => /^\d{9}$/.test(p[2])).map(p => [coKey(p[0]), String(p[2])])), somNr = new Map();
   const coNode = (navn, nr) => {
-    nr = String(nr || '').replace(/\D/g, '');
+    nr = String(nr || '').replace(/\D/g, ''); if (somNr.has(nr)) return nodes.get(somNr.get(nr));
     const st = stockByName(navn, nr), anr = st ? D.aksjer?.[st.tick || st.navn]?.nr : null;
     let key = /^\d{9}$/.test(nr) ? 'c-' + nr : alias.get(coKey(navn)) || (anr ? 'c-' + anr : null) || (st ? 's-' + st.k : 'n-' + slug(coKey(navn) || navn));
     const n9 = key.startsWith('c-') ? key.slice(2) : null, local = n9 && byNr[n9];
@@ -806,7 +808,7 @@ function kartGraph(withJudges = !!JUD) {
   const lob = new Map();
   if (PV) for (const o of lobbyIdx(PV).L) {
     if (!o.H.length) continue; const navn = o.giver || o.n, ck = coKey(navn), kjent = alias.has(ck) || stockByName(navn) || nodes.has('n-' + slug(ck || navn));
-    const n = kjent ? coNode(navn) : node('u-' + o.s, 'org', o.n, {}); n.href ||= '#lobby-' + o.s; n.lob = o.s; lob.set(o.i, n.key);
+    const n = kjent ? coNode(navn) : node('u-' + o.s, 'org', o.n, {}); n.href ||= '#lobby-' + o.s; n.lob = o.s; lob.set(o.i, n.key); if (n.t === 'org' && orgNr.has(ck)) { n.nr = orgNr.get(ck); if (!nodes.has('c-' + n.nr)) somNr.set(n.nr, n.key); }
     for (const [k, c] of o.kom) { const hs = o.H.filter(h => h.k === k); edge(n, node('k-' + hs[0].ki, 'kom', k, {}), 'horing', pl(c, 'høring', 'høringer'), Math.min(3, c / 2), { d: hs.reduce((a, h) => (h.d > a ? h.d : a), '').slice(0, 10), hs }); }
   }
 
