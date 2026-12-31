@@ -1826,7 +1826,10 @@ function checkList(g, text) {
   const items = [...new Set(String(text).split(/[\n;\t]+/).map(s => s.trim()).filter(s => s.length > 1))].slice(0, 300);
   return items.map(q => { const d = q.replace(/\s/g, ''); if (/^\d{9}$/.test(d)) { const n = nr.get(d); return { q, hits: n ? [n] : [], s: n ? 'sikker' : '' }; }
     const k = nameKey(q.replace(/^(.+?),\s*(.+)$/, (m, a, b) => /\b(as|asa|sa|ab|plc|ltd)\b/i.test(b) ? m : `${b} ${a}`)), w = k.split(' ');
-    const ex = byName.get(k) || byCo.get(coKey(q)) || kort.get(q.trim()) || kort.get(coKey(q)) || kortSel(g, q); if (ex) return { q, hits: ex, s: ex.length > 1 ? 'mulig' : 'sikker' };
+    const co = byName.get(k) || byCo.get(coKey(q)), kt = kort.get(q.trim()) || kort.get(coKey(q)), form = /\s(?:AS|ASA|SF|SA|HF|KF)$/i.test(q);
+    // «DNB» er både et gammelt holdingselskap og børskoden til banken, og «Statkraft» er både et SF og et AS. Uten selskapsform velges det med flest koblinger.
+    if (kt && !form && (!co || !KPERS(co[0].t))) { const n = [...new Set([...kt, ...(co || [])])].sort((a, b) => b.deg - a.deg)[0]; return { q, hits: [n], s: 'sikker' }; }
+    const ex = co || kt || kortSel(g, q); if (ex) return { q, hits: ex, s: ex.length > 1 ? 'mulig' : 'sikker' };
     const m = w.length > 1 && byEnds.get(w[0] + ' ' + w.at(-1)); return m ? { q, hits: m, s: 'mulig' } : { q, hits: [], s: '' }; });
 }
 /** Hvor de på listen møtes: noder som minst to av dem er koblet til (ikke parti, komité, staten eller Folketrygdfondet), og direkte koblinger. */
@@ -1912,7 +1915,7 @@ function briefRader(g, n, x) {
   if (LO) { const h = [...LO.H].sort((a, b) => b.d.localeCompare(a.d))[0]; const hr0 = re ? LO.H.filter(y => re.test(y.t)).sort((a, b) => b.d.localeCompare(a.d))[0] : null, hr = re ? hr0 : h; if (hr) x.tips.push([re ? 0 : 2, `<b>${esc(n.navn)}</b> har skrevet hva de mener. Les innspillet før møtet: <a href="${horUrl(hr.id)}" rel="noopener">${esc(cut(hr.t, 120))}</a>`]); if (h && h.d >= x.fra && h !== hr0) nytt.push([h.d, `Ga innspill om <a href="${horUrl(h.id)}" rel="noopener">${esc(cut(h.t, 110))}</a> <span class="meta">${sdate(h.d)}</span>`]); }
   if (RS) { const a = RS.avv[0], s = a && x.SK.saker.find(s => String(s.id) === String(a[1])); if (a && a[2] >= x.fra) nytt.push([a[2], `Stemte mot eget parti${s ? ` i <a href="${sakLenke(s.id)}" rel="noopener">${esc(cut(s.t, 100))}</a>` : ''} <span class="meta">${sdate(a[2])}</span>`]); if (RS.sp[0]?.[1] >= x.fra && RS.sp[0] !== spurt) nytt.push([RS.sp[0][1], `Spurte: <a href="${url(qUrl({ t: RS.sp[0][3], id: RS.sp[0][4] }))}" rel="noopener">${esc(cut(RS.sp[0][5], 120))}</a> <span class="meta">${sdate(RS.sp[0][1])}</span>`]); }
   const li = n.nr && x.A ? KON.levNr.get(String(n.nr)) : null; if (li != null) {
-    const b = konkBrief(x.A, KON, li, x.idag), ny = b.R.filter(r => r[1] >= x.fra); if (ny[0]) x.tips.push([1, `<b>${esc(n.navn)}</b> vant nylig en stor kontrakt hos ${esc(KON.kjop[ny[0][3]][1])}`]); if (ny[0]) nytt.push([ny[0][1], `Vant ${ny.length > 1 ? `${nf(ny.length)} store kontrakter, sist hos` : 'en stor kontrakt hos'} ${esc(KON.kjop[ny[0][3]][1])} <span class="meta">${sdate(ny[0][1])}</span>`]);
+    const b = konkBrief(x.A, KON, li, x.idag), ny = b.R.filter(r => r[1] >= x.fra); if (ny[0]) x.tips.push([1, `<b>${esc(n.navn)}</b> vant nylig en stor kontrakt hos ${esc(KON.kjop[ny[0][3]][1])}.`]); if (ny[0]) nytt.push([ny[0][1], `Vant ${ny.length > 1 ? `${nf(ny.length)} store kontrakter, sist hos` : 'en stor kontrakt hos'} ${esc(KON.kjop[ny[0][3]][1])} <span class="meta">${sdate(ny[0][1])}</span>`]);
     ta('Offentlige kontrakter', `<a href="${konkId(KON.lev[li])}">${pl(b.R.length, 'stor kontrakt', 'store kontrakter')} siden 2024</a>${b.snart.length ? `. ${pl(b.snart.length, 'avtale går', 'avtaler går')} ut de neste to årene` : ''}`);
   }
   const N = [...new Map(nytt.sort((a, b) => b[0].localeCompare(a[0])).map(y => [y[1], y])).values()].slice(0, 4); if (N.length) ta('Nytt i det siste', `<ul>${N.map(y => `<li>${y[1]}</li>`).join('')}</ul>`);
@@ -1923,7 +1926,7 @@ function briefRader(g, n, x) {
 async function briefLag() {
   const t = $('brIn').value, om = $('brOm').value.trim().toLowerCase(), O = $('brO'); BRF.t = t; O.innerHTML = '<p class="loading">Leser registrene …</p>';
   const g = await proGraph(), [SK, R, PA, A] = await Promise.all([loadSaker(), loadRadar(), loadPaav(), loadAnbud()].map(p => Promise.resolve(p).catch(() => null))); if (location.hash !== '#brief') return;
-  const idag = naaOslo().slice(0, 10), x = { tips: [], SK, R, PA, A, om, idag, fra: new Date(Date.now() - 120 * DAY).toISOString().slice(0, 10) };
+  const idag = naaOslo().slice(0, 10), tema = Object.keys(TEMA).find(k => k === om || k.split(/\s+/).includes(om)), x = { tips: [], SK, R, PA, A, om: tema || om, idag, fra: new Date(Date.now() - 120 * DAY).toISOString().slice(0, 10) };
   const slaa = d => { const [r] = checkList(g, d.q); const en = [{ ...d, hits: r?.hits || [], s: r?.s || '' }]; if (en[0].s === 'sikker' || !d.alt) return en; const to = checkList(g, d.alt.join('\n')); return to.some(y => y.s === 'sikker') ? to : en; };
   const L = deltakere(t).flatMap(slaa), med = new Set(L.filter(r => r.s === 'sikker').map(r => r.hits[0].key));
   for (const r of L) if (r.s === 'mulig') { const h = r.hits.filter(n => (g.adj.get(n.key) || []).some(e => ['leder', 'rolle', 'statsrad'].includes(e.k) && med.has((e.a === n ? e.b : e.a).key))); if (h.length === 1) { r.hits = h; r.s = 'sikker'; } }
@@ -1934,8 +1937,8 @@ async function briefLag() {
   const del = P.map(n => ({ n, rad: safe(() => briefRader(g, n, x), []), via: safe(() => via(n), '') }));
   const tips = x.tips.sort((a, b) => a[0] - b[0]).map(y => y[1]).slice(0, 5);
   const motes = [...M.dir.map(e => `<li>${kSentence(e, o => `<b>${esc(o.navn)}</b>`, true)}</li>`), ...M.at.map(([o, m]) => `<li><b>${esc(o.navn)}</b>: ${[...m].map(([k, e]) => { const s = kShort(e); return esc(g.nodes.get(k).navn) + (s ? ` (${esc(s)})` : ''); }).join(', ')}</li>`)];
-  const re = om && temaRe(om), best = re && SK ? F.filter(n => n.t === 'pol' && byId[n.id]).map(n => [n, SK.sp.filter(s => s[0] === n.id && re.test(s[5])).length]).sort((a, b) => b[1] - a[1])[0] : null;
-  const kort = [ikke.length || U.length ? `Vi kjenner igjen ${nf(F.length)} av ${nf(F.length + U.length + ikke.length)}.` : F.length > 1 ? 'Alle står i registrene.' : '', motes.length ? `${pl(motes.length, 'kobling', 'koblinger')} binder dem sammen fra før.` : F.length > 1 ? 'Vi finner ingenting som binder dem sammen fra før.' : '', best?.[1] ? `${esc(best[0].navn)} har spurt mest om ${esc(om)}.` : ''].filter(Boolean);
+  const re = x.om && temaRe(x.om), best = re && SK ? F.filter(n => n.t === 'pol' && byId[n.id]).map(n => [n, SK.sp.filter(s => s[0] === n.id && re.test(s[5])).length]).sort((a, b) => b[1] - a[1])[0] : null;
+  const kort = [ikke.length || U.length ? `Vi kjenner igjen ${nf(F.length)} av ${nf(F.length + U.length + ikke.length)}.` : F.length > 1 ? 'Alle står i registrene.' : '', motes.length ? `${pl(motes.length, 'kobling', 'koblinger')} binder dem sammen fra før.` : F.length > 1 ? 'Vi finner ingenting som binder dem sammen fra før.' : '', best?.[1] ? `${esc(best[0].navn)} har spurt mest om ${esc(x.om)}.` : ''].filter(Boolean);
   O.innerHTML = `<article class="rap bred brief"><header><p class="meta">Møtebrief, ${esc(new Date().toLocaleDateString('nb-NO', { day: 'numeric', month: 'long', year: 'numeric' }))}</p><h1>${F.length ? `Møte med ${esc(F.length > 3 ? `${F.slice(0, 2).map(n => n.navn).join(', ')} og ${nf(F.length - 2)} til` : orList(F.map(n => n.navn), 'og'))}` : 'Møtebrief'}</h1><p class="lede">${kort.join(' ')}</p>
   <p class="rapa"><button type="button" class="btn" data-rprint>Lagre som PDF</button><button type="button" class="linkbtn" id="brKop">Kopier som tekst</button></p></header>
   ${tips.length ? `<section><h2>Dette kan du ta opp</h2><ul class="rapl">${tips.map(y => `<li>${y}</li>`).join('')}</ul></section>` : ''}

@@ -111,6 +111,6 @@ test('møtebrief: deltakerne leses ut av en møteinnkalling', () => {
   assert.equal(les([...Array(90)].map((_, i) => 'Navn Nr' + i).join('\n')).length, 60);
 });
 test('sjekk en liste: forkortelser, børskoder og statsforetak uten SF', () => {
-  const L = [N('c-1', 'sel', 'Næringslivets hovedorganisasjon (NHO)'), N('c-2', 'sel', 'DNB Bank ASA', { tick: 'DNB' }), N('c-3', 'sel', 'Statnett SF')], g2 = { nodes: new Map(L.map(n => [n.key, n])), adj: new Map(), edges: [] };
-  assert.deepEqual(F.checkList(g2, 'NHO\nDNB\nStatnett\nnho\nXYZ').map(r => r.hits[0]?.key || ''), ['c-1', 'c-2', 'c-3', '', '']);
+  const L = [N('c-1', 'sel', 'Næringslivets hovedorganisasjon (NHO)'), N('c-2', 'sel', 'DNB Bank ASA', { tick: 'DNB' }), N('c-3', 'sel', 'Statnett SF'), N('c-4', 'sel', 'DNB', { deg: 0 }), N('c-5', 'sel', 'Statnett AS', { deg: 0 })], g2 = { nodes: new Map(L.map(n => [n.key, n])), adj: new Map(), edges: [] };
+  assert.deepEqual(F.checkList(g2, 'NHO\nDNB\nStatnett\nnho\nXYZ\nStatnett AS').map(r => r.hits[0]?.key || ''), ['c-1', 'c-2', 'c-3', '', '', 'c-5'], 'uten selskapsform velges det mest koblede');
 });
