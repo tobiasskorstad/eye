@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const src = fs.readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
 const fn = n => src.match(new RegExp(`function ${n}\\([\\s\\S]*?\\n}\\n`))[0], konst = n => src.match(new RegExp(`const ${n} = [\\s\\S]*?;\\n`))[0];
-const F = new Function(`${konst('KT')}${konst('KWEAK')}${konst('coKey')}${konst('nameKey')}const KPERS = t => KT[t][2] === 'p';${fn('checkList')}${fn('meetings')}${fn('watchDiff')}return { checkList, meetings, watchDiff };`)();
+const F = new Function(`${konst('KT')}${konst('KWEAK')}${konst('coKey')}${konst('nameKey')}const KPERS = t => KT[t][2] === 'p';${src.match(/function kortSel[^\n]*\n/)[0]}${fn('checkList')}${fn('meetings')}${fn('watchDiff')}return { checkList, meetings, watchDiff };`)();
 const N = (key, t, navn, x = {}) => ({ key, t, navn, deg: 1, ...x });
 const a = N('p-1', 'pol', 'Kari Anne Nordmann'), b = N('m-2', 'ins', 'Ola Hansen'), b2 = N('m-3', 'ins', 'Ola Hansen'), c = N('c-1', 'sel', 'Prøve ASA', { nr: '123456789' }), st = N('x-staten', 'stat', 'Staten'), q = N('q-X', 'parti', 'Partiet');
 const E = [[a, c, 'eide'], [b, c, 'leder'], [st, c, 'stat'], [a, q, 'parti'], [b, q, 'parti']].map(([x, y, k]) => ({ a: x, b: y, k, label: '', w: 1 }));
@@ -106,6 +106,11 @@ test('møtebrief: deltakerne leses ut av en møteinnkalling', () => {
   assert.deepEqual(q('Kari Nordmann, Ola Hansen, Prøve ASA, DNB Bank ASA'), ['Kari Nordmann', 'Ola Hansen', 'Prøve ASA', 'DNB Bank ASA']);
   assert.deepEqual(q('1. Kari Nordmann (FrP)\n• Ola Hansen, konsernsjef\nMøterom 4\nSelskapet, AS'), ['Kari Nordmann', 'Ola Hansen', 'Selskapet, AS'], 'titler, partier i parentes og møterom er ikke deltakere');
   assert.deepEqual(les('ola.hansen@prove.no').map(x => [x.q, x.fra]), [['Ola Hansen', 'post'], ['Prove', 'post']]);
+  assert.deepEqual(q('Kari Nordmann, konsernsjef DNB; Ola Hansen, leder i Prøvelaget'), ['Kari Nordmann', 'DNB', 'Ola Hansen', 'Prøvelaget']);
   assert.deepEqual(les('Nordmann, Ola')[0].alt, ['Nordmann', 'Ola']);
   assert.equal(les([...Array(90)].map((_, i) => 'Navn Nr' + i).join('\n')).length, 60);
+});
+test('sjekk en liste: forkortelser, børskoder og statsforetak uten SF', () => {
+  const L = [N('c-1', 'sel', 'Næringslivets hovedorganisasjon (NHO)'), N('c-2', 'sel', 'DNB Bank ASA', { tick: 'DNB' }), N('c-3', 'sel', 'Statnett SF')], g2 = { nodes: new Map(L.map(n => [n.key, n])), adj: new Map(), edges: [] };
+  assert.deepEqual(F.checkList(g2, 'NHO\nDNB\nStatnett\nnho\nXYZ').map(r => r.hits[0]?.key || ''), ['c-1', 'c-2', 'c-3', '', '']);
 });

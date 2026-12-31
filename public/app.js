@@ -645,10 +645,12 @@ function kartGraph(withJudges = !!JUD) {
   };
   // Selskaper: samme selskap kan komme med org.nr. fra én kilde og bare navn fra en annen
   const reg = (navn, nr) => { nr = String(nr || '').replace(/\D/g, ''); if (/^\d{9}$/.test(nr)) { const k = coKey(navn); if (k.length >= 3 && !alias.has(k)) alias.set(k, 'c-' + nr); } };
+  const regSF = () => { for (const s of ST().eierskap?.selskaper || []) if (/\sSF$/i.test(s.navn)) reg(s.navn.replace(/\s+SF$/i, ''), s.nr); }; // «Statnett» i en høring er Statnett SF
   for (const c of cos) reg(c.navn, c.nr);
   for (const a of Object.values(D.aksjer || {})) reg(a.navn, a.nr);
   for (const s of ST().eierskap?.selskaper || []) reg(s.navn, s.nr);
   for (const e of D.fiskeri?.havbruk?.eiere || []) reg(e.navn, e.nr);
+  regSF();
   const coNode = (navn, nr) => {
     nr = String(nr || '').replace(/\D/g, '');
     const st = stockByName(navn, nr), anr = st ? D.aksjer?.[st.tick || st.navn]?.nr : null;
@@ -779,7 +781,7 @@ function kartGraph(withJudges = !!JUD) {
     const t = ' ' + coWords(x.felt?.aksjer || '') + ' '; if (t.length > 6) for (const [st, w] of selNavn) if (t.includes(' ' + w + ' ')) edge(p, coNode(st.navn), 'oppgitt', 'oppgitt i regjeringens register', 1);
   }
   const tidl = new Map((D.tidligere || []).map(x => [x.navn, 't-' + x.id]));
-  for (const r of D.forrige?.reps || []) { const pa = pp(r.parti), k = tidl.get(r.navn), p = (k && nodes.get(k)) || node('m-' + r.id, 'makt', r.navn, { rolle: `Stortingsrepresentant ${D.forrige.periode || ''}`.trim() }); if (D.parti?.[pa]) edge(p, partyNode(pa), 'parti', `tidligere stortingsrepresentant for ${pname(pa)}${r.fylke ? ', ' + r.fylke : ''}`, 0.5, { c: col(pa) }); }
+  for (const r of D.forrige?.reps || []) { const pa = pp(r.parti), k = tidl.get(r.navn); if (polNode(r.id)) continue; const p = (k && nodes.get(k)) || node('m-' + r.id, 'makt', r.navn, { rolle: `Stortingsrepresentant ${D.forrige.periode || ''}`.trim() }); if (D.parti?.[pa]) edge(p, partyNode(pa), 'parti', `tidligere stortingsrepresentant for ${pname(pa)}${r.fylke ? ', ' + r.fylke : ''}`, 0.5, { c: col(pa) }); }
   // Havbruk: alle selskaper med tillatelse
   for (const h of D.fiskeri?.havbruk?.eiere || []) edge(coNode(h.navn, h.nr), node('x-fiskeridir', 'stat', 'Fiskeridirektoratet (havbruk)', { href: '#havbruk' }), 'havbruk', pl(h.n, 'havbrukstillatelse', 'havbrukstillatelser'), 0.5);
   for (const g of govs) if (g.parti) edge(polNode(g.id), partyNode(g.parti), 'parti', `statsråd for ${pname(g.parti)}`, 0.5, { c: col(g.parti) });
@@ -1802,10 +1804,10 @@ async function funnMer() {
   const topp = new Map(); for (const x of avv) topp.set(x[0], (topp.get(x[0]) || 0) + 1);
   return [
     ['temaer', 'Temaer på vei opp', opp.length, () => `<p class="meta">Ord representantene har spurt mye mer om de siste 30 dagene med spørsmål enn i månedene før.</p><ul class="rapl sakm tema">${opp.map(o => `<li><span><a href="#sak-${encodeURIComponent(o.w)}">${esc(o.w.charAt(0).toUpperCase() + o.w.slice(1))}</a><span class="meta">${pl(o.hvem.size, 'representant', 'representanter')} fra ${esc(orList([...new Set([...o.hvem].map(i => byId[i]?.parti).filter(Boolean))].map(short), 'og'))}. Sist: ${esc(cut(o.sp.sort((a, b) => b[1].localeCompare(a[1]))[0][5], 170))}</span></span><b class="n">${nf(o.ny)}<small>${o.gml < 3 ? 'nesten ingen før' : `før: ${nf(Math.round(o.gml / 3))} i måneden`}</small></b></li>`).join('')}</ul>`],
-    ['nye', 'Nye saker uten saksordfører ennå', uten.length, () => `<p class="meta">Her er det tidligst mulig å ta kontakt med komiteen.</p><ul class="rapl sakl">${uten.slice(0, 10).map(s => `<li><a href="${sakLenke(s.id)}" rel="noopener">${esc(s.t)}</a><span class="meta">${esc([s.k || 'Ikke fordelt til en komité ennå', sdate(s.d)].join(', '))}</span></li>`).join('')}</ul>`],
-    ['frister', 'Frister de neste to ukene', FR.length, () => `${fristUl(FR.slice(0, 6))}<p><a href="#frister">Alle frister og høringer</a></p>`],
+    ['nye', 'Nye saker uten saksordfører ennå', uten.length, () => `<p class="meta">Her er det tidligst mulig å ta kontakt med komiteen.</p><ul class="rapl sakl">${uten.slice(0, 100).map(s => `<li><a href="${sakLenke(s.id)}" rel="noopener">${esc(s.t)}</a><span class="meta">${esc([s.k || 'Ikke fordelt til en komité ennå', sdate(s.d)].join(', '))}</span></li>`).join('')}</ul>`],
+    ['frister', 'Frister de neste to ukene', FR.length, () => `${fristUl(FR)}<p><a href="#frister">Alle frister og høringer</a></p>`],
     ['horinger', 'Høringer med mange innspill', HV.length, () => `<p class="meta">Høringer de siste seks ukene som mange har brydd seg om.</p><ul class="rapl sakm tema">${HV.map(h => `<li><span><a href="${horUrl(h.id)}" rel="noopener">${esc(h.t)}</a><span class="meta">${esc(h.k)}${h.o?.length ? `. Blant andre ${orList(h.o.slice(0, 3).map(i => lobLenke(LX.L[i])), 'og')}` : ''}</span></span><b class="n">${nf(hAnt(h))}</b></li>`).join('')}</ul>`],
-    ['avvik', 'Stemte mot eget parti', avv.length, () => `<ul class="rapl sakl">${avv.slice(0, 10).map(x => avvLi(x, A)).join('')}</ul>${topp.size > 1 ? `<p>Oftest siden ${esc(date(avv.at(-1)[2], true))}: ${[...topp].filter(([i]) => byId[i]).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([i, n]) => `${repLenke(byId[i])} ${nf(n)}`).join(', ')}.</p>` : ''}<p class="meta">${AVVNOTE}</p>`],
+    ['avvik', 'Stemte mot eget parti', avv.length, () => `<ul class="rapl sakl">${avv.slice(0, 150).map(x => avvLi(x, A)).join('')}</ul>${topp.size > 1 ? `<p>Oftest siden ${esc(date(avv.at(-1)[2], true))}: ${[...topp].filter(([i]) => byId[i]).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([i, n]) => `${repLenke(byId[i])} ${nf(n)}`).join(', ')}.</p>` : ''}<p class="meta">${AVVNOTE}</p>`],
     ['votering', 'Aksjehandel tett på votering', naer.length, () => `<p class="meta">De siste 60 dagene. Et treff betyr ikke at noe er galt.</p><ul class="rapl sakl">${naer.map(s => `<li><a href="${sakLenke(s.id)}" rel="noopener">${esc(s.t)}</a><span class="meta">${esc(names(s.pers.filter(p => p.naer != null && p.naer <= 30).map(p => byId[p.id]?.navn).filter(Boolean), 3))}. ${s.d ? sdate(s.d) : ''}</span></li>`).join('')}</ul><p><a href="#radar">Alle i habilitetsradaren</a></p>`],
     ['kjop', 'Store kjøp fra innsiden', store.length, () => `<p class="meta">Ledere, styremedlemmer og deres nærstående som har kjøpt aksjer i selskapet for minst fem millioner kroner de siste tre ukene.</p><ul class="rapl sakm tema">${store.map(x => `<li><span>${x.hvem.length > 1 ? orList(x.hvem.map(insiderLink), 'og') : hvemHandlet(x)}<span class="meta">${stockLink(x.sel)}, ${x.n > 1 ? `${x.n} kjøp, sist ` : ''}${sdate(x.d)}</span></span><b class="n">${kr(x.ver)} kr</b></li>`).join('')}</ul>`],
   ].filter(x => x[2]).map(([k, t, n, f]) => [k, t, n, safe(f, '')]);
@@ -1816,13 +1818,15 @@ const csvSave = (rows, navn) => { const c = x => { let s = String(x ?? ''); if (
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + rows.map(r => r.map(c).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' })); a.download = `maktkartet-${navn}-${new Date().toISOString().slice(0, 10)}.csv`; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); };
 const nameKey = s => String(s).toLowerCase().normalize('NFC').replace(/[.,]/g, ' ').replace(/\s+/g, ' ').trim();
 /** Slår opp en liste med navn og org.nr. «sikker» = hele navnet stemmer, «mulig» = fornavn og etternavn stemmer, men mellomnavn skiller. */
+/** «Yara» og «Nordic Semiconductor» → børsselskapet, når bare ett passer. */
+function kortSel(g, q) { const st = typeof stockByName === 'function' && !/^\S+\s+\S+\s+\S+\s/.test(q) && stockByName(q), n = st && [...g.nodes.values()].find(x => x.sk === st.k); return n ? [n] : null; }
 function checkList(g, text) {
-  const byName = new Map(), byEnds = new Map(), byCo = new Map(), nr = new Map(), push = (m, k, n) => { if (!k) return; if (!m.has(k)) m.set(k, []); m.get(k).push(n); };
-  for (const n of g.nodes.values()) { push(byName, nameKey(n.navn), n); if (KPERS(n.t)) { const w = nameKey(n.navn).split(' '); if (w.length > 1) push(byEnds, w[0] + ' ' + w.at(-1), n); } else push(byCo, coKey(n.navn), n); if (n.nr) nr.set(n.nr, n); }
+  const byName = new Map(), byEnds = new Map(), byCo = new Map(), kort = new Map(), nr = new Map(), push = (m, k, n) => { if (!k) return; if (!m.has(k)) m.set(k, []); m.get(k).push(n); };
+  for (const n of g.nodes.values()) { push(byName, nameKey(n.navn), n); if (KPERS(n.t)) { const w = nameKey(n.navn).split(' '); if (w.length > 1) push(byEnds, w[0] + ' ' + w.at(-1), n); } else { push(byCo, coKey(n.navn), n); const f = n.navn.match(/\(([A-ZÆØÅ]{2,8})\)$/)?.[1]; if (f) push(kort, f, n); if (n.tick && n.tick !== f) push(kort, n.tick, n); if (/\sSF$/.test(n.navn)) push(kort, coKey(n.navn.slice(0, -3)), n); } if (n.nr) nr.set(n.nr, n); }
   const items = [...new Set(String(text).split(/[\n;\t]+/).map(s => s.trim()).filter(s => s.length > 1))].slice(0, 300);
   return items.map(q => { const d = q.replace(/\s/g, ''); if (/^\d{9}$/.test(d)) { const n = nr.get(d); return { q, hits: n ? [n] : [], s: n ? 'sikker' : '' }; }
     const k = nameKey(q.replace(/^(.+?),\s*(.+)$/, (m, a, b) => /\b(as|asa|sa|ab|plc|ltd)\b/i.test(b) ? m : `${b} ${a}`)), w = k.split(' ');
-    const ex = byName.get(k) || byCo.get(coKey(q)); if (ex) return { q, hits: ex, s: ex.length > 1 ? 'mulig' : 'sikker' };
+    const ex = byName.get(k) || byCo.get(coKey(q)) || kort.get(q.trim()) || kort.get(coKey(q)) || kortSel(g, q); if (ex) return { q, hits: ex, s: ex.length > 1 ? 'mulig' : 'sikker' };
     const m = w.length > 1 && byEnds.get(w[0] + ' ' + w.at(-1)); return m ? { q, hits: m, s: 'mulig' } : { q, hits: [], s: '' }; });
 }
 /** Hvor de på listen møtes: noder som minst to av dem er koblet til (ikke parti, komité, staten eller Folketrygdfondet), og direkte koblinger. */
@@ -1857,7 +1861,7 @@ const POSTFELLES = new Set('gmail hotmail outlook live online icloud yahoo msn m
 /** Navnene i en møteinnkalling eller en liste. Tåler «Etternavn, Fornavn <epost>; …», nummererte lister og bare e-postadresser. Ren funksjon.
     Gir { q, alt, fra }: alt er en annen lesemåte når komma kan bety to ting, fra = 'post' når navnet er lest ut av e-postadressen. */
 function deltakere(text) {
-  const ut = new Map(), stor = w => w.charAt(0).toUpperCase() + w.slice(1), ta = (q, x = {}) => { q = q.replace(/\s+/g, ' ').replace(/^[\s.,:–-]+|[\s,:–-]+$/g, ''); const k = nameKey(q); if (q.length > 1 && k && !ut.has(k) && !IKKEDELTAKER.test(q)) ut.set(k, { q, ...x }); };
+  const ut = new Map(), stor = w => w.charAt(0).toUpperCase() + w.slice(1), ta = (q, x = {}) => { q = q.replace(/\s+/g, ' ').replace(/^[\s.,:–-]+|[\s,:–-]+$/g, ''); if (/\s/.test(q)) q = q.replace(/^(?:konsernsjef|administrerende direktør|adm\.? ?dir\.?|daglig leder|styreleder|direktør|leder|rådgiver|seniorrådgiver|partner)\s+(?:i|for|hos)?\s*/i, ''); const k = nameKey(q); if (q.length > 1 && k && !ut.has(k) && !IKKEDELTAKER.test(q)) ut.set(k, { q, ...x }); };
   for (let bit of String(text).split(/[\n;]+|>\s*,/)) {
     bit = bit.replace(/^\s*(?:fra|til|kopi|from|to|cc|deltakere|deltagere|påkrevd|valgfritt|valgfri|required|optional|attendees|organizer|arrangør)\s*:/i, '').replace(/^\s*(?:\d{1,3}[.)]\s+|[-–•*]\s*)/, '');
     const post = bit.match(/([\w.+-]+)@([\w.-]+\.[a-z]{2,})/i), par = [...bit.matchAll(/\(([^)@]{2,60})\)/g)].map(m => m[1]);
@@ -1904,8 +1908,8 @@ function briefRader(g, n, x) {
   const gv = n.t === 'pol' && govById[n.id], mk = !gv && !KPERS(n.t) && moteKey(n.navn), MO = gv || mk ? (D.moter?.moter || []).filter(m => (gv ? moteHvem(m.hvem).some(g => g.id === n.id) : m.mot.some(o => moteKey(o) === mk))) : [];
   if (MO.length) ta(gv ? 'Har møtt' : 'Møter med statsråder', `<ul>${MO.slice(0, 4).map(m => `<li>${esc(gv ? names(m.mot, 3) : moteHvem(m.hvem).map(g => g.navn).join(' og ') || m.hvem)} <span class="meta"><a href="${url(m.u)}" rel="noopener">${sdate(m.d)}</a></span></li>`).join('')}</ul>${MO.length > 4 ? `<span class="meta">og ${nf(MO.length - 4)} til siden ${esc(date(D.moter.fra))}</span>` : ''}`);
   // Nytt: handler, flagging, innspill, kontrakter og spørsmål siden datoen
-  const nytt = (g.adj.get(n.key) || []).filter(e => e.d && e.d >= x.fra && e.k !== 'horing').map(e => [e.d, uten(kSentence(e, o => (o === n ? esc(o.navn) : lenke(o)), true))]);
-  if (LO) { const h = [...LO.H].sort((a, b) => b.d.localeCompare(a.d))[0]; const hr = re ? [...LO.H].filter(y => re.test(y.t)).sort((a, b) => b.d.localeCompare(a.d))[0] : h; if (hr) x.tips.push([re ? 0 : 2, `<b>${esc(n.navn)}</b> har skrevet hva de mener. Les innspillet før møtet: <a href="${horUrl(hr.id)}" rel="noopener">${esc(cut(hr.t, 120))}</a>`]); if (h && h.d >= x.fra) nytt.push([h.d, `Ga innspill om <a href="${horUrl(h.id)}" rel="noopener">${esc(cut(h.t, 110))}</a> <span class="meta">${sdate(h.d)}</span>`]); }
+  const nytt = (g.adj.get(n.key) || []).filter(e => e.d && e.d >= x.fra && e.k !== 'horing' && !(e.k === 'mote' && MO.length) && !(e.k === 'kontrakt' && KON?.levNr.has(String(n.nr)))).map(e => [e.d, uten(kSentence(e, o => (o === n ? esc(o.navn) : lenke(o)), true))]);
+  if (LO) { const h = [...LO.H].sort((a, b) => b.d.localeCompare(a.d))[0]; const hr0 = re ? LO.H.filter(y => re.test(y.t)).sort((a, b) => b.d.localeCompare(a.d))[0] : null, hr = re ? hr0 : h; if (hr) x.tips.push([re ? 0 : 2, `<b>${esc(n.navn)}</b> har skrevet hva de mener. Les innspillet før møtet: <a href="${horUrl(hr.id)}" rel="noopener">${esc(cut(hr.t, 120))}</a>`]); if (h && h.d >= x.fra && h !== hr0) nytt.push([h.d, `Ga innspill om <a href="${horUrl(h.id)}" rel="noopener">${esc(cut(h.t, 110))}</a> <span class="meta">${sdate(h.d)}</span>`]); }
   if (RS) { const a = RS.avv[0], s = a && x.SK.saker.find(s => String(s.id) === String(a[1])); if (a && a[2] >= x.fra) nytt.push([a[2], `Stemte mot eget parti${s ? ` i <a href="${sakLenke(s.id)}" rel="noopener">${esc(cut(s.t, 100))}</a>` : ''} <span class="meta">${sdate(a[2])}</span>`]); if (RS.sp[0]?.[1] >= x.fra && RS.sp[0] !== spurt) nytt.push([RS.sp[0][1], `Spurte: <a href="${url(qUrl({ t: RS.sp[0][3], id: RS.sp[0][4] }))}" rel="noopener">${esc(cut(RS.sp[0][5], 120))}</a> <span class="meta">${sdate(RS.sp[0][1])}</span>`]); }
   const li = n.nr && x.A ? KON.levNr.get(String(n.nr)) : null; if (li != null) {
     const b = konkBrief(x.A, KON, li, x.idag), ny = b.R.filter(r => r[1] >= x.fra); if (ny[0]) x.tips.push([1, `<b>${esc(n.navn)}</b> vant nylig en stor kontrakt hos ${esc(KON.kjop[ny[0][3]][1])}`]); if (ny[0]) nytt.push([ny[0][1], `Vant ${ny.length > 1 ? `${nf(ny.length)} store kontrakter, sist hos` : 'en stor kontrakt hos'} ${esc(KON.kjop[ny[0][3]][1])} <span class="meta">${sdate(ny[0][1])}</span>`]);
@@ -1913,7 +1917,7 @@ function briefRader(g, n, x) {
   }
   const N = [...new Map(nytt.sort((a, b) => b[0].localeCompare(a[0])).map(y => [y[1], y])).values()].slice(0, 4); if (N.length) ta('Nytt i det siste', `<ul>${N.map(y => `<li>${y[1]}</li>`).join('')}</ul>`);
   const eg = n.t === 'pol' ? [...new Set((x.R?.saker || []).flatMap(s => s.pers.filter(p => p.id === n.id).flatMap(p => p.int.map(i => i.sel))))] : []; if (eg.length) ta('Interesser i saker de behandler', esc(names(eg, 5)));
-  for (const k of G.filter(k => !KWEAK.has(k.k) && k.k !== 'horing').slice(0, 5)) ta(k.l, `${k.rows.slice(0, 4).map(([o, e]) => { const s = kShort(e); return lenke(o) + (s ? ` <span class="meta">${esc(s)}</span>` : ''); }).join(', ')}${k.rows.length > 4 ? ` og ${nf(k.rows.length - 4)} til` : ''}`);
+  for (const k of G.filter(k => !KWEAK.has(k.k) && k.k !== 'horing' && !(k.k === 'mote' && MO.length)).slice(0, 5)) ta(k.l, `${k.rows.slice(0, 4).map(([o, e]) => { const s = kShort(e); return lenke(o) + (s ? ` <span class="meta">${esc(s)}</span>` : ''); }).join(', ')}${k.rows.length > 4 ? ` og ${nf(k.rows.length - 4)} til` : ''}`);
   return ut;
 }
 async function briefLag() {
@@ -1921,7 +1925,9 @@ async function briefLag() {
   const g = await proGraph(), [SK, R, PA, A] = await Promise.all([loadSaker(), loadRadar(), loadPaav(), loadAnbud()].map(p => Promise.resolve(p).catch(() => null))); if (location.hash !== '#brief') return;
   const idag = naaOslo().slice(0, 10), x = { tips: [], SK, R, PA, A, om, idag, fra: new Date(Date.now() - 120 * DAY).toISOString().slice(0, 10) };
   const slaa = d => { const [r] = checkList(g, d.q); const en = [{ ...d, hits: r?.hits || [], s: r?.s || '' }]; if (en[0].s === 'sikker' || !d.alt) return en; const to = checkList(g, d.alt.join('\n')); return to.some(y => y.s === 'sikker') ? to : en; };
-  const L = deltakere(t).flatMap(slaa), F = [...new Set(L.filter(r => r.s === 'sikker').map(r => r.hits[0]))], P = F.slice(0, 20), U = L.filter(r => r.s === 'mulig' && !(r.fra === 'post' && !/\s/.test(r.q))), ikke = L.filter(r => !r.hits.length && r.fra !== 'post');
+  const L = deltakere(t).flatMap(slaa), med = new Set(L.filter(r => r.s === 'sikker').map(r => r.hits[0].key));
+  for (const r of L) if (r.s === 'mulig') { const h = r.hits.filter(n => (g.adj.get(n.key) || []).some(e => ['leder', 'rolle', 'statsrad'].includes(e.k) && med.has((e.a === n ? e.b : e.a).key))); if (h.length === 1) { r.hits = h; r.s = 'sikker'; } }
+  const F = [...new Set(L.filter(r => r.s === 'sikker').map(r => r.hits[0]))], P = F.slice(0, 20), U = L.filter(r => r.s === 'mulig' && !(r.fra === 'post' && !/\s/.test(r.q))), ikke = L.filter(r => !r.hits.length && r.fra !== 'post');
   if (!F.length && !U.length) { O.innerHTML = '<h2>Ingen av dem står i registrene</h2><p>Vi følger folk og selskaper med makt: politikere, ledere og styrer i store selskaper, dommere, eiere, givere og organisasjoner. Sjekk skrivemåten, eller prøv selskapet de jobber i.</p>'; return; }
   const M = meetings(g, F), nett = nettTekst(), venn = nett ? checkList(g, nett).filter(r => r.s === 'sikker').map(r => r.hits[0]).filter(n => !F.includes(n)) : [];
   const via = n => { if (!venn.length) return ''; const K = kNaer(g, n.key), b = venn.map(y => ({ y, es: K.vei(y.key) })).filter(r => r.es?.length && r.es.length <= 2).sort((a, b) => a.es.length - b.es.length)[0]; return b ? `<a href="#veien-${esc(n.key)}">${esc(b.y.navn)}</a> fra listen din er ${b.es.length === 1 ? 'direkte koblet' : 'to ledd unna'}` : ''; };
@@ -4074,7 +4080,7 @@ function shortView() {
   ${L.map(x => { const st = stockByName(x.navn); return `<tr><td>${st ? `<a href="#aksje-${st.k}"><b>${esc(st.navn)}</b></a>` : `<b>${esc(title(x.navn))}</b>`}<div class="meta">${x.eiere.length} ${x.eiere.length === 1 ? 'aktør' : 'aktører'}</div></td><td class="n"><b>${pct2(x.pst)}</b></td><td class="hide-s">${x.eiere[0] ? `${ownerLink(x.eiere[0][0])} <span class="meta">${pct2(x.eiere[0][1])}</span>` : '–'}</td><td class="n hide-s">${spark(x.serie.map(s => s[1]))}</td><td class="d">${sdate(x.d)}</td></tr>`; }).join('')}
   </tbody></table></div><p class="meta">Kilde: <a href="${url(D.short?.url || 'https://ssr.finanstilsynet.no/')}" rel="noopener">Finanstilsynets shortregister</a>, oppdatert ${D.short ? date(D.short.hentet) : '–'}.</p>`;
 }
-const title = s => String(s || '').toLowerCase().replace(/(^|[\s\-/])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/\b(Asa|As|Bp|Abp|Ltd|Plc|Ii|Iii|Iv|Vi|Vii|Kml|Dnb|Tgs|Bw|Dof)\b/g, x => x.toUpperCase());
+const title = s => String(s || '').toLowerCase().replace(/(^|[\s\-/])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/\b(Asa|As|Bp|Abp|Ltd|Plc|Ii|Iii|Iv|Vi|Vii|Kml|Dnb|Tgs|Bw|Dof|Iss|Abb|Ibm|Cgi|Ikm|Cowi|Af(?= Gruppen))\b/g, x => x.toUpperCase());
 
 /* ---------- havbruk og havfiske (Fiskeridirektoratet) ---------- */
 const HAV = () => D.fiskeri?.havbruk, FLT = () => D.fiskeri?.fartoy;

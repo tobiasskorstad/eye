@@ -65,7 +65,8 @@ export function matchRoles(persons, idx) {
 
 const titleCase = s => String(s || '').toLowerCase()
   .replace(/(^|[\s\-/(])([a-zæøå])/g, (m, a, b) => a + b.toUpperCase())
-  .replace(/\b(As|Asa|Sa|Da|Ans|Iks|Fkf|Kf)$/, m => m.toUpperCase());
+  .replace(/\b(As|Asa|Sa|Da|Ans|Iks|Fkf|Kf)$/, m => m.toUpperCase())
+  .replace(/\b(Iss|Abb|Ibm|Cgi|Ikm|Cowi|Dnb|Nrk|Bkk|Nte|Af(?= Gruppen))\b/g, m => m.toUpperCase());
 
 /** Alle roller i enheten slik de står i Enhetsregisteret, uten fødselsdato. Representanter markeres. */
 export function publicPersons(persons, idx) {

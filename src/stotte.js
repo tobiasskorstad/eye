@@ -20,7 +20,7 @@ const tall = s => Math.round(Number(String(s || '').replace(/\s/g, '').replace('
 const iso = s => { const m = /^(\d{2})\.(\d{2})\.(\d{4})/.exec(s || ''); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; };
 const SMA = new Set('og i på for av til fra med ved mot under den det de en et og'.split(' '));
 /** STORE BOKSTAVER → vanlig skrift, men selskapsformer og korte forkortelser beholdes. */
-export const pent = s => String(s || '').replace(/\s+/g, ' ').trim().split(' ').map((w, i) => (/^\(?(AS|ASA|SA|ANS|DA|KS|SF|IKS|HF|RHF|KF|NUF|AB|BA|STI|SE|IL|IF|BBL|DNB|NRK|TV|NTE|BKK|OBOS|SIVA|ENOVA|SAS|BMW|GE)\)?$/.test(w) || /\d/.test(w) || (w.length <= 4 && !/[AEIOUYÆØÅ]/.test(w) && w.length > 1) ? (w === 'ENOVA' ? 'Enova' : w === 'SIVA' ? 'Siva' : w)
+export const pent = s => String(s || '').replace(/\s+/g, ' ').trim().split(' ').map((w, i) => (/^\(?(AS|ASA|SA|ANS|DA|KS|SF|IKS|HF|RHF|KF|NUF|AB|BA|STI|SE|IL|IF|BBL|DNB|NRK|TV|NTE|BKK|OBOS|SIVA|ENOVA|SAS|BMW|GE|AF|ISS|ABB|IBM|CGI|IKM|COWI|ASKO|IKEA)\)?$/.test(w) || /\d/.test(w) || (w.length <= 4 && !/[AEIOUYÆØÅ]/.test(w) && w.length > 1) ? (w === 'ENOVA' ? 'Enova' : w === 'SIVA' ? 'Siva' : w)
   : i && SMA.has(w.toLowerCase()) ? w.toLowerCase() : w.toLowerCase().replace(/(^|[-/(.&"«'])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()))).join(' ');
 
 const FAST = /(?<![\p{L}])(AS|ASA|A\/S|NUF|RHF|IKS|KOMMUNE|FYLKESKOMMUNE|LIMITED|GMBH)(?![\p{L}])/u, SIST = /\s(SA|ANS|DA|KS|SF|HF|KF|AB|BA|STI|SE|LTD|PLC|BV|INC|APS|IL|IF|FK|UL|SK|BBL|BRL)\.?$/u;
