@@ -41,3 +41,8 @@ test('struktur: ikonene i app.webmanifest finnes og har riktig størrelse', () =
   for (const i of m.icons) assert.equal(mål(i.src), i.sizes, i.src);
   assert.equal(mål('og.png'), '1200x630'); assert.equal(mål('ikon-180.png'), '180x180');
 });
+test('struktur: Signaler ligger under Dagens funn, og gamle lenker virker', () => {
+  assert.ok(!html.includes('v-puls') && /if \(h === 'puls'\) \{ location\.replace\('#funn'\)/.test(app));
+  const lister = [...app.slice(app.indexOf('async function funnMer('), app.indexOf('sjekk en liste ----')).matchAll(/^    \['([a-z]+)', '/gm)].map(m => m[1]); assert.equal(lister.length, 7);
+  for (const [, l] of app.matchAll(/'#funn-([a-z]+)'/g)) assert.ok(lister.includes(l), `#funn-${l}`);
+});
